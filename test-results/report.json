@@ -18,24 +18,24 @@
     "maxFailures": 0,
     "metadata": {
       "ci": {
-        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/ff03d6cd49a0c868934622db37f2eaec0ced977c",
-        "commitHash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
-        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50333400769"
+        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/cdeaa79a884517cfcce658d518b210910854aaa7",
+        "commitHash": "cdeaa79a884517cfcce658d518b210910854aaa7",
+        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50356467827"
       },
       "gitCommit": {
-        "shortHash": "ff03d6c",
-        "hash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
-        "subject": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)",
-        "body": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+        "shortHash": "cdeaa79",
+        "hash": "cdeaa79a884517cfcce658d518b210910854aaa7",
+        "subject": "Runtime LBS readback via window.VAST.armsGripReport + spec assertions",
+        "body": "Runtime LBS readback via window.VAST.armsGripReport + spec assertions\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
         "author": {
           "name": "konfiniknikitos-alt",
           "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-          "time": 1797609771000
+          "time": 1797617102000
         },
         "committer": {
           "name": "konfiniknikitos-alt",
           "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-          "time": 1797609771000
+          "time": 1797617102000
         },
         "branch": "arena/2563107b-vast-game"
       },
@@ -49,24 +49,24 @@
         "retries": 1,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/ff03d6cd49a0c868934622db37f2eaec0ced977c",
-            "commitHash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
-            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50333400769"
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/cdeaa79a884517cfcce658d518b210910854aaa7",
+            "commitHash": "cdeaa79a884517cfcce658d518b210910854aaa7",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50356467827"
           },
           "gitCommit": {
-            "shortHash": "ff03d6c",
-            "hash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
-            "subject": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)",
-            "body": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "shortHash": "cdeaa79",
+            "hash": "cdeaa79a884517cfcce658d518b210910854aaa7",
+            "subject": "Runtime LBS readback via window.VAST.armsGripReport + spec assertions",
+            "body": "Runtime LBS readback via window.VAST.armsGripReport + spec assertions\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
             "author": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797609771000
+              "time": 1797617102000
             },
             "committer": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797609771000
+              "time": 1797617102000
             },
             "branch": "arena/2563107b-vast-game"
           },
@@ -91,24 +91,24 @@
         "retries": 1,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/ff03d6cd49a0c868934622db37f2eaec0ced977c",
-            "commitHash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
-            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50333400769"
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/cdeaa79a884517cfcce658d518b210910854aaa7",
+            "commitHash": "cdeaa79a884517cfcce658d518b210910854aaa7",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50356467827"
           },
           "gitCommit": {
-            "shortHash": "ff03d6c",
-            "hash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
-            "subject": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)",
-            "body": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "shortHash": "cdeaa79",
+            "hash": "cdeaa79a884517cfcce658d518b210910854aaa7",
+            "subject": "Runtime LBS readback via window.VAST.armsGripReport + spec assertions",
+            "body": "Runtime LBS readback via window.VAST.armsGripReport + spec assertions\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
             "author": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797609771000
+              "time": 1797617102000
             },
             "committer": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797609771000
+              "time": 1797617102000
             },
             "branch": "arena/2563107b-vast-game"
           },
@@ -179,7 +179,7 @@
       "specs": [
         {
           "title": "game boots without errors",
-          "ok": false,
+          "ok": true,
           "tags": [],
           "tests": [
             {
@@ -201,32 +201,13 @@
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
-                  "status": "failed",
-                  "duration": 150331,
-                  "error": {
-                    "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.",
-                    "stack": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
-                    "location": {
-                      "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
-                      "column": 14,
-                      "line": 16
-                    },
-                    "snippet": "  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |"
-                  },
-                  "errors": [
-                    {
-                      "location": {
-                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
-                        "column": 14,
-                        "line": 16
-                      },
-                      "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n\n  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12"
-                    }
-                  ],
+                  "status": "passed",
+                  "duration": 8554,
+                  "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T16:03:35.983Z",
+                  "startTime": "2026-12-18T18:06:26.042Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -237,48 +218,18 @@
                       }
                     }
                   ],
-                  "attachments": [
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "/home/runner/work/VAST-GAME/VAST-GAME/test-results/vast-game-boots-without-errors/error-context.md"
-                    }
-                  ],
-                  "errorLocation": {
-                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
-                    "column": 14,
-                    "line": 16
-                  }
+                  "attachments": []
                 },
                 {
                   "workerIndex": 1,
                   "parallelIndex": 0,
-                  "status": "failed",
-                  "duration": 150334,
-                  "error": {
-                    "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.",
-                    "stack": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
-                    "location": {
-                      "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
-                      "column": 14,
-                      "line": 16
-                    },
-                    "snippet": "  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |"
-                  },
-                  "errors": [
-                    {
-                      "location": {
-                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
-                        "column": 14,
-                        "line": 16
-                      },
-                      "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n\n  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12"
-                    }
-                  ],
+                  "status": "passed",
+                  "duration": 8434,
+                  "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:06:06.962Z",
+                  "startTime": "2026-12-18T18:09:21.527Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -289,26 +240,15 @@
                       }
                     }
                   ],
-                  "attachments": [
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "/home/runner/work/VAST-GAME/VAST-GAME/test-results/vast-game-boots-without-errors-retry1/error-context.md"
-                    }
-                  ],
-                  "errorLocation": {
-                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
-                    "column": 14,
-                    "line": 16
-                  }
+                  "attachments": []
                 }
               ],
-              "status": "unexpected"
+              "status": "expected"
             }
           ],
           "id": "b67fe3e242e0b21758b4-f49feabadcd5442c6a38",
           "file": "vast.spec.js",
-          "line": 24,
+          "line": 29,
           "column": 1
         },
         {
@@ -333,38 +273,56 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": -1,
-                  "parallelIndex": -1,
-                  "status": "skipped",
-                  "duration": 0,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 66155,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T16:06:06.460Z",
-                  "annotations": [],
+                  "startTime": "2026-12-18T18:06:34.772Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
                   "attachments": []
                 },
                 {
-                  "workerIndex": -1,
-                  "parallelIndex": -1,
-                  "status": "skipped",
-                  "duration": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 50231,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:08:37.434Z",
-                  "annotations": [],
+                  "startTime": "2026-12-18T18:09:30.027Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
                   "attachments": []
                 }
               ],
-              "status": "skipped"
+              "status": "expected"
             }
           ],
           "id": "b67fe3e242e0b21758b4-6d97b8d7907936042f27",
           "file": "vast.spec.js",
-          "line": 34,
+          "line": 39,
           "column": 1
         },
         {
@@ -389,43 +347,61 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": -1,
-                  "parallelIndex": -1,
-                  "status": "skipped",
-                  "duration": 0,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 57562,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T16:06:06.460Z",
-                  "annotations": [],
+                  "startTime": "2026-12-18T18:07:40.932Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
                   "attachments": []
                 },
                 {
-                  "workerIndex": -1,
-                  "parallelIndex": -1,
-                  "status": "skipped",
-                  "duration": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 56412,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:08:37.434Z",
-                  "annotations": [],
+                  "startTime": "2026-12-18T18:10:20.265Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
                   "attachments": []
                 }
               ],
-              "status": "skipped"
+              "status": "expected"
             }
           ],
           "id": "b67fe3e242e0b21758b4-fa7e3358a151777189aa",
           "file": "vast.spec.js",
-          "line": 40,
+          "line": 45,
           "column": 1
         },
         {
           "title": "viewmodel lab screenshot (arms + weapon)",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -445,38 +421,114 @@
               "projectName": "",
               "results": [
                 {
-                  "workerIndex": -1,
-                  "parallelIndex": -1,
-                  "status": "skipped",
-                  "duration": 0,
-                  "errors": [],
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 42244,
+                  "error": {
+                    "message": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'Vector3')\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)",
+                    "stack": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'Vector3')\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:62:29",
+                    "location": {
+                      "file": "http://localhost:4173/assets/index-Cmz6opGA.js",
+                      "column": 21470,
+                      "line": 4000
+                    }
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "http://localhost:4173/assets/index-Cmz6opGA.js",
+                        "column": 21470,
+                        "line": 4000
+                      },
+                      "message": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'Vector3')\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:62:29"
+                    }
+                  ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T16:06:06.460Z",
-                  "annotations": [],
-                  "attachments": []
+                  "startTime": "2026-12-18T18:08:38.509Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/runner/work/VAST-GAME/VAST-GAME/test-results/vast-viewmodel-lab-screenshot-arms-weapon-/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "http://localhost:4173/assets/index-Cmz6opGA.js",
+                    "column": 21470,
+                    "line": 4000
+                  }
                 },
                 {
-                  "workerIndex": -1,
-                  "parallelIndex": -1,
-                  "status": "skipped",
-                  "duration": 0,
-                  "errors": [],
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 37442,
+                  "error": {
+                    "message": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'Vector3')\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)",
+                    "stack": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'Vector3')\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:62:29",
+                    "location": {
+                      "file": "http://localhost:4173/assets/index-Cmz6opGA.js",
+                      "column": 21470,
+                      "line": 4000
+                    }
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "http://localhost:4173/assets/index-Cmz6opGA.js",
+                        "column": 21470,
+                        "line": 4000
+                      },
+                      "message": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'Vector3')\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at http://localhost:4173/assets/index-Cmz6opGA.js:4000:21470\n    at _u.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71399)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ot.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at ln.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at pl.traverse (http://localhost:4173/assets/index-Cmz6opGA.js:5:71465)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:62:29"
+                    }
+                  ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:08:37.434Z",
-                  "annotations": [],
-                  "attachments": []
+                  "startTime": "2026-12-18T18:11:16.682Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/runner/work/VAST-GAME/VAST-GAME/test-results/vast-viewmodel-lab-screenshot-arms-weapon--retry1/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "http://localhost:4173/assets/index-Cmz6opGA.js",
+                    "column": 21470,
+                    "line": 4000
+                  }
                 }
               ],
-              "status": "skipped"
+              "status": "unexpected"
             }
           ],
           "id": "b67fe3e242e0b21758b4-072733b185eedd35e705",
           "file": "vast.spec.js",
-          "line": 50,
+          "line": 55,
           "column": 1
         },
         {
@@ -509,7 +561,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T16:06:06.460Z",
+                  "startTime": "2026-12-18T18:09:21.179Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -522,7 +574,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:08:37.434Z",
+                  "startTime": "2026-12-18T18:11:54.574Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -532,7 +584,7 @@
           ],
           "id": "b67fe3e242e0b21758b4-a8dbdfcefcf7ea065df4",
           "file": "vast.spec.js",
-          "line": 57,
+          "line": 89,
           "column": 1
         }
       ]
@@ -540,10 +592,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-18T16:03:35.046Z",
-    "duration": 302410.621,
-    "expected": 0,
-    "skipped": 4,
+    "startTime": "2026-12-18T18:06:25.238Z",
+    "duration": 329346.94299999997,
+    "expected": 3,
+    "skipped": 1,
     "unexpected": 1,
     "flaky": 0
   }
