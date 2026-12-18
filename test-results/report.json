@@ -18,24 +18,24 @@
     "maxFailures": 0,
     "metadata": {
       "ci": {
-        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-        "commitHash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328245858"
+        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+        "commitHash": "3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328972655"
       },
       "gitCommit": {
-        "shortHash": "e70b5be",
-        "hash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-        "subject": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)",
-        "body": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+        "shortHash": "3fee7b4",
+        "hash": "3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+        "subject": "Expose boot error to window + full test-results diagnostics",
+        "body": "Expose boot error to window + full test-results diagnostics\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
         "author": {
           "name": "konfiniknikitos-alt",
           "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-          "time": 1797608143000
+          "time": 1797608377000
         },
         "committer": {
           "name": "konfiniknikitos-alt",
           "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-          "time": 1797608143000
+          "time": 1797608377000
         },
         "branch": "arena/2563107b-vast-game"
       },
@@ -49,24 +49,24 @@
         "retries": 1,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-            "commitHash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328245858"
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+            "commitHash": "3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328972655"
           },
           "gitCommit": {
-            "shortHash": "e70b5be",
-            "hash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-            "subject": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)",
-            "body": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "shortHash": "3fee7b4",
+            "hash": "3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+            "subject": "Expose boot error to window + full test-results diagnostics",
+            "body": "Expose boot error to window + full test-results diagnostics\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
             "author": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797608143000
+              "time": 1797608377000
             },
             "committer": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797608143000
+              "time": 1797608377000
             },
             "branch": "arena/2563107b-vast-game"
           },
@@ -91,24 +91,24 @@
         "retries": 1,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-            "commitHash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328245858"
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+            "commitHash": "3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328972655"
           },
           "gitCommit": {
-            "shortHash": "e70b5be",
-            "hash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
-            "subject": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)",
-            "body": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "shortHash": "3fee7b4",
+            "hash": "3fee7b4e91a51d36d89d1236fac00706a5528e5e",
+            "subject": "Expose boot error to window + full test-results diagnostics",
+            "body": "Expose boot error to window + full test-results diagnostics\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
             "author": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797608143000
+              "time": 1797608377000
             },
             "committer": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797608143000
+              "time": 1797608377000
             },
             "branch": "arena/2563107b-vast-game"
           },
@@ -202,7 +202,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "failed",
-                  "duration": 60475,
+                  "duration": 60332,
                   "error": {
                     "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.",
                     "stack": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
@@ -226,7 +226,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:36:29.021Z",
+                  "startTime": "2026-12-18T15:40:12.662Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -254,7 +254,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "failed",
-                  "duration": 60485,
+                  "duration": 60288,
                   "error": {
                     "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.",
                     "stack": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
@@ -278,7 +278,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:37:30.732Z",
+                  "startTime": "2026-12-18T15:41:13.388Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -341,7 +341,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:37:30.222Z",
+                  "startTime": "2026-12-18T15:41:13.093Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -354,7 +354,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:38:31.357Z",
+                  "startTime": "2026-12-18T15:42:13.772Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -397,7 +397,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:37:30.222Z",
+                  "startTime": "2026-12-18T15:41:13.094Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -410,7 +410,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:38:31.357Z",
+                  "startTime": "2026-12-18T15:42:13.772Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -453,7 +453,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:37:30.222Z",
+                  "startTime": "2026-12-18T15:41:13.094Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -466,7 +466,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:38:31.357Z",
+                  "startTime": "2026-12-18T15:42:13.772Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -509,7 +509,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:37:30.222Z",
+                  "startTime": "2026-12-18T15:41:13.094Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -522,7 +522,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:38:31.357Z",
+                  "startTime": "2026-12-18T15:42:13.772Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -540,8 +540,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-18T15:36:28.032Z",
-    "duration": 123347.103,
+    "startTime": "2026-12-18T15:40:11.940Z",
+    "duration": 121849.614,
     "expected": 0,
     "skipped": 4,
     "unexpected": 1,
