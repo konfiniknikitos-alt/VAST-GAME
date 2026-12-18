@@ -40,12 +40,16 @@ const CHAINS = {
 const WRIST_BASIS_FIX = new THREE.Quaternion();
 
 function stripToMeshes(root) {
-  // Keep only mesh-bearing nodes and their ancestors; drop lights/cameras.
+  // Keep mesh-bearing nodes, their ancestors, AND skeleton bones (with their
+  // ancestors) — bones are siblings of the meshes, not parents.
   const keep = new Set();
+  const keepChain = (o) => { let n = o; while (n) { keep.add(n); n = n.parent; } };
   root.traverse((o) => {
     if (o.isMesh || o.isSkinnedMesh) {
-      let n = o;
-      while (n) { keep.add(n); n = n.parent; }
+      keepChain(o);
+      if (o.isSkinnedMesh && o.skeleton) {
+        for (const b of o.skeleton.bones) keepChain(b);
+      }
     }
   });
   const toRemove = [];

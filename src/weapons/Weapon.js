@@ -89,11 +89,6 @@ export class Weapon {
 
   /** Recoil envelope 0..1 for the viewmodel (decays ~90ms). */
   recoilLevel(nowSec) {
-    let level = 0;
-    for (const s of this.shots) {
-      const age = nowSec - this.lastShotAt + s.time; // simplified: all shots share lastShotAt timing
-      level = Math.max(level, 1);
-    }
     const age = nowSec - this.lastShotAt;
     const t = THREE.MathUtils.clamp(age / 0.12, 0, 1);
     return (1 - t) * (1 - t);
