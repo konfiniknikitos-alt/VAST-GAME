@@ -87,6 +87,16 @@ export class ArmsController {
     this.weaponRoot = null;
     this._targetsDirty = true;
     this.debugHelpers = null;
+    // Runtime pose overrides (diagnostics / review-driven tuning).
+    this.opts = { ikEnabled: true, fingerCurlScale: 1, restPose: false };
+  }
+
+  /** Merge runtime pose overrides: {ikEnabled, fingerCurlScale, restPose}. */
+  setOpts(patch = {}) {
+    for (const k of ['ikEnabled', 'fingerCurlScale', 'restPose']) {
+      if (k in patch && patch[k] != null) this.opts[k] = patch[k];
+    }
+    if (this.opts.restPose) this.resetPose();
   }
 
   async build(loader) {
@@ -236,10 +246,10 @@ export class ArmsController {
     wrist.updateMatrixWorld(true);
   }
 
-  _curlFingers(side, amounts) {
+  _curlFingers(side, amounts, scale = 1) {
     const perPhalanx = [1.0, 0.85, 0.7, 0.5];
     for (const [finger, bones] of Object.entries(this.bones[side].fingers)) {
-      const amt = amounts[finger] ?? 0.4;
+      const amt = (amounts[finger] ?? 0.4) * scale;
       bones.forEach((b, i) => {
         if (!b) return;
         const rest = this.rest.get(b);
@@ -257,17 +267,19 @@ export class ArmsController {
   /** Full procedural grip pose. Call every frame after weapon transform. */
   pose() {
     if (!this.bones || !this.weapon) return;
+    if (this.opts.restPose) { this.resetPose(); return; }
     if (this._targetsDirty) this._computeTargets();
     const axes = this._weaponAxes();
 
-    const poleR = new THREE.Vector3().fromArray(this.grip.poleRight).applyQuaternion(axes.q);
-    const poleL = new THREE.Vector3().fromArray(this.grip.poleLeft).applyQuaternion(axes.q);
+    if (this.opts.ikEnabled) {
+      const poleR = new THREE.Vector3().fromArray(this.grip.poleRight).applyQuaternion(axes.q);
+      const poleL = new THREE.Vector3().fromArray(this.grip.poleLeft).applyQuaternion(axes.q);
+      this._solveArm('R', this.targetR.pos, this._wristQuatR(axes), poleR);
+      this._solveArm('L', this.targetL.pos, this._wristQuatL(axes), poleL);
+    }
 
-    this._solveArm('R', this.targetR.pos, this._wristQuatR(axes), poleR);
-    this._solveArm('L', this.targetL.pos, this._wristQuatL(axes), poleL);
-
-    this._curlFingers('R', this.grip.fingerCurl.right);
-    this._curlFingers('L', this.grip.fingerCurl.left);
+    this._curlFingers('R', this.grip.fingerCurl.right, this.opts.fingerCurlScale);
+    this._curlFingers('L', this.grip.fingerCurl.left, this.opts.fingerCurlScale);
 
     this.group.updateMatrixWorld(true);
   }

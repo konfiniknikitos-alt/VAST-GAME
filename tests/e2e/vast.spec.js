@@ -57,16 +57,33 @@ test('viewmodel lab screenshot (arms + weapon)', async ({ page }) => {
   await page.evaluate(() => window.VAST.setMode('lab'));
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${SHOTS}/vm.png` });
+
+  // Diagnostic variants to attribute viewmodel defects to a stage:
+  // rest pose (no IK, no curl) / IK without finger curl.
+  await page.evaluate(() => {
+    window.VAST.setLockVisible(false);
+    window.VAST.gripConfig({ restPose: true });
+  });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/vm-diag-rest.png` });
+  await page.evaluate(() => {
+    window.VAST.gripConfig({ restPose: false, ikEnabled: true, fingerCurlScale: 0 });
+  });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/vm-diag-nocurl.png` });
+  await page.evaluate(() => window.VAST.gripConfig({ fingerCurlScale: 1 }));
 });
 
 test('viewmodel combat + aim screenshot', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => {
     window.VAST.setMode('game');
+    window.VAST.setLockVisible(false); // sticky hide: clicks must not re-show it
     window.VAST.setAim(true);
     window.VAST.fire(3);
   });
   await page.waitForTimeout(700);
+  await page.evaluate(() => window.VAST.setLockVisible(false));
   await page.screenshot({ path: `${SHOTS}/vm-combat.png` });
   const stats = await page.evaluate(() => window.VAST.stats());
   expect(stats.drawCalls).toBeGreaterThan(0);

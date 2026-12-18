@@ -95,6 +95,84 @@ console.log('skinned meshes:', meshCount);
 console.log('mesh bbox (matrixWorld, unskinned approx):',
   box.min.toArray().map((v) => +v.toFixed(2)), box.max.toArray().map((v) => +v.toFixed(2)));
 
+// --- LBS vertex evaluation: detect mesh collapse ("cone hands") ---
+// True linear-blend-skinning evaluation in Node: v' = Σ w·(boneWorld·boneInverse)·v
+function skinnedWorldPositions(mesh) {
+  const pos = mesh.geometry.getAttribute('position');
+  const si = mesh.geometry.getAttribute('skinIndex');
+  const sw = mesh.geometry.getAttribute('skinWeight');
+  const out = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3();
+  const bm = new THREE.Matrix4();
+  const boneMat = new THREE.Matrix4();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    v.applyMatrix4(mesh.bindMatrix);
+    let acc = new THREE.Vector3(0, 0, 0);
+    let wsum = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = sw.getComponent(i, k);
+      if (w < 1e-4) continue;
+      const bIdx = si.getComponent(i, k);
+      const bone = mesh.skeleton.bones[bIdx];
+      if (!bone) continue;
+      boneMat.copy(bone.matrixWorld).multiply(mesh.skeleton.boneInverses[bIdx]);
+      v.clone();
+      const tv = v.clone().applyMatrix4(boneMat).multiplyScalar(w);
+      acc.add(tv);
+      wsum += w;
+    }
+    if (wsum > 0) acc.multiplyScalar(1 / wsum); else acc.copy(v);
+    acc.applyMatrix4(mesh.bindMatrixInverse);
+    acc.applyMatrix4(mesh.matrixWorld);
+    out[i * 3] = acc.x; out[i * 3 + 1] = acc.y; out[i * 3 + 2] = acc.z;
+  }
+  return { data: out, count: pos.count };
+}
+
+function spreadStats({ data, count }) {
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < count; i++) {
+    v.set(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+    box.expandByPoint(v);
+  }
+  const size = box.getSize(new THREE.Vector3());
+  return { min: box.min.toArray().map((x) => +x.toFixed(3)), max: box.max.toArray().map((x) => +x.toFixed(3)),
+    diag: +size.length().toFixed(4) };
+}
+
+// Rest evaluation: pose skeleton at rest (identity local quats? no — rest from
+// the loader). Snapshot current bone matrices, reset to rest, evaluate, restore.
+function evaluateSpread(tag) {
+  let i = 0;
+  for (const m of meshes) {
+    const st = spreadStats(skinnedWorldPositions(m));
+    console.log(`  ${tag} mesh[${i++}] skinned diag=${st.diag} min=${st.min} max=${st.max}`);
+  }
+}
+
+console.log('LBS vertex evaluation (collapse detector):');
+vmScene.updateMatrixWorld(true);
+const savedQuats = new Map();
+for (const side of ['L', 'R']) {
+  const b = arms.bones[side];
+  for (const key of ['shoulder', 'elbow', 'wrist', 'palm']) {
+    savedQuats.set(b[key], b[key].quaternion.clone());
+  }
+  for (const arr of Object.values(b.fingers)) for (const fb of arr) if (fb) savedQuats.set(fb, fb.quaternion.clone());
+}
+evaluateSpread('AFTER-IK');
+
+// Restore rest (build-time captured quats) and re-evaluate for comparison
+for (const [bone, q] of savedQuats) {
+  const r = arms.rest.get(bone);
+  if (r) bone.quaternion.copy(r.quat); else bone.quaternion.copy(q);
+}
+vmScene.updateMatrixWorld(true);
+evaluateSpread('REST    ');
+
+
 // Elbow pole sanity: elbows should be below and behind shoulders, not inside chest
 for (const side of ['L', 'R']) {
   const s = arms.bones[side].shoulder, e = arms.bones[side].elbow;

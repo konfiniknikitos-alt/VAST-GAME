@@ -25,7 +25,7 @@ export class Environment {
 
     scene.fog = new THREE.Fog(0xa9bfcc, 70, 250);
 
-    const hemi = new THREE.HemisphereLight(0xbdd2e6, 0x5e6b4a, 1.1);
+    const hemi = new THREE.HemisphereLight(0xbdd2e6, 0x87906b, 1.1);
     scene.add(hemi);
 
     this.sun = new THREE.DirectionalLight(0xfff1d6, 3.0);

@@ -99,7 +99,10 @@ class Game {
     };
     this.ui.lock.addEventListener('click', () => this.input.requestLock());
     renderer.domElement.addEventListener('click', () => { if (this.mode === 'game') this.input.requestLock(); });
-    this.input.onLockChange = (locked) => this.ui.lock.classList.toggle('hidden', locked);
+    this.input.onLockChange = (locked) => {
+      if (this.ui.lockSuppressed && !locked) return; // stay hidden (CI mode)
+      this.ui.lock.classList.toggle('hidden', locked);
+    };
 
     this.weapon.onShot = () => { /* muzzle flash hooks later */ };
 
@@ -146,6 +149,9 @@ class Game {
         if (b) b.style.display = v ? 'block' : 'none';
       },
       setLockVisible: (v) => {
+        // Sticky hide: when suppressed, pointer-lock changes must not re-show
+        // the overlay (CI screenshots need a clean frame).
+        self.ui.lockSuppressed = !v;
         self.ui.lock.classList.toggle('hidden', !v);
       },
       setAim: (v) => { self.weapon.aiming = v; self.input.aimDown = v; },
@@ -161,7 +167,11 @@ class Game {
         const r = self.renderer.info;
         return { drawCalls: r.render.calls, triangles: r.render.triangles, fps: self.fps, mode: self.mode };
       },
-      gripConfig,
+      gripConfig: (patch) => {
+        if (!patch) return self.arms.grip;
+        self.arms.setOpts(patch);
+        return self.arms.opts;
+      },
     };
   }
 

@@ -19,12 +19,17 @@ function seededRandom(seed) {
 }
 
 /** Force alpha-cutout rendering for foliage cards (BLEND sorts badly and
- * looks like dark blobs; MASK textures need explicit alphaTest anyway). */
+ * looks like dark blobs; MASK textures need explicit alphaTest anyway).
+ * Adds a slight emissive lift: pine leaf textures are dark olive and crown
+ * undersides (lit only by hemisphere ground) render near-black against sky. */
 function sanitizeFoliageMaterial(mat) {
   mat.transparent = false;
   mat.side = THREE.DoubleSide;
   if (mat.map) mat.alphaTest = 0.35;
   mat.shadowSide = THREE.DoubleSide;
+  if (!mat.emissive) mat.emissive = new THREE.Color(0x000000);
+  mat.emissive.setHex(0x2a3d1e);
+  mat.emissiveIntensity = 0.45;
   return mat;
 }
 
