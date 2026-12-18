@@ -141,7 +141,7 @@ export class ArmsController {
       // elbow bone hides the "cone" opening regardless of pose/bob/sway.
       if (this.bones[side].elbow && !this.bones[side].elbow.children.some((o) => o.name === `elbowCap_${side}`)) {
         const cap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.07, 14, 10),
+          new THREE.SphereGeometry(0.055, 14, 10),
           new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
         cap.name = `elbowCap_${side}`;
         cap.castShadow = false;
@@ -149,7 +149,7 @@ export class ArmsController {
       }
       if (this.bones[side].shoulder && !this.bones[side].shoulder.children.some((o) => o.name === `shoulderCap_${side}`)) {
         const cap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.075, 14, 10),
+          new THREE.SphereGeometry(0.058, 14, 10),
           new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
         cap.name = `shoulderCap_${side}`;
         cap.castShadow = false;
@@ -157,7 +157,7 @@ export class ArmsController {
       }
       if (this.bones[side].wrist && !this.bones[side].wrist.children.some((o) => o.name === `wristCap_${side}`)) {
         const cap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.062, 14, 10),
+          new THREE.SphereGeometry(0.046, 14, 10),
           new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
         cap.name = `wristCap_${side}`;
         cap.castShadow = false;
