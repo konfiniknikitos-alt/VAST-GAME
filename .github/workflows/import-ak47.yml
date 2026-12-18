@@ -1,0 +1,70 @@
+name: Import AK47 Biohazard
+
+on:
+  push:
+    paths:
+      - ".github/workflows/import-ak47.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download original AK47 from Dropbox
+        run: |
+          curl -fL --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
+            -o /tmp/ak47_original.glb \
+            "https://www.dropbox.com/scl/fi/9ahr4r890tlqi2i302ewk/ak47_biohazard.glb?rlkey=1tgflel3f3v99zedwf1o80txh&st=t1ropevz&dl=1"
+          ls -lh /tmp/ak47_original.glb
+          head -c 4 /tmp/ak47_original.glb | grep -q "glTF" || { echo "::error::Downloaded file is not GLB (HTML page?)"; head -c 300 /tmp/ak47_original.glb; exit 1; }
+
+      - name: Install glTF optimization tools
+        run: npm install -g @gltf-transform/cli
+
+      - name: Optimize model (WebP textures, 2048px)
+        run: |
+          gltf-transform optimize /tmp/ak47_original.glb /tmp/ak47_optimized.glb \
+            --compress false --texture-compress webp --texture-size 2048
+          ls -lh /tmp/ak47_optimized.glb
+          gltf-transform inspect /tmp/ak47_optimized.glb
+
+      - name: Verify size fits GitHub (25 MB per file)
+        run: |
+          SIZE=$(stat -c%s /tmp/ak47_optimized.glb)
+          echo "Optimized size: $SIZE bytes"
+          if [ "$SIZE" -gt 25000000 ]; then
+            echo "Still too large, re-optimizing with 1024px textures..."
+            gltf-transform optimize /tmp/ak47_original.glb /tmp/ak47_optimized.glb \
+              --compress false --texture-compress webp --texture-size 1024
+            ls -lh /tmp/ak47_optimized.glb
+          fi
+
+      - name: Upload original (full quality) to a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=ak47-original
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "AK47 Biohazard — original (full quality)" \
+              --notes "Оригинальная модель AK47 Biohazard без сжатия (полные текстуры). Прямо в репозиторий её нельзя — лимит GitHub 25 МБ на файл, поэтому полная версия хранится здесь как артефакт релиза. Оптимизированная версия лежит в самом репозитории (ak47_biohazard.glb)."
+          gh release upload "$TAG" /tmp/ak47_original.glb --clobber
+
+      - name: Commit optimized model to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp /tmp/ak47_optimized.glb ./ak47_biohazard.glb
+          git add ak47_biohazard.glb
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+          else
+            git commit -m "Add AK47 Biohazard (optimized: WebP 2048, <25 MB) [skip ci]"
+            git push
+          fi
