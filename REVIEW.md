@@ -1,5 +1,5 @@
-# VAST Visual Review — 2026-12-18T18:20:00.598Z
-**Провайдер:** — · **Модель:** — · **Изображения:** эталон + — · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50357952156 · **Вердикт:** `fail` · **Оценка:** ?/100
+# VAST Visual Review — 2026-12-18T18:47:00.466Z
+**Провайдер:** — · **Модель:** — · **Изображения:** эталон + — · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50363213116 · **Вердикт:** `fail` · **Оценка:** ?/100
 
 
 ## Провайдеры (попытки)
