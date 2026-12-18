@@ -59,33 +59,37 @@ if (!PROVIDER) {
   process.exit(3);
 }
 
-/** Resolve the exact model ID. For tyler without TYLER_TOKENS_MODEL: query
- * /v1/models and match the Astra family (prefer 6.3). Never guess blindly. */
-async function resolveModel() {
-  if (PROVIDER.model) return PROVIDER.model;
-  const res = await fetch(`${PROVIDER.base}/models`, {
-    headers: { Authorization: `Bearer ${PROVIDER.key}` },
+/** Resolve the exact model ID for a provider. For tyler without
+ * TYLER_TOKENS_MODEL: query /v1/models and match the Astra family
+ * (prefer 6.3). Never guess blindly. */
+async function resolveModelOn(p) {
+  if (p.model) return p.model;
+  const res = await fetch(`${p.base}/models`, {
+    headers: { Authorization: `Bearer ${p.key}` },
   });
   if (!res.ok) {
     throw new Error(`GET /models ${res.status}: ${(await res.text()).slice(0, 200)}`);
   }
   const data = await res.json();
   const ids = (data.data || []).map((m) => m.id).sort();
-  const exact63 = ids.filter((i) => /astra/i.test(i) && /6\.3/i.test(i));
-  const astraAny = ids.filter((i) => /astra/i.test(i));
-  const chosen = exact63[0] || astraAny[0];
-  if (!chosen) {
-    throw new Error(`No Astra-family model on ${PROVIDER.label}. Available: ${ids.join(', ')}`);
+  let chosen = null;
+  if (/tyler/i.test(p.label)) {
+    const exact63 = ids.filter((i) => /astra/i.test(i) && /6\.3/i.test(i));
+    const astraAny = ids.filter((i) => /astra/i.test(i));
+    chosen = exact63[0] || astraAny[0];
+  } else if (ids.length) {
+    chosen = ids[0];
   }
-  console.log(`[provider] auto-selected model: ${chosen} (of ${ids.join(', ')})`);
+  if (!chosen) {
+    throw new Error(`No usable model on ${p.label}. Available: ${ids.join(', ')}`);
+  }
+  console.log(`[provider ${p.label}] auto-selected model: ${chosen} (of ${ids.join(', ')})`);
   return chosen;
 }
 
-async function callVisionProvider(images) {
-  if (!PROVIDER.key) {
-    throw new Error(`${PROVIDER.keyEnv} is not set`);
-  }
-  const model = await resolveModel();
+
+async function callVisionProviderOn(p, images) {
+  const model = await resolveModelOn(p);
 
   const body = {
     model,
@@ -95,15 +99,15 @@ async function callVisionProvider(images) {
     response_format: { type: 'json_object' },
   };
 
-  const doCall = async (payload) => fetch(`${PROVIDER.base}/chat/completions`, {
+  const doCall = async (payload) => fetch(`${p.base}/chat/completions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${PROVIDER.key}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` },
     body: JSON.stringify(payload),
   });
 
   let res = await doCall(body);
   // Some gateways reject response_format — retry once without it.
-  if (!res.ok && PROVIDER_NAME === 'tyler') {
+  if (!res.ok && /tyler/i.test(p.label)) {
     const errText = await res.clone().text().catch(() => '');
     if (/response_format|json_object/i.test(errText)) {
       delete body.response_format;
@@ -112,11 +116,15 @@ async function callVisionProvider(images) {
   }
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`${PROVIDER.label} API ${res.status}: ${errText.slice(0, 500)}`);
+    const err = new Error(`${p.label} API ${res.status}: ${errText.slice(0, 500)}`);
+    err.quota = /insufficient_quota|credit_balance_exhausted|Недостаточно токенов/i.test(errText)
+      || (res.status === 403 || res.status === 429);
+    throw err;
   }
   const data = await res.json();
   const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error(`${PROVIDER.label}: empty completion ${JSON.stringify(data).slice(0, 300)}`);
+  if (!content) throw new Error(`${p.label}: empty completion ${JSON.stringify(data).slice(0, 300)}`);
+
   // Some gateways wrap/serialize the content — extract the JSON object robustly.
   const parseReview = (raw) => {
     let text = String(raw);
@@ -200,7 +208,7 @@ function buildPrompt() {
 Не выдумывай то, чего нет на скриншотах. Если скриншот сломан/чёрный — фиксируй это как issue с severity critical.${prev ? `\n\nПРЕДЫДУЩИЙ ОТЧЁТ (${prev.file}), учти динамику — что исправлено, что осталось:\n${prev.excerpt}` : ''}`;
 }
 
-async function callOpenAI(images) {
+function buildImages() {
   const content = [{ type: 'text', text: buildPrompt() }];
   content.push({ type: 'text', text: 'РЕФЕРЕНС (Rust):' });
   content.push({ type: 'image_url', image_url: { url: b64(REF), detail: 'high' } });
@@ -210,7 +218,7 @@ async function callOpenAI(images) {
     content.push({ type: 'text', text: `СКРИНШОТ ${s.file} — ${s.label}:` });
     content.push({ type: 'image_url', image_url: { url: b64(f), detail: 'high' } });
   }
-  return callVisionProvider(content);
+  return content;
 }
 
 function sevRank(s) { return { critical: 0, high: 1, medium: 2, low: 3 }[s] ?? 4; }
@@ -222,7 +230,11 @@ function writeReport(review, meta) {
 
   const md = `# VAST Visual Review — ${meta.date}
 **Провайдер:** ${meta.provider ?? '—'} · **Модель:** ${meta.model ?? '—'} · **Run:** ${meta.runUrl} · **Вердикт:** \`${review.verdict}\` · **Оценка:** ${review.score ?? '?'}/100
-${meta.dryRun ? '\n> ⚠️ **DRY RUN** — реальный вызов OpenAI не выполнялся.\n' : ''}
+${meta.dryRun ? '\n> ⚠️ **DRY RUN** — реальный вызов провайдера не выполнялся.\n' : ''}
+${meta.attempts && !meta.provider ? `
+## Провайдеры (попытки)
+${meta.attempts.map((a) => `- **${a.provider}**: ${a.error}${a.quota ? ' _(квота/баланс)_' : ''}`).join('\n')}
+` : ''}
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
 - Композиция: ${review.referenceMatch?.composition ?? '—'}
@@ -280,14 +292,42 @@ try {
       verdict: 'needs_work', score: null,
       referenceMatch: { composition: '—', grip: '—', proportions: '—', perspective: '—' },
       screenshots: {}, issues: [], positives: [],
-      nextSteps: ['Запустить реальный GPT-анализ (OPENAI_API_KEY + GPT_REVIEW_DRY_RUN unset)'],
+      nextSteps: ['Запустить реальный GPT-анализ (ключ провайдера + GPT_REVIEW_DRY_RUN unset)'],
     };
   } else {
-    console.log(`Calling ${PROVIDER.label}…`);
-    const { review: r, model } = await callOpenAI();
-    review = r;
-    meta.model = model;
-    meta.provider = PROVIDER.label;
+    // Provider chain: primary (per VAST_REVIEW_PROVIDER/auto) → fallback with a key.
+    const order = [];
+    if (PROVIDERS[PROVIDER_NAME]?.key || PROVIDER_NAME === 'tyler') order.push(PROVIDER_NAME);
+    for (const name of Object.keys(PROVIDERS)) {
+      if (!order.includes(name) && PROVIDERS[name].key) order.push(name);
+    }
+    const attempts = [];
+    let solved = false;
+    for (const name of order) {
+      const p = PROVIDERS[name];
+      if (!p.key) { attempts.push({ provider: p.label, error: `${p.keyEnv} not set` }); continue; }
+      console.log(`Calling ${p.label} (${p.model || 'auto model'})…`);
+      try {
+        const { review: r, model } = await callVisionProviderOn(p, buildImages());
+        review = r;
+        meta.model = model;
+        meta.provider = p.label;
+        meta.fallbackAttempts = attempts;
+        solved = true;
+        break;
+      } catch (err) {
+        attempts.push({
+          provider: p.label,
+          error: err.message,
+          quota: !!err.quota,
+        });
+        console.error(`${p.label} failed (${err.quota ? 'quota/balance' : 'error'}): ${err.message.slice(0, 160)}`);
+      }
+    }
+    meta.attempts = attempts;
+    if (!solved && attempts.length) {
+      throw Object.assign(new Error(attempts.map((a) => `${a.provider}: ${a.error}`).join(' | ')), { attempts });
+    }
   }
   writeReport(review, meta);
   console.log(`REVIEW.md written (verdict: ${review.verdict}, provider: ${meta.provider}, model: ${meta.model}).`);
@@ -297,8 +337,8 @@ try {
     verdict: 'fail', score: null,
     referenceMatch: {}, issues: [{
       id: 'AUTO-ERR', title: 'Автоматический анализ не выполнен', severity: 'critical',
-      category: 'other', expected: 'Анализ OpenAI завершается успешно', actual: err.message,
-      fix: 'Проверить OPENAI_API_KEY, лимиты API и формат запроса.',
+      category: 'other', expected: 'Анализ через vision-провайдера завершается успешно', actual: err.message,
+      fix: 'Проверить баланс провайдера (TylerTokens: нужен ~212.5M токенов на ключе для vision-запросов; OpenAI: пополнить кредиты) и секреты (TYLER_TOKENS_API_KEY / OPENAI_API_KEY).',
     }],
     positives: [], nextSteps: ['Восстановить работу GPT Visual Reviewer'],
     screenshots: {},
