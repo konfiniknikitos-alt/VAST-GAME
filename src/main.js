@@ -237,6 +237,8 @@ class Game {
 const game = new Game();
 game.init().catch((err) => {
   console.error('BOOT ERROR', err);
+  window.VAST_BOOT_ERROR = String(err?.stack || err?.message || err);
   const lm = document.getElementById('loadmsg');
   if (lm) lm.textContent = `ошибка загрузки: ${err.message}`;
 });
+
