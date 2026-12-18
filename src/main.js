@@ -220,7 +220,7 @@ class Game {
               box.max[a] = Math.max(box.max[a], acc.getComponent(a));
             }
           }
-          const size = new self.THREE.Vector3(box.max[0] - box.min[0], box.max[1] - box.min[1], box.max[2] - box.min[2]);
+          const size = new THREE.Vector3(box.max[0] - box.min[0], box.max[1] - box.min[1], box.max[2] - box.min[2]);
           out.meshes.push({ name: m.name, verts: p.count, diag: +size.length().toFixed(4), box });
         });
         return out;
