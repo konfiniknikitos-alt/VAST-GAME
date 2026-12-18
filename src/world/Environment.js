@@ -11,8 +11,8 @@ export class Environment {
     const sky = new Sky();
     sky.scale.setScalar(2000);
     const u = sky.material.uniforms;
-    u.turbidity.value = 5.5;
-    u.rayleigh.value = 1.6;
+    u.turbidity.value = 3.5;
+    u.rayleigh.value = 1.3;
     u.mieCoefficient.value = 0.004;
     u.mieDirectionalG.value = 0.85;
     scene.add(sky);
@@ -25,11 +25,12 @@ export class Environment {
 
     scene.fog = new THREE.Fog(0xa9bfcc, 70, 250);
 
-    const hemi = new THREE.HemisphereLight(0xbdd2e6, 0x5e6b4a, 0.85);
+    const hemi = new THREE.HemisphereLight(0xbdd2e6, 0x5e6b4a, 1.1);
     scene.add(hemi);
 
-    this.sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
+    this.sun = new THREE.DirectionalLight(0xfff1d6, 3.0);
     this.sun.castShadow = true;
+    this.sun.shadow.intensity = 0.6; // Rust-style softer shadows
     this.sun.shadow.mapSize.set(2048, 2048);
     const cam = this.sun.shadow.camera;
     cam.near = 10; cam.far = 220;

@@ -44,7 +44,7 @@ class Game {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.85;
+    renderer.toneMappingExposure = 1.0;
     app.appendChild(renderer.domElement);
 
     const camera = this.camera = new THREE.PerspectiveCamera(
@@ -141,6 +141,13 @@ class Game {
       player: self.player,
       arms: self.arms,
       setMode: (m) => self.setMode(m),
+      setBootlogVisible: (v) => {
+        const b = document.getElementById('bootlog');
+        if (b) b.style.display = v ? 'block' : 'none';
+      },
+      setLockVisible: (v) => {
+        self.ui.lock.classList.toggle('hidden', !v);
+      },
       setAim: (v) => { self.weapon.aiming = v; self.input.aimDown = v; },
       fire: (n = 1) => { for (let i = 0; i < n; i++) { self.input.fireDown = true; self.weapon.update(0.02, self.input); } self.input.fireDown = false; },
       reload: () => self.weapon.tryReload(),

@@ -14,6 +14,11 @@ async function boot(page) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   await page.goto('/');
   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });
+  // Clean frames for screenshots; diagnostics stay available via window log.
+  await page.evaluate(() => {
+    window.VAST.setBootlogVisible(false);
+    window.VAST.setLockVisible(false);
+  });
   return errors;
 }
 

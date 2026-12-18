@@ -18,6 +18,16 @@ function seededRandom(seed) {
   };
 }
 
+/** Force alpha-cutout rendering for foliage cards (BLEND sorts badly and
+ * looks like dark blobs; MASK textures need explicit alphaTest anyway). */
+function sanitizeFoliageMaterial(mat) {
+  mat.transparent = false;
+  mat.side = THREE.DoubleSide;
+  if (mat.map) mat.alphaTest = 0.35;
+  mat.shadowSide = THREE.DoubleSide;
+  return mat;
+}
+
 /** Merge a glTF scene into [(geometry, material)] with node transforms baked. */
 function bakeModel(root) {
   const byMat = new Map();
@@ -141,6 +151,7 @@ export class Vegetation {
       for (const pt of pts) allPts.push(pt);
 
       for (const { geometry, material } of parts) {
+        sanitizeFoliageMaterial(material);
         const inst = new THREE.InstancedMesh(geometry, material, pts.length);
         inst.castShadow = true;
         inst.receiveShadow = true;
@@ -193,6 +204,7 @@ export class Vegetation {
     this.windTime = uTime;
     for (const { geometry, material } of blades) {
       const mat = material.clone();
+      sanitizeFoliageMaterial(mat);
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uTime = uTime;
         shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace(

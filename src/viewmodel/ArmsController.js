@@ -173,22 +173,24 @@ export class ArmsController {
   }
 
   _wristQuatR(axes) {
-    const { fwd, up } = axes;
-    // Palm wraps the grip from behind/below: palm normal ≈ fwd+up, fingers ≈ fwd-down.
-    const palmNormal = fwd.clone().addScaledVector(up, 0.5).normalize();
-    const fingerDir = fwd.clone().addScaledVector(up, -0.75).normalize();
-    const Y = palmNormal.clone().negate();       // back of hand
-    const Z = fingerDir.clone().negate();        // +Z is opposite finger dir
+    // Right hand: palm on the RIGHT side of the grip facing LEFT(-X) toward
+    // the receiver; fingers wrap the front of the grip downward.
+    const { fwd, up, right } = axes;
+    const palmNormal = right.clone().multiplyScalar(-0.8).addScaledVector(fwd, 0.2).normalize();
+    const fingerDir = fwd.clone().multiplyScalar(0.2).addScaledVector(up, -0.85).normalize();
+    const Y = palmNormal.clone().negate();       // back of hand faces camera-right
+    const Z = fingerDir.clone().negate();        // +Z opposite of finger direction
     const X = Y.clone().cross(Z).normalize();
     const q = ArmsController._basisQuat(X, Y, Z);
     return q.multiply(new THREE.Quaternion().fromArray(this.targetR.extra));
   }
 
   _wristQuatL(axes) {
+    // Left hand: palm UNDER the handguard facing UP; fingers wrap the far
+    // side pointing forward along the guard.
     const { fwd, up } = axes;
-    // Supporting hand under the handguard: palm faces up/forward, fingers wrap far side.
-    const palmNormal = up.clone().negate().addScaledVector(fwd, 0.55).normalize();
-    const fingerDir = fwd.clone().addScaledVector(up, 0.25).normalize();
+    const palmNormal = up.clone().multiplyScalar(0.85).addScaledVector(fwd, 0.3).normalize();
+    const fingerDir = fwd.clone().multiplyScalar(0.55).addScaledVector(up, 0.15).normalize();
     const Y = palmNormal.clone().negate();
     const Z = fingerDir.clone().negate();
     const X = Y.clone().cross(Z).normalize();
