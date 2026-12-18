@@ -14,7 +14,11 @@ export class ModelLoader {
   async loadGLB(file) {
     if (this.cache.has(file)) return this.cache.get(file);
     const path = await this._resolve(file);
-    const gltf = await this.loader.loadAsync(path);
+    // Timeout so a stalled fetch surfaces as a boot error instead of hanging forever.
+    const load = this.loader.loadAsync(path);
+    const timer = new Promise((_, rej) => setTimeout(
+      () => rej(new Error(`load timeout: ${path}`)), 45000));
+    const gltf = await Promise.race([load, timer]);
     this.cache.set(file, gltf);
     return gltf;
   }
@@ -24,7 +28,7 @@ export class ModelLoader {
     const candidates = [`/models/${encoded}`, `/${encoded}`];
     for (const c of candidates) {
       try {
-        const res = await fetch(c, { method: 'HEAD' });
+        const res = await fetch(c, { method: 'HEAD', signal: AbortSignal.timeout(6000) });
         if (res.ok) return c;
       } catch { /* try next */ }
     }

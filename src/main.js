@@ -33,6 +33,10 @@ class Game {
 
     const manager = new THREE.LoadingManager();
     manager.onProgress = onProgress;
+    manager.onError = (url) => {
+      window.VAST_BOOT_ERROR = `loading manager error: ${url}`;
+      loadmsg.textContent = `ошибка загрузки: ${url}`;
+    };
     const renderer = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -66,10 +70,17 @@ class Game {
     this.weapon = new Weapon();
 
     // --- arms + weapon models ---
+    const bootLog0 = (msg) => {
+      const line = document.createElement('div');
+      line.textContent = `· ${msg}`;
+      loadmsg.appendChild(line);
+    };
+    bootLog0('модели рук/оружия…');
     const [armsGltf, weaponGltf] = await Promise.all([
       this.loader.loadGLB('free_fps_arms_gameready_-_rigged.glb'),
       this.loader.loadGLB('ak47_biohazard.glb'),
     ]);
+    bootLog0('модель оружия подключена');
     this.weaponObject = weaponGltf.scene.clone(true);
     this.weaponObject.scale.setScalar(gripConfig.weaponScale);
     this.weaponObject.rotation.y = THREE.MathUtils.degToRad(gripConfig.weaponYawDeg);
@@ -80,7 +91,9 @@ class Game {
     await this.arms.build(this.loader);
     this.arms.attachWeapon(this.vm.weaponRoot, this.weaponObject);
 
+    bootLog0('растительность…');
     await this.world.ready;
+    bootLog0('мир готов');
 
     // --- HUD ---
     this.ui = {
@@ -99,16 +112,25 @@ class Game {
     // --- debug/test API ---
     this._bindTestAPI();
 
-    // --- boot ---
+    // --- boot (each step logged into #loadmsg so CI page snapshots show progress) ---
+    const bootLog = (msg) => {
+      const line = document.createElement('div');
+      line.textContent = `· ${msg}`;
+      loadmsg.appendChild(line);
+    };
     this.setMode(this.mode);
+    bootLog('компиляция шейдеров…');
+    renderer.compile(this.scene, camera);
+    renderer.compile(this.vm.scene, this.vm.camera);
+    bootLog('шейдеры готовы, запуск…');
     loaderEl.classList.add('hidden');
     this.ui.ammoBox.classList.remove('hidden');
     this.ui.hint.classList.remove('hidden');
     this.ui.crosshair.classList.remove('hidden');
 
     this.clock = new THREE.Clock();
-    this._loop();
     this.readyPromise = true;
+    this._loop();
   }
 
   setMode(mode) {
