@@ -28,7 +28,7 @@ class Game {
 
     const onProgress = (url, loaded, total) => {
       if (total) bar.style.width = `${Math.round((loaded / total) * 100)}%`;
-      if (url) loadmsg.textContent = `загрузка ${url.split('/').pop().replace(/%20/g, ' ')}…`;
+      if (url) window.VAST_BootLog?.(`progress ${Math.round(loaded / 1024)}KB ${url.split('/').pop().replace(/%20/g, ' ')}`);
     };
 
     const manager = new THREE.LoadingManager();
@@ -68,11 +68,7 @@ class Game {
     this.weapon = new Weapon();
 
     // --- arms + weapon models ---
-    const bootLog0 = (msg) => {
-      const line = document.createElement('div');
-      line.textContent = `· ${msg}`;
-      loadmsg.appendChild(line);
-    };
+    const bootLog0 = (msg) => window.VAST_BootLog?.(msg);
     bootLog0('модели рук/оружия…');
     const [armsGltf, weaponGltf] = await Promise.all([
       this.loader.loadGLB('free_fps_arms_gameready_-_rigged.glb'),
@@ -110,12 +106,8 @@ class Game {
     // --- debug/test API ---
     this._bindTestAPI();
 
-    // --- boot (each step logged into #loadmsg so CI page snapshots show progress) ---
-    const bootLog = (msg) => {
-      const line = document.createElement('div');
-      line.textContent = `· ${msg}`;
-      loadmsg.appendChild(line);
-    };
+    // --- boot (each step logged so CI page snapshots show progress) ---
+    const bootLog = (msg) => window.VAST_BootLog?.(msg);
     this.setMode(this.mode);
     bootLog('компиляция шейдеров…');
     renderer.compile(this.scene, camera);

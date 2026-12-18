@@ -33,11 +33,29 @@
     #bar { width: 260px; height: 3px; background: rgba(255,255,255,.12); }
     #bar .fill { height: 100%; width: 0%; background: #c8b47a; transition: width .2s; }
     #loadmsg { font-size: 12px; opacity: .6; letter-spacing: 1px; }
+    #bootlog { position: absolute; left: 8px; top: 8px; font: 11px/1.35 monospace; color: #9fd0a0; text-shadow: 0 1px 2px #000; white-space: pre-wrap; max-width: 640px; z-index: 50; pointer-events: none; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div id="app"></div>
+  <div id="bootlog"></div>
+  <script>
+    // Visible diagnostics: every JS error / unhandled rejection is shown in the
+    // DOM so CI page snapshots capture it (GitHub logs are unreachable from the
+    // development sandbox).
+    (function () {
+      const box = document.getElementById('bootlog');
+      window.VAST_BootLog = (msg) => {
+        const line = document.createElement('div');
+        line.textContent = `[${new Date().toISOString().slice(11, 23)}] ${msg}`;
+        box.appendChild(line);
+        while (box.childElementCount > 60) box.removeChild(box.firstChild);
+      };
+      window.addEventListener('error', (e) => window.VAST_BootLog(`ERROR ${e.message} @ ${e.filename}:${e.lineno}`));
+      window.addEventListener('unhandledrejection', (e) => window.VAST_BootLog(`REJECTION ${e.reason?.stack || e.reason}`));
+    })();
+  </script>
   <div id="hud">
     <div id="crosshair" class="hidden"><div class="l h1"></div><div class="l h2"></div><div class="l v1"></div><div class="l v2"></div><div class="dot"></div></div>
     <div id="ammo" class="hidden"><div class="count">30 / 90</div><div class="name">AK-47</div></div>

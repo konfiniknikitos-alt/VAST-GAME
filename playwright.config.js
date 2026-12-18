@@ -13,7 +13,7 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: 'npm run preview -- --port 4173 --host 0.0.0.0',
+    command: 'npm run preview -- --port 4173 --host 0.0.0.0 2>&1 | tee preview.log',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
