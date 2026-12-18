@@ -1,0 +1,6 @@
+
+> vast-game@0.1.0 preview
+> vite preview --port 4173 --host 0.0.0.0
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m4173[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://10.1.0.183:[1m4173[22m/[39m
