@@ -118,14 +118,24 @@ async function callVisionProvider(images) {
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new Error(`${PROVIDER.label}: empty completion ${JSON.stringify(data).slice(0, 300)}`);
   // Some gateways wrap/serialize the content — extract the JSON object robustly.
-  const parseReview = (text) => {
-    try { return JSON.parse(text); } catch { /* fall through */ }
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-      try { return JSON.parse(text.slice(start, end + 1)); } catch { /* keep failing */ }
+  const parseReview = (raw) => {
+    let text = String(raw);
+    for (let depth = 0; depth < 3; depth++) {
+      try {
+        const obj = JSON.parse(text);
+        // Gateway may serialize the whole completion into content — unwrap it.
+        if (obj && typeof obj === 'object' && obj.choices?.[0]?.message?.content) {
+          text = String(obj.choices[0].message.content);
+          continue;
+        }
+        return obj;
+      } catch { /* try brace extraction */ }
+      const start = text.indexOf('{');
+      const end = text.lastIndexOf('}');
+      if (start >= 0 && end > start) { text = text.slice(start, end + 1); continue; }
+      break;
     }
-    throw new Error(`Cannot parse review JSON from content: ${String(text).slice(0, 200)}…`);
+    throw new Error(`Cannot parse review JSON from content: ${String(raw).slice(0, 200)}…`);
   };
   return { review: parseReview(String(content)), model };
 }

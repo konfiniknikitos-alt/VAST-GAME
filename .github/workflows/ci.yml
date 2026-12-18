@@ -62,7 +62,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f screenshots/ 2>/dev/null || true
           git commit -m "CI screenshots [skip ci]" || echo "Nothing to commit"
-          git push || true
+          git pull --rebase origin "$GITHUB_REF_NAME" || true
+          git push || (sleep 5 && git pull --rebase origin "$GITHUB_REF_NAME" || true && git push) || true
 
   gpt-review:
     name: GPT Visual Review (OpenAI)
@@ -107,10 +108,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add REVIEW.md reviews/
+          git add REVIEW.md reviews/ 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "Review unchanged."
           else
             git commit -m "GPT visual review $(date -u +%Y-%m-%d) [skip ci]"
-            git push
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push || (sleep 5 && git pull --rebase origin "$GITHUB_REF_NAME" || true && git push) || true
           fi
