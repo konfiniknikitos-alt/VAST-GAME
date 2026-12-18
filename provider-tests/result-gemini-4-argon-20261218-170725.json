@@ -1,0 +1,73 @@
+{
+  "provider": "tyler",
+  "label": "TylerTokens",
+  "base": "https://tyler-tokens.life/v1",
+  "keyPresent": true,
+  "timestamp": "2026-12-18T17:07:25.315Z",
+  "modelId": "gemini-4-argon",
+  "steps": {
+    "models": {
+      "status": 200,
+      "count": 24,
+      "ids": [
+        "claude-fable-5",
+        "claude-fable-5.1",
+        "claude-fable-5.2",
+        "claude-opus-4.7",
+        "claude-opus-4.8",
+        "claude-opus-5",
+        "claude-opus-5-thinking",
+        "claude-opus-5.5",
+        "deepseek-v4-pro",
+        "gemini-4-argon",
+        "glm-5.3",
+        "gpt-5.6-luna",
+        "gpt-5.6-sol",
+        "gpt-6-astra",
+        "gpt-6-reasoning-pro",
+        "gpt-6-sol",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra",
+        "grok-4.7",
+        "kimi-k3.1-pro",
+        "minimax-m3.1",
+        "mistral-large-4",
+        "qwen4-max"
+      ]
+    },
+    "text": {
+      "latencyMs": 0,
+      "status": 200,
+      "answer": null,
+      "requiredTokens": null
+    },
+    "png": {
+      "latencyMs": 0,
+      "format": "png",
+      "images": 1,
+      "status": 403,
+      "answer": null,
+      "rawError": "{\"error\":{\"message\":\"Недостаточно токенов на балансе ключа для вызова этой модели: в запросе 1 изображ. (вместе с историей диалога), они дорогие — нужно ~212 500 000 токенов. Уберите изображения из диалога (начните новый чат) или пополните баланс. Пополнить баланс: https://tyler-tokens.life — войдите своим ключом, токены зачислятся на этот же ключ.\",\"type\":\"insufficient_quota\",\"param\":null,\"code\":\"insufficient_quota\"}}",
+      "requiredTokens": 212500000
+    },
+    "jpeg": {
+      "latencyMs": 0,
+      "format": "jpeg",
+      "images": 1,
+      "status": 403,
+      "answer": null,
+      "rawError": "{\"error\":{\"message\":\"Недостаточно токенов на балансе ключа для вызова этой модели: в запросе 1 изображ. (вместе с историей диалога), они дорогие — нужно ~212 500 000 токенов. Уберите изображения из диалога (начните новый чат) или пополните баланс. Пополнить баланс: https://tyler-tokens.life — войдите своим ключом, токены зачислятся на этот же ключ.\",\"type\":\"insufficient_quota\",\"param\":null,\"code\":\"insufficient_quota\"}}",
+      "requiredTokens": 212500000
+    },
+    "twoImages": {
+      "latencyMs": 0,
+      "images": 2,
+      "status": 403,
+      "answer": null,
+      "rawError": "{\"error\":{\"message\":\"Недостаточно токенов на балансе ключа для вызова этой модели: в запросе 2 изображ. (вместе с историей диалога), они дорогие — нужно ~425 000 000 токенов. Уберите изображения из диалога (начните новый чат) или пополните баланс. Пополнить баланс: https://tyler-tokens.life — войдите своим ключом, токены зачислятся на этот же ключ.\",\"type\":\"insufficient_quota\",\"param\":null,\"code\":\"insufficient_quota\"}}",
+      "requiredTokens": 425000000
+    }
+  },
+  "ok": false
+}
