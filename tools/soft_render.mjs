@@ -225,6 +225,19 @@ const focal = (H / 2) / Math.tan((FOV * Math.PI / 180) / 2);
 const buf = new Float32Array(W * H * 3);
 const zbuf = new Float32Array(W * H).fill(Infinity);
 const LIGHT = new THREE.Vector3(-0.4, 0.8, 0.5).normalize();
+// Elbow open-end visibility check: the tube cut faces along wrist→elbow;
+// if that points at the camera (z>0) and the elbow is inside the frustum,
+// the open end renders as a "cone".
+for (const side of ['L', 'R']) {
+  const e = arms.bones[side].elbow, w = arms.bones[side].wrist;
+  const ep = new THREE.Vector3().setFromMatrixPosition(e.matrixWorld);
+  const wp = new THREE.Vector3().setFromMatrixPosition(w.matrixWorld);
+  const openDir = ep.clone().sub(wp).normalize();
+  const sx = (ep.x * focal) / -ep.z + W / 2, sy = (-ep.y * focal) / -ep.z + H / 2;
+  const inFrame = sx > -50 && sx < W + 50 && sy > -50 && sy < H + 50 && -ep.z > 0.02;
+  console.log(`  [${side}] elbow=${[ep.x,ep.y,ep.z].map(v=>+v.toFixed(3)).join(',')} openDirZ=${openDir.z.toFixed(2)} inFrame=${inFrame} screen=(${sx.toFixed(0)},${sy.toFixed(0)})`);
+}
+
 
 const NEAR = 0.02;
 function clipNear(P) {

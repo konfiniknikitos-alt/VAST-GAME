@@ -137,6 +137,32 @@ export class ArmsController {
         fingers: Object.fromEntries(Object.entries(c.fingers).map(
           ([k, names]) => [k, names.map(byName)])),
       };
+      // Cap the forearm tube's open cut at the elbow: sphere parented to the
+      // elbow bone hides the "cone" opening regardless of pose/bob/sway.
+      if (this.bones[side].elbow && !this.bones[side].elbow.children.some((o) => o.name === 'elbowCap')) {
+        const cap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.07, 14, 10),
+          new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
+        cap.name = 'elbowCap';
+        cap.castShadow = false;
+        this.bones[side].elbow.add(cap);
+      }
+      if (this.bones[side].shoulder && !this.bones[side].shoulder.children.some((o) => o.name === 'shoulderCap')) {
+        const cap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.075, 14, 10),
+          new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
+        cap.name = 'shoulderCap';
+        cap.castShadow = false;
+        this.bones[side].shoulder.add(cap);
+      }
+      if (this.bones[side].wrist && !this.bones[side].wrist.children.some((o) => o.name === 'wristCap')) {
+        const cap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.062, 14, 10),
+          new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
+        cap.name = 'wristCap';
+        cap.castShadow = false;
+        this.bones[side].wrist.add(cap);
+      }
       // IK segment lengths from the rest pose (world space, includes armsScale).
       const S = this.bones[side].shoulder, E = this.bones[side].elbow, W = this.bones[side].wrist;
       S.updateWorldMatrix(true, true);
