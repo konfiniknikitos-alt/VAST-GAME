@@ -1,0 +1,92 @@
+name: VAST CI — Build, Screenshots, GPT Review
+
+on:
+  push:
+    branches:
+      - arena/2563107b-vast-game
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vast-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Build + Playwright screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run game smoke tests + screenshots
+        run: npm test
+
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vast-screenshots
+          path: screenshots/
+          retention-days: 30
+
+  gpt-review:
+    name: GPT Visual Review (OpenAI)
+    needs: screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Download screenshots artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: vast-screenshots
+          path: screenshots/
+
+      - name: Run GPT Visual Reviewer
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node tools/gpt-reviewer.mjs --dir screenshots --ref IMG_1563.jpeg --out REVIEW.md
+
+      - name: Upload REVIEW.md artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vast-review
+          path: |
+            REVIEW.md
+            reviews/
+          retention-days: 90
+
+      - name: Publish REVIEW.md to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add REVIEW.md reviews/
+          if git diff --cached --quiet; then
+            echo "Review unchanged."
+          else
+            git commit -m "GPT visual review $(date -u +%Y-%m-%d) [skip ci]"
+            git push
+          fi

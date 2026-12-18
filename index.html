@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAST — Survival</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a0d10; }
+    #app { width: 100%; height: 100%; }
+    canvas { display: block; }
+    #hud { position: absolute; inset: 0; pointer-events: none; font-family: 'Segoe UI', Arial, sans-serif; color: #e8e4da; }
+    /* Crosshair */
+    #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: opacity .15s; }
+    #crosshair .l { position: absolute; background: rgba(235, 235, 225, 0.85); box-shadow: 0 0 2px rgba(0,0,0,.8); }
+    #crosshair .h1 { width: 9px; height: 2px; left: 6px; top: -1px; }
+    #crosshair .h2 { width: 9px; height: 2px; left: -15px; top: -1px; }
+    #crosshair .v1 { width: 2px; height: 9px; left: -1px; top: 6px; }
+    #crosshair .v2 { width: 2px; height: 9px; left: -1px; top: -15px; }
+    #crosshair .dot { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: rgba(235,235,225,.9); }
+    /* Ammo */
+    #ammo { position: absolute; right: 28px; bottom: 22px; text-align: right; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+    #ammo .count { font-size: 34px; font-weight: 600; letter-spacing: 1px; }
+    #ammo .name  { font-size: 12px; letter-spacing: 3px; opacity: .75; text-transform: uppercase; }
+    /* Hint */
+    #hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 12px; opacity: .55; letter-spacing: .5px; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+    /* Locked overlay */
+    #lock { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(5, 8, 10, 0.55); backdrop-filter: blur(2px); cursor: pointer; }
+    #lock h1 { font-size: 42px; letter-spacing: 14px; margin: 0; font-weight: 300; color: #e8e4da; }
+    #lock p  { font-size: 14px; opacity: .7; margin: 0; letter-spacing: 1px; }
+    /* Loader */
+    #loader { position: absolute; inset: 0; background: #0a0d10; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; z-index: 10; }
+    #loader h1 { font-size: 40px; letter-spacing: 14px; font-weight: 300; color: #e8e4da; margin: 0; }
+    #bar { width: 260px; height: 3px; background: rgba(255,255,255,.12); }
+    #bar .fill { height: 100%; width: 0%; background: #c8b47a; transition: width .2s; }
+    #loadmsg { font-size: 12px; opacity: .6; letter-spacing: 1px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="hud">
+    <div id="crosshair" class="hidden"><div class="l h1"></div><div class="l h2"></div><div class="l v1"></div><div class="l v2"></div><div class="dot"></div></div>
+    <div id="ammo" class="hidden"><div class="count">30 / 90</div><div class="name">AK-47</div></div>
+    <div id="hint" class="hidden">WASD движение &nbsp;·&nbsp; SHIFT бег &nbsp;·&nbsp; SPACE прыжок &nbsp;·&nbsp; ЛКМ огонь &nbsp;·&nbsp; ПКМ прицел &nbsp;·&nbsp; R перезарядка &nbsp;·&nbsp; H оружие</div>
+    <div id="lock" class="hidden"><h1>VAST</h1><p>кликните, чтобы взять управление</p></div>
+    <div id="loader"><h1>VAST</h1><div id="bar"><div class="fill"></div></div><div id="loadmsg">загрузка…</div></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ModelLoader } from './loaders/ModelLoader.js';
+import { World } from './world/World.js';
+import { Input } from './player/Input.js';
+import { Player } from './player/Player.js';
+import { Weapon, WeaponState } from './weapons/Weapon.js';
+import { Viewmodel } from './viewmodel/Viewmodel.js';
+import { ArmsController } from './viewmodel/ArmsController.js';
+import { CAMERA, PLAYER } from './core/constants.js';
+import gripConfig from './viewmodel/grip.json';
+
+const params = new URLSearchParams(location.search);
+const startMode = params.get('mode') === 'lab' ? 'lab' : 'game';
+
+class Game {
+  constructor() {
+    this.readyPromise = null;
+    this.mode = startMode;
+    this.frames = 0; this.fpsT0 = performance.now(); this.fps = 0;
+  }
+
+  async init() {
+    const app = document.getElementById('app');
+    const bar = document.querySelector('#bar .fill');
+    const loadmsg = document.getElementById('loadmsg');
+    const loaderEl = document.getElementById('loader');
+
+    const onProgress = (url, loaded, total) => {
+      if (total) bar.style.width = `${Math.round((loaded / total) * 100)}%`;
+      if (url) loadmsg.textContent = `загрузка ${url.split('/').pop().replace(/%20/g, ' ')}…`;
+    };
+
+    const manager = new THREE.LoadingManager();
+    manager.onProgress = onProgress;
+    const renderer = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.85;
+    app.appendChild(renderer.domElement);
+
+    const camera = this.camera = new THREE.PerspectiveCamera(
+      CAMERA.WORLD_FOV, innerWidth / innerHeight, CAMERA.NEAR, CAMERA.FAR);
+    camera.rotation.order = 'YXZ';
+
+    this.loader = new ModelLoader(manager);
+    this.scene = new THREE.Scene();
+
+    // --- world ---
+    this.world = new World(this.scene, renderer, this.loader);
+
+    // --- viewmodel (separate scene + FOV) ---
+    this.vm = new Viewmodel(camera);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    this.vm.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.vm.baseFov = CAMERA.VM_FOV;
+    this.vm.aimFov = CAMERA.VM_FOV_AIM;
+
+    // --- player & input ---
+    this.player = new Player(camera, this.world);
+    this.input = new Input(renderer.domElement);
+    this.weapon = new Weapon();
+
+    // --- arms + weapon models ---
+    const [armsGltf, weaponGltf] = await Promise.all([
+      this.loader.loadGLB('free_fps_arms_gameready_-_rigged.glb'),
+      this.loader.loadGLB('ak47_biohazard.glb'),
+    ]);
+    this.weaponObject = weaponGltf.scene.clone(true);
+    this.weaponObject.scale.setScalar(gripConfig.weaponScale);
+    this.weaponObject.rotation.y = THREE.MathUtils.degToRad(gripConfig.weaponYawDeg);
+    this.vm.weaponRoot.add(this.weaponObject);
+    this.vm.weaponRoot.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; } });
+
+    this.arms = new ArmsController(this.vm.scene, gripConfig);
+    await this.arms.build(this.loader);
+    this.arms.attachWeapon(this.vm.weaponRoot, this.weaponObject);
+
+    await this.world.ready;
+
+    // --- HUD ---
+    this.ui = {
+      crosshair: document.getElementById('crosshair'),
+      ammo: document.querySelector('#ammo .count'),
+      ammoBox: document.getElementById('ammo'),
+      hint: document.getElementById('hint'),
+      lock: document.getElementById('lock'),
+    };
+    this.ui.lock.addEventListener('click', () => this.input.requestLock());
+    renderer.domElement.addEventListener('click', () => { if (this.mode === 'game') this.input.requestLock(); });
+    this.input.onLockChange = (locked) => this.ui.lock.classList.toggle('hidden', locked);
+
+    this.weapon.onShot = () => { /* muzzle flash hooks later */ };
+
+    // --- debug/test API ---
+    this._bindTestAPI();
+
+    // --- boot ---
+    this.setMode(this.mode);
+    loaderEl.classList.add('hidden');
+    this.ui.ammoBox.classList.remove('hidden');
+    this.ui.hint.classList.remove('hidden');
+    this.ui.crosshair.classList.remove('hidden');
+
+    this.clock = new THREE.Clock();
+    this._loop();
+    this.readyPromise = true;
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    this.lab = mode === 'lab';
+    this.scene.visible = !this.lab;
+    this.camera.position.set(0, 0, 0);
+    this.camera.rotation.set(0, 0, 0);
+    document.getElementById('lock').classList.toggle('hidden', this.lab);
+    if (this.lab) document.exitPointerLock?.();
+  }
+
+  _bindTestAPI() {
+    const self = this;
+    window.VAST = {
+      get ready() { return !!self.readyPromise; },
+      weapon: self.weapon,
+      player: self.player,
+      arms: self.arms,
+      setMode: (m) => self.setMode(m),
+      setAim: (v) => { self.weapon.aiming = v; self.input.aimDown = v; },
+      fire: (n = 1) => { for (let i = 0; i < n; i++) { self.input.fireDown = true; self.weapon.update(0.02, self.input); } self.input.fireDown = false; },
+      reload: () => self.weapon.tryReload(),
+      holster: () => self.weapon.tryHolster(),
+      teleport: (x, z, yawDeg = 0) => {
+        self.player.pos.set(x, self.world.getHeight(x, z), z);
+        self.player.yaw = THREE.MathUtils.degToRad(yawDeg);
+        self.player.vel.set(0, 0, 0);
+      },
+      stats() {
+        const r = self.renderer.info;
+        return { drawCalls: r.render.calls, triangles: r.render.triangles, fps: self.fps, mode: self.mode };
+      },
+      gripConfig,
+    };
+  }
+
+  _updateCamera() {
+    const aimK = this._aimK ??= 0;
+    const targetWorld = this.weapon.isAiming() ? CAMERA.WORLD_FOV_AIM : CAMERA.WORLD_FOV;
+    const targetVm = this.weapon.isAiming() ? CAMERA.VM_FOV_AIM : CAMERA.VM_FOV;
+    this.camera.fov += (targetWorld - this.camera.fov) * Math.min(1, 10 * this._dt);
+    this.camera.updateProjectionMatrix();
+    this.vm.setFov(this.vm.camera.fov + (targetVm - this.vm.camera.fov) * Math.min(1, 10 * this._dt));
+    this.ui.crosshair.style.opacity = this.weapon.isAiming() ? '0.35' : '1';
+  }
+
+  _loop = () => {
+    requestAnimationFrame(this._loop);
+    const dt = this._dt = Math.min(this.clock.getDelta(), 0.05);
+    const t = this.clock.elapsedTime;
+
+    // fps counter
+    this.frames++;
+    if (performance.now() - this.fpsT0 > 500) {
+      this.fps = Math.round(this.frames * 1000 / (performance.now() - this.fpsT0));
+      this.frames = 0; this.fpsT0 = performance.now();
+    }
+
+    if (!this.lab) {
+      this.player.update(dt, this.input, this.weapon);
+      this.world.update(dt, t, this.player.pos);
+    }
+    this.weapon.update(dt, this.input);
+
+    // --- viewmodel procedural motion ---
+    const w = this.weapon;
+    const aimTarget = w.isAiming() ? 1 : 0;
+    this._aimK = (this._aimK ?? 0) + (aimTarget - (this._aimK ?? 0)) * Math.min(1, 9 * dt);
+
+    const off = gripConfig.vmOffset;
+    const hipP = new THREE.Vector3().fromArray(off.hip.pos);
+    const hipR = new THREE.Euler(...off.hip.rotDeg.map(THREE.MathUtils.degToRad));
+    const aimP = new THREE.Vector3().fromArray(off.aim.pos);
+    const aimR = new THREE.Euler(...off.aim.rotDeg.map(THREE.MathUtils.degToRad));
+    const k = this._aimK;
+    const pos = hipP.lerp(aimP, k);
+    const rot = new THREE.Euler(
+      THREE.MathUtils.lerp(hipR.x, aimR.x, k),
+      THREE.MathUtils.lerp(hipR.y, aimR.y, k),
+      THREE.MathUtils.lerp(hipR.z, aimR.z, k));
+
+    // idle sway + breathing
+    pos.x += Math.sin(t * 1.15) * 0.0022;
+    pos.y += Math.sin(t * 1.55) * 0.0028 - 0.001;
+    rot.z += Math.sin(t * 0.9) * 0.0035;
+
+    // walk bob (figure-8, scaled by movement)
+    const move = Math.min(this.player.speed2D / PLAYER.SPRINT_SPEED, 1);
+    const bobAmt = this.player.grounded ? move : 0;
+    pos.x += Math.sin(this.player.bobPhase) * 0.0075 * bobAmt;
+    pos.y += Math.abs(Math.cos(this.player.bobPhase)) * 0.006 * bobAmt;
+    rot.z += Math.sin(this.player.bobPhase * 0.5) * 0.01 * bobAmt;
+
+    // recoil kick
+    const recoil = w.recoilLevel(performance.now() / 1000);
+    pos.z += recoil * 0.055;
+    rot.x += recoil * 0.07;
+    rot.z += (Math.random() - 0.5) * recoil * 0.02;
+
+    // state dips (equip / holster / reload lower the gun)
+    if (w.state !== WeaponState.IDLE) {
+      const dur = { equip: 0.9, holster: 0.7, reload: 2.4, fire: 1 }[w.state] || 1;
+      const dip = Math.sin(Math.min(w.stateTime / dur, 1) * Math.PI);
+      pos.y -= dip * 0.14;
+      rot.x -= dip * 0.4;
+      rot.z += dip * 0.35;
+    }
+
+    this.vm.root.position.copy(pos);
+    this.vm.root.rotation.copy(rot);
+    this.arms.markTargetsDirty();
+    this.arms.pose();
+    this.vm.setAspect(innerWidth, innerHeight);
+    this._updateCamera();
+
+    // --- render ---
+    const r = this.renderer;
+    r.autoClear = true;
+    if (!this.lab) r.render(this.scene, this.camera);
+    else { r.clear(); }
+    this.vm.render(r, this.camera);
+  };
+}
+
+const game = new Game();
+game.init().catch((err) => {
+  console.error('BOOT ERROR', err);
+  const lm = document.getElementById('loadmsg');
+  if (lm) lm.textContent = `ошибка загрузки: ${err.message}`;
+});

@@ -1,0 +1,69 @@
+import { test, expect } from '@playwright/test';
+
+/**
+ * VAST smoke + screenshot suite.
+ * Produces screenshots/world.png, fp.png, vm.png, vm-combat.png
+ * (consumed by tools/gpt-reviewer.mjs in CI).
+ */
+
+const SHOTS = 'screenshots';
+
+async function boot(page) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  await page.goto('/');
+  await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });
+  return errors;
+}
+
+test.describe.configure({ mode: 'serial' });
+
+let errors = [];
+
+test('game boots without errors', async ({ page }) => {
+  errors = await boot(page);
+  const stats = await page.evaluate(() => window.VAST.stats());
+  expect(stats.drawCalls).toBeGreaterThan(0);
+  expect(stats.triangles).toBeGreaterThan(1000);
+  // Let a couple of frames render before reporting errors.
+  await page.waitForTimeout(1200);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('world overview screenshot', async ({ page }) => {
+  await boot(page);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${SHOTS}/world.png` });
+});
+
+test('first-person gameplay screenshot', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    window.VAST.teleport(9, -7, 35);
+    window.VAST.setAim(false);
+  });
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${SHOTS}/fp.png` });
+});
+
+test('viewmodel lab screenshot (arms + weapon)', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => window.VAST.setMode('lab'));
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${SHOTS}/vm.png` });
+});
+
+test('viewmodel combat + aim screenshot', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    window.VAST.setMode('game');
+    window.VAST.setAim(true);
+    window.VAST.fire(3);
+  });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${SHOTS}/vm-combat.png` });
+  const stats = await page.evaluate(() => window.VAST.stats());
+  expect(stats.drawCalls).toBeGreaterThan(0);
+  expect(errors, errors.join('\n')).toEqual([]);
+});

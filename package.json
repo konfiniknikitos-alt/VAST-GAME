@@ -1,0 +1,22 @@
+{
+  "name": "vast-game",
+  "version": "0.1.0",
+  "description": "VAST — browser survival FPS (Three.js). Rust-style visual reference.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "playwright test",
+    "review": "node tools/gpt-reviewer.mjs",
+    "solve:grip": "python3 tools/solve_grip.py"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "vite": "^6.0.7"
+  }
+}
