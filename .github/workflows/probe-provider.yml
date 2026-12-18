@@ -45,20 +45,33 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           mkdir -p provider-tests
-          # Real test images from the runner toolchain (valid encodings).
-          convert -size 8x8 xc:red png8:provider-tests/test.png
-          convert -size 8x8 xc:lime -quality 80 provider-tests/test.jpg
+          # Real test images from the runner toolchain when available; the probe
+          # falls back to embedded valid constants if the files are missing.
+          convert -size 8x8 xc:red png8:provider-tests/test.png || true
+          convert -size 8x8 xc:lime -quality 80 provider-tests/test.jpg || true
           set +e
           node tools/probe_provider.mjs --provider "${{ github.event.inputs.provider || 'tyler' }}" \
-            --png provider-tests/test.png --jpeg provider-tests/test.jpg \
+            $([ -f provider-tests/test.png ] && echo "--png provider-tests/test.png") \
+            $([ -f provider-tests/test.jpg ] && echo "--jpeg provider-tests/test.jpg") \
             --out "provider-tests/result-${{ matrix.model }}-$(date -u +%Y%m%d-%H%M%S).json"
           echo "PROBE_EXIT=$?" >> "$GITHUB_ENV"
           exit 0
 
       - name: Commit probe results to branch (diagnostics channel)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f provider-tests/ 2>/dev/null || true
-          git commit -m "Provider probe results (${PROBE_EXIT:-?}) [skip ci]" || echo "Nothing to commit"
-          git push || true
+          set -e
+          publish() {
+            f="$1"
+            [ -f "$f" ] || return 0
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$GITHUB_REF_NAME" --jq '.sha' 2>/dev/null || echo "")
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" \
+              -f message="Provider probe: $f [skip ci]" \
+              -f content="$(base64 -w0 "$f")" \
+              -f branch="$GITHUB_REF_NAME" \
+              ${SHA:+-f sha="$SHA"} >/dev/null
+          }
+          for f in provider-tests/result-*.json; do publish "$f"; done
+
