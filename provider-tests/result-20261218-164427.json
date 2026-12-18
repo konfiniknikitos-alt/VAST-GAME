@@ -1,0 +1,63 @@
+{
+  "provider": "tyler",
+  "label": "TylerTokens",
+  "base": "https://tyler-tokens.life/v1",
+  "keyPresent": true,
+  "timestamp": "2026-12-18T16:44:27.408Z",
+  "steps": {
+    "models": {
+      "status": 200,
+      "count": 24,
+      "ids": [
+        "claude-fable-5",
+        "claude-fable-5.1",
+        "claude-fable-5.2",
+        "claude-opus-4.7",
+        "claude-opus-4.8",
+        "claude-opus-5",
+        "claude-opus-5-thinking",
+        "claude-opus-5.5",
+        "deepseek-v4-pro",
+        "gemini-4-argon",
+        "glm-5.3",
+        "gpt-5.6-luna",
+        "gpt-5.6-sol",
+        "gpt-6-astra",
+        "gpt-6-reasoning-pro",
+        "gpt-6-sol",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra",
+        "grok-4.7",
+        "kimi-k3.1-pro",
+        "minimax-m3.1",
+        "mistral-large-4",
+        "qwen4-max"
+      ]
+    },
+    "text": {
+      "status": 200,
+      "latencyMs": 5892,
+      "answer": "{\"id\":\"chatcmpl-qVoDrwVPoIioHP5pwRZvW2YkToADY\",\"object\":\"chat.completion\",\"created\":1797612273,\"mode",
+      "usage": {
+        "prompt_tokens": 295,
+        "completion_tokens": 16,
+        "total_tokens": 311,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    "image": {
+      "status": 403,
+      "latencyMs": 457,
+      "answer": null,
+      "rawError": "{\"error\":{\"message\":\"Недостаточно токенов на балансе ключа для вызова этой модели: в запросе 1 изображ. (вместе с историей диалога), они дорогие — нужно ~212 500 000 токенов. Уберите изображения из диалога (начните новый чат) или пополните баланс. Пополнить баланс: https://tyler-tokens.life — войдит"
+    }
+  },
+  "ok": false,
+  "modelId": "gpt-6.3-astra"
+}
