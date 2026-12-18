@@ -9,6 +9,10 @@ on:
         default: 'tyler'
         type: choice
         options: [tyler, openai]
+      model:
+        description: 'Override model ID (optional, e.g. gpt-5.6-luna)'
+        required: false
+        default: ''
   push:
     paths:
       - 'tools/probe_provider.mjs'
@@ -32,6 +36,7 @@ jobs:
         env:
           TYLER_TOKENS_API_KEY: ${{ secrets.TYLER_TOKENS_API_KEY }}
           TYLER_TOKENS_BASE_URL: ${{ vars.TYLER_TOKENS_BASE_URL || 'https://tyler-tokens.life/v1' }}
+          TYLER_TOKENS_MODEL: ${{ github.event.inputs.model }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           mkdir -p provider-tests
