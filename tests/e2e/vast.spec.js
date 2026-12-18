@@ -58,6 +58,18 @@ test('viewmodel lab screenshot (arms + weapon)', async ({ page }) => {
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${SHOTS}/vm.png` });
 
+  // Runtime LBS readback — verify the GPU-side skinning matches expectations.
+  const report = await page.evaluate(() => window.VAST.armsGripReport());
+  console.log('ARMS REPORT:', JSON.stringify(report, null, 1));
+  expect(report.dupNames).toBe(0);
+  for (const side of ['L', 'R']) {
+    expect(report.chains[side].EW).toBeCloseTo(report.chains[side].l2, 3);
+  }
+  for (const m of report.meshes) {
+    expect(m.diag).toBeGreaterThan(0.2); // no mesh collapse in the render scene
+    expect(m.diag).toBeLessThan(1.5);    // and nothing exploded
+  }
+
   // Diagnostic variants to attribute viewmodel defects to a stage:
   // rest pose (no IK, no curl) / IK without finger curl.
   await page.evaluate(() => {

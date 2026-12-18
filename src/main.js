@@ -172,6 +172,59 @@ class Game {
         self.arms.setOpts(patch);
         return self.arms.opts;
       },
+      /** Runtime LBS verification: exact linear-blend-skinning evaluation of
+       * the arm meshes (same math the GPU does) + bone chain report. */
+      armsGripReport: () => {
+        const arms = self.arms;
+        const out = { chains: {}, meshes: [], dupNames: 0 };
+        const names = new Map();
+        arms.group.traverse((o) => { if (o.name) names.set(o.name, (names.get(o.name) || 0) + 1); });
+        for (const [n, c] of names) if (c > 1) out.dupNames++;
+        for (const side of ['L', 'R']) {
+          const { shoulder, elbow, wrist } = arms.bones[side];
+          const v = (b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
+          const S = v(shoulder), E = v(elbow), W = v(wrist);
+          const target = side === 'R' ? arms.targetR.pos : arms.targetL.pos;
+          out.chains[side] = {
+            l1: arms.lengths[side].l1, l2: arms.lengths[side].l2,
+            SE: S.distanceTo(E), EW: E.distanceTo(W), SW: S.distanceTo(W),
+            targetDist: W.distanceTo(target),
+          };
+        }
+        const pos = new THREE.Vector3();
+        self.vm.scene.traverse((m) => {
+          if (!m.isSkinnedMesh) return;
+          const p = m.geometry.getAttribute('position');
+          const si = m.geometry.getAttribute('skinIndex');
+          const sw = m.geometry.getAttribute('skinWeight');
+          const box = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
+          const bm = new THREE.Matrix4();
+          const acc = new THREE.Vector3();
+          for (let i = 0; i < p.count; i++) {
+            pos.fromBufferAttribute(p, i).applyMatrix4(m.bindMatrix);
+            acc.set(0, 0, 0);
+            let wsum = 0;
+            for (let k = 0; k < 4; k++) {
+              const w = sw.getComponent(i, k);
+              if (w < 1e-4) continue;
+              const bone = m.skeleton.bones[si.getComponent(i, k)];
+              if (!bone) continue;
+              bm.copy(bone.matrixWorld).multiply(m.skeleton.boneInverses[si.getComponent(i, k)]);
+              acc.add(pos.clone().applyMatrix4(bm).multiplyScalar(w));
+              wsum += w;
+            }
+            if (wsum > 0) acc.multiplyScalar(1 / wsum);
+            acc.applyMatrix4(m.bindMatrixInverse).applyMatrix4(m.matrixWorld);
+            for (let a = 0; a < 3; a++) {
+              box.min[a] = Math.min(box.min[a], acc.getComponent(a));
+              box.max[a] = Math.max(box.max[a], acc.getComponent(a));
+            }
+          }
+          const size = new self.THREE.Vector3(box.max[0] - box.min[0], box.max[1] - box.min[1], box.max[2] - box.min[2]);
+          out.meshes.push({ name: m.name, verts: p.count, diag: +size.length().toFixed(4), box });
+        });
+        return out;
+      },
     };
   }
 

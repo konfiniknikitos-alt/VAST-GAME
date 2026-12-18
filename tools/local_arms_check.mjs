@@ -20,12 +20,42 @@ if (!globalThis.ProgressEvent) {
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url) => {
   const u = url instanceof Request ? url.url : String(url);
+  if (u.includes('free_fps_arms')) {
+    const buf = fs.readFileSync('free_fps_arms_gameready_-_rigged.glb');
+    return new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } });
+  }
   if (u.includes('file://') || u.includes('.glb')) {
     const buf = fs.readFileSync('/tmp/arms_notex.glb');
     return new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } });
   }
   return realFetch(url);
 };
+
+// Stub <img> creation so the REAL textured GLB parses in Node (textures are
+// irrelevant to skinning math — we never render here).
+if (!globalThis.document) {
+  globalThis.document = {
+    createElementNS(_ns, tag) {
+      if (tag === 'img' || tag === 'canvas') {
+        const el = {
+          addEventListener(type, cb) { if (type === 'load') queueMicrotask(cb); },
+          removeEventListener() {},
+        };
+        Object.defineProperty(el, 'src', { set() { /* fire immediately */ } });
+        if (tag === 'canvas') {
+          el.getContext = () => ({
+            drawImage() {}, getImageData: () => ({ data: new Uint8Array(4) }),
+            canvas: { width: 1, height: 1 },
+          });
+          el.width = el.height = 1;
+        }
+        return el;
+      }
+      return {};
+    },
+    createElement: () => ({}),
+  };
+}
 
 const THREE = await import('three');
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
@@ -94,6 +124,25 @@ for (const m of meshes) {
 console.log('skinned meshes:', meshCount);
 console.log('mesh bbox (matrixWorld, unskinned approx):',
   box.min.toArray().map((v) => +v.toFixed(2)), box.max.toArray().map((v) => +v.toFixed(2)));
+
+// --- Readback verification: did the bones actually land where IK placed them?
+for (const side of ['L', 'R']) {
+  const { shoulder, elbow, wrist } = arms.bones[side];
+  const S = new THREE.Vector3().setFromMatrixPosition(shoulder.matrixWorld);
+  const E = new THREE.Vector3().setFromMatrixPosition(elbow.matrixWorld);
+  const W = new THREE.Vector3().setFromMatrixPosition(wrist.matrixWorld);
+  const target = side === 'R' ? arms.targetR.pos : arms.targetL.pos;
+  console.log(`[${side}] |S-E|=${+S.distanceTo(E).toFixed(4)} (l1 ${arms.lengths[side].l1.toFixed(4)})  ` +
+    `|E-W|=${+E.distanceTo(W).toFixed(4)} (l2 ${arms.lengths[side].l2.toFixed(4)})  ` +
+    `|S-W|=${+S.distanceTo(W).toFixed(4)}  targetDist=${+W.distanceTo(target).toFixed(4)}`);
+}
+
+// Duplicate-name check: a duplicated sanitized node name would make byName()
+// resolve to the wrong object (IK moves a non-rendered twin).
+const nameCount = new Map();
+vmScene.traverse((o) => { if (o.name) nameCount.set(o.name, (nameCount.get(o.name) || 0) + 1); });
+const dupes = [...nameCount.entries()].filter(([, n]) => n > 1);
+console.log('duplicate node names:', dupes.length ? dupes : 'none');
 
 // --- LBS vertex evaluation: detect mesh collapse ("cone hands") ---
 // True linear-blend-skinning evaluation in Node: v' = Σ w·(boneWorld·boneInverse)·v
@@ -183,3 +232,49 @@ for (const side of ['L', 'R']) {
     'upperLen', +sp.distanceTo(ep).toFixed(3), 'l1', +arms.lengths[side].l1.toFixed(3));
 }
 console.log('ALL LOCAL CHECKS PASSED');
+
+// ============================================================
+// PHASE 2: the same checks against the REAL textured GLB —
+// the stripped /tmp/arms_notex.glb may not represent the asset
+// the browser actually renders.
+// ============================================================
+console.log('\n=== PHASE 2: REAL free_fps_arms_gameready_-_rigged.glb ===');
+{
+  const vmScene2 = new THREE.Scene();
+  const arms2 = new ArmsController(vmScene2, grip);
+  const loader2 = {
+    async loadGLB() {
+      return await new GLTFLoader().loadAsync('file:///real/free_fps_arms_gameready_-_rigged.glb');
+    },
+  };
+  await arms2.build(loader2);
+  const weaponRoot2 = new THREE.Group();
+  vmScene2.add(weaponRoot2);
+  const weapon2 = new THREE.Object3D();
+  weaponRoot2.add(weapon2);
+  arms2.attachWeapon(weaponRoot2, weapon2);
+  weaponRoot2.position.fromArray(grip.vmOffset.hip.pos);
+  weaponRoot2.rotation.set(...grip.vmOffset.hip.rotDeg.map((d) => (d * Math.PI) / 180));
+  vmScene2.updateMatrixWorld(true);
+  arms2.markTargetsDirty();
+  arms2.pose();
+
+  for (const side of ['L', 'R']) {
+    const { shoulder, elbow, wrist } = arms2.bones[side];
+    const S = new THREE.Vector3().setFromMatrixPosition(shoulder.matrixWorld);
+    const E = new THREE.Vector3().setFromMatrixPosition(elbow.matrixWorld);
+    const W = new THREE.Vector3().setFromMatrixPosition(wrist.matrixWorld);
+    console.log(`[${side}] |S-E|=${+S.distanceTo(E).toFixed(4)} (l1 ${arms2.lengths[side].l1.toFixed(4)})  ` +
+      `|E-W|=${+E.distanceTo(W).toFixed(4)} (l2 ${arms2.lengths[side].l2.toFixed(4)})`);
+  }
+  const meshes2 = [];
+  vmScene2.traverse((o) => { if (o.isSkinnedMesh) meshes2.push(o); });
+  console.log('real skinned meshes:', meshes2.length,
+    meshes2.map((m) => `${m.name}:joints=${m.skeleton.bones.length}`).join(', '));
+  let i2 = 0;
+  for (const m of meshes2) {
+    const st = spreadStats(skinnedWorldPositions(m));
+    console.log(`  REAL AFTER-IK mesh[${i2++}] diag=${st.diag}`);
+  }
+  console.log('PHASE 2 DONE');
+}
