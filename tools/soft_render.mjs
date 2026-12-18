@@ -66,6 +66,10 @@ const anchorR = arg('anchorR');
 const anchorL = arg('anchorL');
 if (anchorR) grip.anchors.right.pos = anchorR.split(',').map(Number);
 if (anchorL) grip.anchors.left.pos = anchorL.split(',').map(Number);
+const poleR = arg('poleR');
+const poleL = arg('poleL');
+if (poleR) grip.poleRight = poleR.split(',').map(Number);
+if (poleL) grip.poleLeft = poleL.split(',').map(Number);
 
 // ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
 const vmScene = new THREE.Scene();
