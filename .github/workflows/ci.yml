@@ -57,13 +57,19 @@ jobs:
 
       - name: Commit screenshots to branch (visual inspection channel)
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f screenshots/ 2>/dev/null || true
-          git commit -m "CI screenshots [skip ci]" || echo "Nothing to commit"
-          git pull --rebase origin "$GITHUB_REF_NAME" || true
-          git push || (sleep 5 && git pull --rebase origin "$GITHUB_REF_NAME" || true && git push) || true
+          set -e
+          for f in screenshots/*.png; do
+            [ -f "$f" ] || continue
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$GITHUB_REF_NAME" --jq '.sha' 2>/dev/null || echo "")
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" \
+              -f message="CI screenshots: $f [skip ci]" \
+              -f content="$(base64 -w0 "$f")" \
+              -f branch="$GITHUB_REF_NAME" \
+              ${SHA:+-f sha="$SHA"} >/dev/null
+          done
 
   gpt-review:
     name: GPT Visual Review (OpenAI)
@@ -105,14 +111,20 @@ jobs:
 
       - name: Publish REVIEW.md to the branch
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add REVIEW.md reviews/ 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "Review unchanged."
-          else
-            git commit -m "GPT visual review $(date -u +%Y-%m-%d) [skip ci]"
-            git pull --rebase origin "$GITHUB_REF_NAME" || true
-            git push || (sleep 5 && git pull --rebase origin "$GITHUB_REF_NAME" || true && git push) || true
-          fi
+          set -e
+          publish() {
+            f="$1"
+            [ -f "$f" ] || return 0
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$GITHUB_REF_NAME" --jq '.sha' 2>/dev/null || echo "")
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" \
+              -f message="GPT review: $f [skip ci]" \
+              -f content="$(base64 -w0 "$f")" \
+              -f branch="$GITHUB_REF_NAME" \
+              ${SHA:+-f sha="$SHA"} >/dev/null
+          }
+          publish REVIEW.md
+          for f in reviews/*.md; do publish "$f"; done
+          for f in provider-tests/*.json; do publish "$f"; done

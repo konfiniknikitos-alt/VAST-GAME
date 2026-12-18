@@ -28,9 +28,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # First entry = configured VAST review model; others = cheaper fallbacks
-        # to measure image request pricing across the gateway.
-        model: ['gpt-6.3-astra', 'gpt-5.6-sol', 'gpt-5.6-luna']
+        # One entry per model family: GPT target, GPT cheap, Claude, Gemini.
+        model: ['gpt-6.3-astra', 'gpt-5.6-luna', 'claude-opus-5.5', 'gemini-4-argon']
     steps:
       - uses: actions/checkout@v4
 
@@ -38,7 +37,7 @@ jobs:
         with:
           node-version: 20
 
-      - name: Probe provider (models → text → vision)
+      - name: Probe provider (models → text → PNG → JPEG → two images)
         env:
           TYLER_TOKENS_API_KEY: ${{ secrets.TYLER_TOKENS_API_KEY }}
           TYLER_TOKENS_BASE_URL: ${{ vars.TYLER_TOKENS_BASE_URL || 'https://tyler-tokens.life/v1' }}
@@ -46,8 +45,12 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           mkdir -p provider-tests
+          # Real test images from the runner toolchain (valid encodings).
+          convert -size 8x8 xc:red png8:provider-tests/test.png
+          convert -size 8x8 xc:lime -quality 80 provider-tests/test.jpg
           set +e
           node tools/probe_provider.mjs --provider "${{ github.event.inputs.provider || 'tyler' }}" \
+            --png provider-tests/test.png --jpeg provider-tests/test.jpg \
             --out "provider-tests/result-${{ matrix.model }}-$(date -u +%Y%m%d-%H%M%S).json"
           echo "PROBE_EXIT=$?" >> "$GITHUB_ENV"
           exit 0

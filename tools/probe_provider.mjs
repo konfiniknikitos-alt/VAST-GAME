@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
- * VAST provider probe — verifies an OpenAI-compatible vision provider end-to-end:
- *   1) GET  /v1/models        → exact model IDs (never guessed)
- *   2) POST /v1/chat/completions (text)      → minimal round-trip
- *   3) POST /v1/chat/completions (image_url) → vision support check
+ * VAST provider probe — verifies an OpenAI-compatible vision provider:
+ *   1) GET  /v1/models            → exact model IDs (never guessed)
+ *   2) POST text round-trip
+ *   3) POST single image (PNG)
+ *   4) POST single image (JPEG)
+ *   5) POST two images in one request
  *
  * Providers: --provider tyler|openai (default: tyler)
- * Keys come from env: TYLER_TOKENS_API_KEY / OPENAI_API_KEY. Never printed.
+ * Model override: env TYLER_TOKENS_MODEL / OPENAI_MODEL (exact ID, no guessing).
+ * Test images: --png/--jpeg file paths; fallback = embedded constants.
+ * Keys from env: TYLER_TOKENS_API_KEY / OPENAI_API_KEY. Never printed.
  *
- * Output: human log to stdout + JSON result file (arg --out, default stdout only).
- * Exit codes: 0 all tests passed, 1 some failed, 2 config error.
+ * Exit codes: 0 all passed, 1 some failed, 2 config error.
  */
 import fs from 'node:fs';
 
@@ -21,6 +24,8 @@ const getArg = (name, def) => {
 
 const PROVIDER = getArg('provider', 'tyler');
 const OUT = getArg('out');
+const PNG_PATH = getArg('png');
+const JPEG_PATH = getArg('jpeg');
 
 const CONFIG = {
   tyler: {
@@ -29,8 +34,7 @@ const CONFIG = {
     key: process.env.TYLER_TOKENS_API_KEY,
     keyEnv: 'TYLER_TOKENS_API_KEY',
     modelEnv: 'TYLER_TOKENS_MODEL',
-    match: /astra/i,          // target family per VAST request: "Chat-6.3 Astra"
-    prefer: /6\.3/i,          // prefer exact 6.3 variant if present
+    familyHint: /astra/i,
   },
   openai: {
     label: 'OpenAI',
@@ -38,8 +42,7 @@ const CONFIG = {
     key: process.env.OPENAI_API_KEY,
     keyEnv: 'OPENAI_API_KEY',
     modelEnv: 'OPENAI_MODEL',
-    match: /^gpt-4o$/i,
-    prefer: null,
+    familyHint: null,
   },
 };
 
@@ -52,8 +55,24 @@ if (!cfg) {
 const result = {
   provider: PROVIDER, label: cfg.label, base: cfg.base,
   keyPresent: !!cfg.key, timestamp: new Date().toISOString(),
-  steps: {}, ok: false,
+  modelId: null, steps: {}, ok: false,
 };
+
+// 8x8 red PNG (embedded fallback; PNG_PATH takes priority).
+const RED_PNG_B64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVR4nGP8z8Dwn4GBgYGRgQEAFpcD+PTGS1AAAAAASUVORK5CYII=';
+// 1x1 white JPEG (embedded fallback).
+const JPEG_B64 =
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=';
+
+function imgDataUrl(file, fallbackB64, mime) {
+  if (file && fs.existsSync(file)) {
+    return `data:${mime};base64,` + fs.readFileSync(file).toString('base64');
+  }
+  return `data:${mime};base64,${fallbackB64}`;
+}
+const PNG_URL = () => imgDataUrl(PNG_PATH, RED_PNG_B64, 'image/png');
+const JPEG_URL = () => imgDataUrl(JPEG_PATH, JPEG_B64, 'image/jpeg');
 
 function authHeaders(extra = {}) {
   const h = { 'Content-Type': 'application/json', ...extra };
@@ -66,6 +85,14 @@ async function jsonOrText(res) {
   try { return JSON.parse(text); } catch { return { _raw: text.slice(0, 400) }; }
 }
 
+/** Extract required-token balance from a gateway error message. */
+function extractRequiredTokens(errText) {
+  const m = String(errText).match(/нужно\s*~?\s*([\d\s\u00A0\u202F.,]+)\s*токен/i);
+  if (!m) return null;
+  const digits = m[1].replace(/[^\d]/g, '');
+  return digits ? parseInt(digits, 10) : null;
+}
+
 // --- Step 1: models list → exact IDs ---
 let modelId = process.env[cfg.modelEnv] || null;
 try {
@@ -74,21 +101,13 @@ try {
   const ids = (data.data || []).map((m) => m.id).sort();
   result.steps.models = { status: res.status, count: ids.length, ids };
   console.log(`[models] HTTP ${res.status}, ${ids.length} models`);
-  console.log(ids.map((i) => `  - ${i}`).join('\n') || '  (no ids in response)');
-
-  if (!modelId) {
-    if (res.ok && ids.length) {
-      const preferred = cfg.prefer ? ids.filter((i) => cfg.prefer.test(i) && cfg.match.test(i)) : [];
-      const matched = preferred.length ? preferred
-        : ids.filter((i) => cfg.match.test(i));
-      if (matched.length) {
-        modelId = matched[0];
-        console.log(`[models] selected exact ID: "${modelId}"`);
-      } else {
-        console.error(`[models] no model matches ${cfg.match} — NOT guessing. Set ${cfg.modelEnv} explicitly.`);
-      }
-    } else if (res.status === 401) {
-      console.error(`[models] 401 Unauthorized — ${cfg.keyEnv} missing/invalid.`);
+  if (!modelId && res.ok && ids.length) {
+    const matched = cfg.familyHint ? ids.filter((i) => cfg.familyHint.test(i)) : [];
+    if (matched.length) {
+      modelId = matched[0];
+      console.log(`[models] selected exact ID: "${modelId}"`);
+    } else {
+      console.error(`[models] no model matches ${cfg.familyHint} — set ${cfg.modelEnv}.`);
     }
   }
 } catch (err) {
@@ -98,70 +117,80 @@ try {
 result.modelId = modelId || null;
 if (!modelId) {
   console.error('Cannot continue without a model ID.');
-  if (OUT) { fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); }
-  process.exit(result.steps.models?.status === 401 || !cfg.key ? 2 : 1);
+  if (OUT) fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
+  process.exit(2);
 }
 
-// --- helper ---
-async function chat(body) {
+async function chat(content, maxTokens = 16) {
   const res = await fetch(`${cfg.base}/chat/completions`, {
-    method: 'POST', headers: authHeaders(), body: JSON.stringify(body),
+    method: 'POST', headers: authHeaders(),
+    body: JSON.stringify({
+      model: modelId,
+      messages: [{ role: 'user', content }],
+      max_tokens: maxTokens,
+      temperature: 0,
+    }),
   });
-  return { res, data: await jsonOrText(res) };
+  const data = await jsonOrText(res);
+  const errText = res.ok ? '' : (data._raw || JSON.stringify(data));
+  return {
+    status: res.status,
+    answer: data.choices?.[0]?.message?.content
+      ? String(data.choices[0].message.content).trim().slice(0, 120)
+      : null,
+    rawError: res.ok ? undefined : errText.slice(0, 1200),
+    requiredTokens: res.ok ? null : extractRequiredTokens(errText),
+  };
 }
 
-// --- Step 2: minimal text round-trip ---
+// --- Step 2: text ---
 try {
   const t0 = Date.now();
-  const { res, data } = await chat({
-    model: modelId,
-    messages: [{ role: 'user', content: 'Ответь ровно одним словом: ГОТОВО' }],
-    max_tokens: 16,
-    temperature: 0,
-  });
-  const answer = data.choices?.[0]?.message?.content ?? JSON.stringify(data).slice(0, 200);
-  result.steps.text = {
-    status: res.status, latencyMs: Date.now() - t0,
-    answer: String(answer).trim().slice(0, 100),
-    usage: data.usage || null,
-  };
-  console.log(`[text] HTTP ${res.status} (${result.steps.text.latencyMs}ms): "${result.steps.text.answer}"`);
-} catch (err) {
-  result.steps.text = { error: err.message };
-  console.error('[text] FAILED:', err.message);
-}
+  result.steps.text = { latencyMs: Date.now() - t0, ...(await chat('Ответь ровно одним словом: ГОТОВО')) };
+  console.log(`[text] HTTP ${result.steps.text.status}: "${result.steps.text.answer ?? ''}"`);
+} catch (err) { result.steps.text = { error: err.message }; console.error('[text] FAILED:', err.message); }
 
-// --- Step 3: vision check (image_url, base64) ---
-// 8x8 red PNG, generated in-process — no external dependency.
-const RED_PNG_B64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVR4nGP8z8Dwn4GBgYGRgQEAFpcD+PTGS1AAAAAASUVORK5CYII=';
+// --- Step 3: single PNG ---
 try {
   const t0 = Date.now();
-  const { res, data } = await chat({
-    model: modelId,
-    messages: [{
-      role: 'user',
-      content: [
-        { type: 'text', text: 'Какого цвета этот квадрат? Ответь одним словом.' },
-        { type: 'image_url', image_url: { url: `data:image/png;base64,${RED_PNG_B64}` } },
-      ],
-    }],
-    max_tokens: 16,
-    temperature: 0,
-  });
-  const answer = data.choices?.[0]?.message?.content ?? null;
-  result.steps.image = {
-    status: res.status, latencyMs: Date.now() - t0,
-    answer: answer ? String(answer).trim().slice(0, 100) : null,
-    rawError: res.ok ? undefined : JSON.stringify(data).slice(0, 300),
+  result.steps.png = {
+    latencyMs: Date.now() - t0, format: 'png', images: 1,
+    ...(await chat([
+      { type: 'text', text: 'Какого цвета этот квадрат? Одним словом.' },
+      { type: 'image_url', image_url: { url: PNG_URL() } },
+    ])),
   };
-  console.log(`[image] HTTP ${res.status} (${result.steps.image.latencyMs}ms): "${result.steps.image.answer ?? result.steps.image.rawError}"`);
-} catch (err) {
-  result.steps.image = { error: err.message };
-  console.error('[image] FAILED:', err.message);
-}
+  console.log(`[png] HTTP ${result.steps.png.status}: "${result.steps.png.answer ?? ''}" reqTokens=${result.steps.png.requiredTokens}`);
+} catch (err) { result.steps.png = { error: err.message }; console.error('[png] FAILED:', err.message); }
 
-result.ok = result.steps.text?.status === 200 && result.steps.image?.status === 200;
+// --- Step 4: single JPEG ---
+try {
+  const t0 = Date.now();
+  result.steps.jpeg = {
+    latencyMs: Date.now() - t0, format: 'jpeg', images: 1,
+    ...(await chat([
+      { type: 'text', text: 'Какого цвета этот квадрат? Одним словом.' },
+      { type: 'image_url', image_url: { url: JPEG_URL() } },
+    ])),
+  };
+  console.log(`[jpeg] HTTP ${result.steps.jpeg.status}: "${result.steps.jpeg.answer ?? ''}" reqTokens=${result.steps.jpeg.requiredTokens}`);
+} catch (err) { result.steps.jpeg = { error: err.message }; console.error('[jpeg] FAILED:', err.message); }
+
+// --- Step 5: two images in ONE request ---
+try {
+  const t0 = Date.now();
+  result.steps.twoImages = {
+    latencyMs: Date.now() - t0, images: 2,
+    ...(await chat([
+      { type: 'text', text: 'Здесь два изображения. Назови их цвета, разделив запятой.' },
+      { type: 'image_url', image_url: { url: PNG_URL() } },
+      { type: 'image_url', image_url: { url: JPEG_URL() } },
+    ])),
+  };
+  console.log(`[two] HTTP ${result.steps.twoImages.status}: "${result.steps.twoImages.answer ?? ''}" reqTokens=${result.steps.twoImages.requiredTokens}`);
+} catch (err) { result.steps.twoImages = { error: err.message }; console.error('[two] FAILED:', err.message); }
+
+result.ok = ['text', 'png', 'jpeg', 'twoImages'].every((k) => result.steps[k]?.status === 200);
 console.log(result.ok ? 'PROBE: ALL TESTS PASSED' : 'PROBE: SOME TESTS FAILED');
 if (OUT) fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
 process.exit(result.ok ? 0 : 1);
