@@ -3,25 +3,106 @@
   "weaponScale": 0.4,
   "weaponYawDeg": 180,
   "armsScale": 0.5,
-  "armsOffset": [0.06, -0.812, -0.39],
+  "armsOffset": [
+    0.06,
+    -0.812,
+    -0.39
+  ],
   "anchors": {
-    "right": { "pos": [0.005, -0.095, -0.19], "extraQuat": [0, 0, 0, 1] },
-    "left": { "pos": [-0.015, -0.052, 0.3], "extraQuat": [0, 0, 0, 1] }
+    "right": {
+      "pos": [
+        0.015,
+        -0.08,
+        -0.24
+      ],
+      "extraQuat": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "left": {
+      "pos": [
+        0.01,
+        -0.11,
+        0.1
+      ],
+      "extraQuat": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
   },
   "wristDeltaDeg": {
-    "right": [0, 0, 0],
-    "left": [0, 0, 0]
+    "right": [
+      0,
+      0,
+      0
+    ],
+    "left": [
+      0,
+      0,
+      0
+    ]
   },
-  "poleRight": [1.0, -0.6, -0.2],
-  "poleLeft": [-1.0, -0.7, -0.15],
+  "poleRight": [
+    1.0,
+    -0.6,
+    -0.2
+  ],
+  "poleLeft": [
+    -1.0,
+    -0.7,
+    -0.15
+  ],
   "curlAxis": "x",
-  "curlSign": { "R": 1, "L": -1 },
+  "curlSign": {
+    "R": 1,
+    "L": -1
+  },
   "fingerCurl": {
-    "right": { "thumb": 0.25, "index": 0.5, "middle": 0.55, "ring": 0.5, "pinky": 0.35 },
-    "left": { "thumb": 0.15, "index": 0.55, "middle": 0.6, "ring": 0.5, "pinky": 0.35 }
+    "right": {
+      "thumb": 0.25,
+      "index": 0.5,
+      "middle": 0.55,
+      "ring": 0.5,
+      "pinky": 0.35
+    },
+    "left": {
+      "thumb": 0.15,
+      "index": 0.55,
+      "middle": 0.6,
+      "ring": 0.5,
+      "pinky": 0.35
+    }
   },
   "vmOffset": {
-    "hip": { "pos": [0.17, -0.2, -0.36], "rotDeg": [-5, 180, 0] },
-    "aim": { "pos": [0.0, -0.135, -0.24], "rotDeg": [-1.5, 180, 0] }
+    "hip": {
+      "pos": [
+        0.17,
+        -0.2,
+        -0.36
+      ],
+      "rotDeg": [
+        -5,
+        180,
+        0
+      ]
+    },
+    "aim": {
+      "pos": [
+        0.0,
+        -0.15,
+        -0.36
+      ],
+      "rotDeg": [
+        -1.5,
+        180,
+        0
+      ]
+    }
   }
 }

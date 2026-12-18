@@ -1,0 +1,320 @@
+#!/usr/bin/env node
+/**
+ * Software preview renderer for the VAST viewmodel — NO GPU/browser needed.
+ * Replicates the viewmodel pipeline (weapon transform from grip.json, arms
+ * group, IK pose, finger curl), evaluates true LBS vertex positions, and
+ * rasterizes triangles (z-buffer, flat lambert shading) into a PNG.
+ * Purpose: iterate grip/wrist/anchor tuning locally, verify in CI afterwards.
+ *
+ * Usage: node tools/soft_render.mjs [--pose hip|aim|rest] [--out out.png]
+ */
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+
+const arg = (name, def) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : def;
+};
+const POSE = arg('pose', 'hip');
+const ONLY = arg('only', 'all'); // all|arms|ak
+const NOCURL = arg('nocurl') === '1';
+const NOIK = arg('noik') === '1';
+const MESH = arg('mesh'); // '0' | '1' — render only that skinned mesh
+const YAW = parseFloat(arg('yaw', '0') || '0') * Math.PI / 180;   // orbit camera
+const PITCH = parseFloat(arg('pitch', '0') || '0') * Math.PI / 180;
+const OUT = arg('out', '/tmp/preview.png');
+
+// ---------- Node polyfills for GLTFLoader ----------
+globalThis.self = globalThis;
+if (!globalThis.URL.createObjectURL) globalThis.URL.createObjectURL = () => 'blob:stub';
+if (!globalThis.URL.revokeObjectURL) globalThis.URL.revokeObjectURL = () => {};
+if (!globalThis.ProgressEvent) globalThis.ProgressEvent = class { constructor(t, i = {}) { Object.assign(this, i); } };
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url) => {
+  const u = url instanceof Request ? url.url : String(url);
+  const f = u.includes('free_fps_arms') ? 'free_fps_arms_gameready_-_rigged.glb'
+    : u.includes('ak.glb') ? 'ak47_biohazard.glb'
+    : u.includes('.glb') ? '/tmp/arms_notex.glb' : null;
+  if (f) {
+    const p = fs.existsSync(f) ? f : '/tmp/arms_notex.glb';
+    return new Response(fs.readFileSync(p), { headers: { 'content-type': 'model/gltf-binary' } });
+  }
+  return realFetch(url);
+};
+if (!globalThis.document) {
+  globalThis.document = {
+    createElementNS(_n, tag) {
+      if (tag === 'img' || tag === 'canvas') {
+        const el = { addEventListener(t, cb) { if (t === 'load') queueMicrotask(cb); }, removeEventListener() {} };
+        Object.defineProperty(el, 'src', { set() {} });
+        if (tag === 'canvas') { el.getContext = () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8Array(4) }) }); el.width = el.height = 1; }
+        return el;
+      }
+      return {};
+    },
+    createElement: () => ({}),
+  };
+}
+
+const THREE = await import('three');
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+const { ArmsController } = await import('../src/viewmodel/ArmsController.js');
+
+const grip = JSON.parse(fs.readFileSync(new URL('../src/viewmodel/grip.json', import.meta.url), 'utf8'));
+// Anchor overrides for tuning: --anchorR x,y,z --anchorL x,y,z (AK frame)
+const anchorR = arg('anchorR');
+const anchorL = arg('anchorL');
+if (anchorR) grip.anchors.right.pos = anchorR.split(',').map(Number);
+if (anchorL) grip.anchors.left.pos = anchorL.split(',').map(Number);
+
+// ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
+const vmScene = new THREE.Scene();
+const arms = new ArmsController(vmScene, grip);
+await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///arms.glb'); } });
+
+const weaponRoot = new THREE.Group();
+vmScene.add(weaponRoot);
+const weapon = new THREE.Object3D();
+weaponRoot.add(weapon);
+
+// AK geometry (static meshes) attached like the game does
+const ak = await new GLTFLoader().loadAsync('file:///ak.glb');
+const akRoot = ak.scene;
+weapon.add(akRoot);
+akRoot.scale.setScalar(grip.weaponScale);
+akRoot.rotation.y = THREE.MathUtils.degToRad(grip.weaponYawDeg);
+
+const off = grip.vmOffset[POSE === 'aim' ? 'aim' : 'hip'];
+weaponRoot.position.fromArray(off.pos);
+weaponRoot.rotation.set(...off.rotDeg.map((d) => (d * Math.PI) / 180));
+vmScene.updateMatrixWorld(true);
+arms.attachWeapon(weaponRoot, weapon);
+arms.markTargetsDirty();
+if (POSE === 'rest') arms.setOpts({ restPose: true }); else arms.setOpts({ restPose: false });
+if (NOCURL) arms.setOpts({ fingerCurlScale: 0 });
+if (NOIK) arms.setOpts({ ikEnabled: false });
+arms.pose();
+vmScene.updateMatrixWorld(true);
+
+// ---------- collect world-space triangles ----------
+function collectTrianglesOn(o, color, out) {
+  {
+    const pos = o.geometry.getAttribute('position');
+    const idx = o.geometry.getIndex();
+    let mats;
+    if (o.isSkinnedMesh) {
+      // true LBS at the posed skeleton
+      mats = o.skeleton.bones.map((b, i) =>
+        new THREE.Matrix4().copy(b.matrixWorld).multiply(o.skeleton.boneInverses[i]));
+    }
+    const tri = (a, b, c) => {
+      const P = [a, b, c].map((ii) => {
+        const v = new THREE.Vector3().fromBufferAttribute(pos, ii);
+        if (o.isSkinnedMesh) {
+          const si = o.geometry.getAttribute('skinIndex');
+          const sw = o.geometry.getAttribute('skinWeight');
+          const acc = new THREE.Vector3();
+          let wsum = 0;
+          v.applyMatrix4(o.bindMatrix);
+          for (let k = 0; k < 4; k++) {
+            const w = sw.getComponent(ii, k);
+            if (w < 1e-4) continue;
+            const mi = si.getComponent(ii, k);
+            acc.add(v.clone().applyMatrix4(mats[mi]).multiplyScalar(w));
+            wsum += w;
+          }
+          if (wsum > 0) acc.multiplyScalar(1 / wsum);
+          acc.applyMatrix4(o.bindMatrixInverse);
+          return acc.applyMatrix4(o.matrixWorld);
+        }
+        return v.applyMatrix4(o.matrixWorld);
+      });
+      out.push({ P, color });
+    };
+    if (idx) for (let i = 0; i < idx.count; i += 3) tri(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
+    else for (let i = 0; i < pos.count; i += 3) tri(i, i + 1, i + 2);
+  }
+}
+function collectTriangles(root, color, out) {
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isSkinnedMesh && !o.isMesh) return;
+    collectTrianglesOn(o, color, out);
+  });
+}
+
+const tris = [];
+const PALETTE = {
+  ak: [0.85, 0.85, 0.85],        // AK static parts: light gray
+  arms_mesh0: [0.9, 0.25, 0.25], // skinned mesh 0: red
+  arms_mesh1: [0.25, 0.4, 0.9],  // skinned mesh 1: blue
+};
+let meshIdx = 0;
+const akTris = []; collectTriangles(akRoot, PALETTE.ak, akTris);
+const armTris = [];
+let mi2 = 0;
+arms.group.traverse((o) => {
+  if (o.isSkinnedMesh) {
+    if (!MESH || MESH === String(mi2)) collectTrianglesOn(o, PALETTE[`arms_mesh${mi2}`], armTris);
+    mi2++;
+  }
+});
+console.log(`triangles: ak=${akTris.length} arms=${armTris.length}`);
+// IK targets + wrist positions readback
+for (const side of ['L', 'R']) {
+  const t = side === 'R' ? arms.targetR.pos : arms.targetL.pos;
+  const w = arms.bones[side].wrist;
+  const wp = new THREE.Vector3().setFromMatrixPosition(w.matrixWorld);
+  console.log(`  [${side}] target=${[t.x,t.y,t.z].map(v=>+v.toFixed(3)).join(',')} wrist=${[wp.x,wp.y,wp.z].map(v=>+v.toFixed(3)).join(',')} dist=${+wp.distanceTo(t).toFixed(4)}`);
+  // marker cube at the target
+  const mg = new THREE.BoxGeometry(0.03, 0.03, 0.03);
+  const mm = new THREE.Mesh(mg);
+  mm.position.copy(t);
+  vmScene.add(mm);
+  vmScene.updateMatrixWorld(true);
+  collectTriangles(mm, side === 'R' ? [1, 1, 0] : [0, 1, 0], armTris);
+  vmScene.remove(mm);
+}
+{
+  const bb = new THREE.Box3();
+  akRoot.traverse((o) => {
+    if (o.isMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); bb.union(b); }
+  });
+  const size = bb.getSize(new THREE.Vector3());
+  console.log(`AK world bbox: min=${bb.min.toArray().map(x=>+x.toFixed(2)).join(',')} max=${bb.max.toArray().map(x=>+x.toFixed(2)).join(',')} size=${size.toArray().map(x=>+x.toFixed(2)).join(',')}`);
+}
+{
+  const bb = new THREE.Box3();
+  let mi = 0;
+  arms.group.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const mats = o.skeleton.bones.map((b, i) => new THREE.Matrix4().copy(b.matrixWorld).multiply(o.skeleton.boneInverses[i]));
+    const pos = o.geometry.getAttribute('position');
+    const si = o.geometry.getAttribute('skinIndex');
+    const sw = o.geometry.getAttribute('skinWeight');
+    bb.makeEmpty();
+    const v = new THREE.Vector3(), acc = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
+      acc.set(0, 0, 0); let wsum = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = sw.getComponent(i, k);
+        if (w < 1e-4) continue;
+        const m = mats[si.getComponent(i, k)];
+        acc.add(v.clone().applyMatrix4(m).multiplyScalar(w)); wsum += w;
+      }
+      if (wsum > 0) acc.multiplyScalar(1 / wsum);
+      acc.applyMatrix4(o.bindMatrixInverse).applyMatrix4(o.matrixWorld);
+      bb.expandByPoint(acc);
+    }
+    const size = bb.getSize(new THREE.Vector3());
+    console.log(`  skinned[${mi++}] ${o.name}: diag=${size.length().toFixed(3)} min=${bb.min.toArray().map(x=>+x.toFixed(2)).join(',')} max=${bb.max.toArray().map(x=>+x.toFixed(2)).join(',')}`);
+  });
+}
+if (ONLY !== 'arms') tris.push(...akTris);
+if (ONLY !== 'ak') tris.push(...armTris);
+
+// ---------- camera: viewmodel camera at origin looking -Z ----------
+const FOV = 55; const W = 1280; const H = 720;
+const focal = (H / 2) / Math.tan((FOV * Math.PI / 180) / 2);
+
+const buf = new Float32Array(W * H * 3);
+const zbuf = new Float32Array(W * H).fill(Infinity);
+const LIGHT = new THREE.Vector3(-0.4, 0.8, 0.5).normalize();
+
+const NEAR = 0.02;
+function clipNear(P) {
+  // Sutherland–Hodgman against the near plane (keep -z > NEAR)
+  const d = (v) => -v.z - NEAR;
+  const out = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length];
+    const da = d(a), db = d(b);
+    if (da >= 0) out.push(a);
+    if ((da >= 0) !== (db >= 0)) {
+      const t = da / (da - db);
+      out.push(new THREE.Vector3().lerpVectors(a, b, t));
+    }
+  }
+  return out;
+}
+const rotY = new THREE.Matrix4().makeRotationY(YAW);
+const rotX = new THREE.Matrix4().makeRotationX(PITCH);
+for (const { P, color } of tris) {
+  const Pw = P.map((v) => v.clone().applyMatrix4(rotY).applyMatrix4(rotX));
+  const Pc = clipNear(Pw);
+  if (Pc.length < 3) continue;
+  const p = Pc.map((v) => {
+    const x = (v.x * focal) / -v.z + W / 2;
+    const y = (-v.y * focal) / -v.z + H / 2;
+    return { x, y, z: -v.z };
+  });
+  // fan triangulation after clipping
+  for (let k = 1; k < p.length - 1; k++) {
+  const pp = [p[0], p[k], p[k + 1]];
+  // backface cull via screen winding
+  const area = (pp[1].x - pp[0].x) * (pp[2].y - pp[0].y) - (pp[2].x - pp[0].x) * (pp[1].y - pp[0].y);
+  if (area === 0) continue;
+  const n = new THREE.Vector3().subVectors(Pw[1], Pw[0]).cross(new THREE.Vector3().subVectors(Pw[2], Pw[0])).normalize();
+  const shade = 0.35 + 0.65 * Math.max(0, n.dot(LIGHT));
+  const minx = Math.max(0, Math.floor(Math.min(pp[0].x, pp[1].x, pp[2].x)));
+  const maxx = Math.min(W - 1, Math.ceil(Math.max(pp[0].x, pp[1].x, pp[2].x)));
+  const miny = Math.max(0, Math.floor(Math.min(pp[0].y, pp[1].y, pp[2].y)));
+  const maxy = Math.min(H - 1, Math.ceil(Math.max(pp[0].y, pp[1].y, pp[2].y)));
+  const d = (a, b, x, y) => (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+  const denom = d(pp[0], pp[1], pp[2].x, pp[2].y);
+  if (Math.abs(denom) < 1e-9) continue;
+  for (let y = miny; y <= maxy; y++) {
+    for (let x = minx; x <= maxx; x++) {
+      const w0 = d(pp[1], pp[2], x + 0.5, y + 0.5) / denom;
+      const w1 = d(pp[2], pp[0], x + 0.5, y + 0.5) / denom;
+      const w2 = 1 - w0 - w1;
+      if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+      const z = w0 * pp[0].z + w1 * pp[1].z + w2 * pp[2].z;
+      const bi = y * W + x;
+      if (z < zbuf[bi]) {
+        zbuf[bi] = z;
+        buf[bi * 3] = color[0] * shade; buf[bi * 3 + 1] = color[1] * shade; buf[bi * 3 + 2] = color[2] * shade;
+      }
+    }
+  }
+  }
+}
+
+// ---------- PNG encode ----------
+function crc32(bufv) {
+  let c, table = crc32.table;
+  if (!table) {
+    table = crc32.table = new Int32Array(256);
+    for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; table[n] = c; }
+  }
+  c = -1;
+  for (let i = 0; i < bufv.length; i++) c = table[(c ^ bufv[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+}
+function chunk(type, data) {
+  const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+  const td = Buffer.concat([Buffer.from(type), data]);
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
+  return Buffer.concat([len, td, crc]);
+}
+const raw = Buffer.alloc(H * (1 + W * 3));
+for (let y = 0; y < H; y++) {
+  raw[y * (1 + W * 3)] = 0;
+  for (let x = 0; x < W; x++) {
+    for (let c = 0; c < 3; c++) {
+      raw[y * (1 + W * 3) + 1 + x * 3 + c] = Math.max(0, Math.min(255, Math.round(buf[(y * W + x) * 3 + c] * 255)));
+    }
+  }
+}
+const ihdr = Buffer.alloc(13);
+ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4);
+ihdr[8] = 8; ihdr[9] = 2; // 8-bit RGB
+const png = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  chunk('IHDR', ihdr),
+  chunk('IDAT', zlib.deflateSync(raw, { level: 6 })),
+  chunk('IEND', Buffer.alloc(0)),
+]);
+fs.writeFileSync(OUT, png);
+console.log(`written ${OUT} (${(png.length / 1024).toFixed(0)} KB, pose=${POSE})`);

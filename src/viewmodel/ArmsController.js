@@ -83,6 +83,7 @@ export class ArmsController {
     this.bones = null;
     this.rest = new Map();      // bone -> {pos, quat}
     this.restWorldQuat = {};    // side -> wrist world quat at bind pose
+    this.restWorldPos = {};     // side -> {S,E,W} world positions at bind pose
     this.lengths = {};          // per side: l1, l2
     this.weapon = null;         // weapon root (inside weaponRoot)
     this.weaponRoot = null;
@@ -143,9 +144,11 @@ export class ArmsController {
       const ep = new THREE.Vector3().setFromMatrixPosition(E.matrixWorld);
       const wp = new THREE.Vector3().setFromMatrixPosition(W.matrixWorld);
       this.lengths[side] = { l1: ep.distanceTo(sp), l2: wp.distanceTo(ep) };
-      // World-space bind orientation of the wrist (base for wrist orientation).
+      // World-space bind pose of the chain: wrist quat (orientation base) and
+      // joint positions (rotation-only IK directions).
       W.updateWorldMatrix(true, false);
       this.restWorldQuat[side] = W.getWorldQuaternion(new THREE.Quaternion());
+      this.restWorldPos[side] = { S: sp.clone(), E: ep.clone(), W: wp.clone() };
     }
     return this;
   }
@@ -200,41 +203,66 @@ export class ArmsController {
     return rest.clone().multiply(delta).multiply(new THREE.Quaternion().fromArray(extra));
   }
 
+  /** Rotation-only two-bone IK. Skin rigs must never have bones TRANSLATED —
+   * rotating shoulder/elbow around their rest pivots keeps the skinning
+   * weights coherent (translating bones stretches tubes into "cones").
+   * The law-of-cosines geometry computes target DIRECTIONS; bones are then
+   * rotated from their bind directions onto those, with minimal-arc quats
+   * (no twist) + a pole hint for the elbow bend plane. */
   _solveArm(side, targetPos, wristQuat, poleDir) {
     const { shoulder, elbow, wrist } = this.bones[side];
     const { l1, l2 } = this.lengths[side];
+    const rest = this.restWorldPos[side];
+    // Stateless solve: start every pass from the bind pose (accumulating arcs
+    // across frames would drift the chain).
+    shoulder.quaternion.copy(this.rest.get(shoulder).quat);
+    elbow.quaternion.copy(this.rest.get(elbow).quat);
     shoulder.updateWorldMatrix(true, true);
-    elbow.updateWorldMatrix(true, true);
 
     const S = new THREE.Vector3().setFromMatrixPosition(shoulder.matrixWorld);
+    const d1Rest = rest.E.clone().sub(rest.S).normalize();
+    const d2Rest = rest.W.clone().sub(rest.E).normalize();
+
     const axis = targetPos.clone().sub(S);
-    let d = axis.length();
-    d = THREE.MathUtils.clamp(d, Math.abs(l1 - l2) + 1e-3, (l1 + l2) * 0.995);
+    const d = THREE.MathUtils.clamp(axis.length(), Math.abs(l1 - l2) + 1e-3, (l1 + l2) * 0.999);
     axis.normalize();
 
-    // Pole vector → elbow bend direction (perpendicularized).
+    // Pole → elbow bend direction (perpendicularized against the chain axis).
     const perp = poleDir.clone().addScaledVector(axis, -poleDir.dot(axis));
     if (perp.lengthSq() < 1e-6) perp.set(0, 1, 0).addScaledVector(axis, -axis.y);
     perp.normalize();
 
+    // Law of cosines: elbow joint position (geometric reference for directions).
     const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
     const h = Math.sqrt(Math.max(l1 * l1 - a * a, 0));
+    const dir1 = axis.clone().multiplyScalar(a).addScaledVector(perp, h).normalize(); // S→E
     const E = S.clone().addScaledVector(axis, a).addScaledVector(perp, h);
-    const W = S.clone().addScaledVector(axis, d);
+    const dir2 = targetPos.clone().sub(E).normalize();                                // E→W
 
-    // 1) Elbow first: position + mid-hint orientation (between parent chain
-    //    and the wrist frame). Doing this BEFORE the wrist prevents the
-    //    forearm rotation from shifting the already-placed wrist.
-    setWorldPosition(elbow, E);
-    const qParent = elbow.parent.getWorldQuaternion(new THREE.Quaternion());
-    elbow.quaternion.copy(qParent).slerp(wristQuat, 0.55);
+    // 1) Shoulder: minimal-arc world rotation d1Rest → dir1, conjugated into
+    //    the bone's local space on top of its rest local quat.
+    const qShoulderWorld = new THREE.Quaternion().setFromUnitVectors(d1Rest, dir1)
+      .multiply(shoulder.getWorldQuaternion(new THREE.Quaternion()));
+    const parentWorldQ = shoulder.parent.getWorldQuaternion(new THREE.Quaternion());
+    shoulder.quaternion.copy(parentWorldQ.clone().invert().multiply(qShoulderWorld));
+    shoulder.updateWorldMatrix(true, false);
+
+    // 2) Elbow: the shoulder arc carries the (still-bind) elbow; the forearm's
+    //    world direction is now d2Rest rotated by the SAME shoulder arc.
+    //    Minimal arc d2Now → dir2 lands the wrist exactly on the target.
+    const qArc1 = new THREE.Quaternion().setFromUnitVectors(d1Rest, dir1);
+    const d2Now = d2Rest.clone().applyQuaternion(qArc1);
+    const qElbowWorld = new THREE.Quaternion().setFromUnitVectors(d2Now, dir2)
+      .multiply(elbow.getWorldQuaternion(new THREE.Quaternion()));
+    elbow.updateWorldMatrix(true, false);
+    const elbowParentWorldQ = elbow.parent.getWorldQuaternion(new THREE.Quaternion());
+    elbow.quaternion.copy(elbowParentWorldQ.clone().invert().multiply(qElbowWorld));
     elbow.updateWorldMatrix(true, false);
 
-    // 2) Wrist exactly on target (uses the fresh elbow matrix).
-    setWorldPosition(wrist, W);
-    setWorldQuaternion(wrist, wristQuat);
-
-    elbow.updateMatrixWorld(true);
+    // 3) Wrist: orientation only (rotation is safe), position untouched —
+    //    the forearm rotation already lands it on the target.
+    const elbowWorldNew = elbow.getWorldQuaternion(new THREE.Quaternion());
+    wrist.quaternion.copy(elbowWorldNew.clone().invert().multiply(wristQuat));
     wrist.updateMatrixWorld(true);
   }
 
