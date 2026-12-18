@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ModelLoader } from './loaders/ModelLoader.js';
+
 import { World } from './world/World.js';
 import { Input } from './player/Input.js';
 import { Player } from './player/Player.js';
@@ -59,8 +59,6 @@ class Game {
 
     // --- viewmodel (separate scene + FOV) ---
     this.vm = new Viewmodel(camera);
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    this.vm.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.vm.baseFov = CAMERA.VM_FOV;
     this.vm.aimFov = CAMERA.VM_FOV_AIM;
 

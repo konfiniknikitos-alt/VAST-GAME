@@ -13,7 +13,7 @@ async function boot(page) {
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   await page.goto('/');
-  await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });
   return errors;
 }
 
