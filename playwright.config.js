@@ -18,4 +18,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
+  reporter: process.env.CI
+    ? [['line'], ['json', { outputFile: 'test-results/report.json' }]]
+    : [['line']],
 });
