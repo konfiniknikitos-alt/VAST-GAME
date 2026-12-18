@@ -18,24 +18,24 @@
     "maxFailures": 0,
     "metadata": {
       "ci": {
-        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/64be929b669d1c6ebd00a77719249592426786c5",
-        "commitHash": "64be929b669d1c6ebd00a77719249592426786c5",
-        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50332030713"
+        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/ff03d6cd49a0c868934622db37f2eaec0ced977c",
+        "commitHash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
+        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50333400769"
       },
       "gitCommit": {
-        "shortHash": "64be929",
-        "hash": "64be929b669d1c6ebd00a77719249592426786c5",
-        "subject": "Visible boot diagnostics in DOM (errors, progress, stages) + preview server log capture",
-        "body": "Visible boot diagnostics in DOM (errors, progress, stages) + preview server log capture\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+        "shortHash": "ff03d6c",
+        "hash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
+        "subject": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)",
+        "body": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
         "author": {
           "name": "konfiniknikitos-alt",
           "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-          "time": 1797609336000
+          "time": 1797609771000
         },
         "committer": {
           "name": "konfiniknikitos-alt",
           "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-          "time": 1797609336000
+          "time": 1797609771000
         },
         "branch": "arena/2563107b-vast-game"
       },
@@ -49,24 +49,24 @@
         "retries": 1,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/64be929b669d1c6ebd00a77719249592426786c5",
-            "commitHash": "64be929b669d1c6ebd00a77719249592426786c5",
-            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50332030713"
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/ff03d6cd49a0c868934622db37f2eaec0ced977c",
+            "commitHash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50333400769"
           },
           "gitCommit": {
-            "shortHash": "64be929",
-            "hash": "64be929b669d1c6ebd00a77719249592426786c5",
-            "subject": "Visible boot diagnostics in DOM (errors, progress, stages) + preview server log capture",
-            "body": "Visible boot diagnostics in DOM (errors, progress, stages) + preview server log capture\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "shortHash": "ff03d6c",
+            "hash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
+            "subject": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)",
+            "body": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
             "author": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797609336000
+              "time": 1797609771000
             },
             "committer": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797609336000
+              "time": 1797609771000
             },
             "branch": "arena/2563107b-vast-game"
           },
@@ -91,24 +91,24 @@
         "retries": 1,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/64be929b669d1c6ebd00a77719249592426786c5",
-            "commitHash": "64be929b669d1c6ebd00a77719249592426786c5",
-            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50332030713"
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/ff03d6cd49a0c868934622db37f2eaec0ced977c",
+            "commitHash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50333400769"
           },
           "gitCommit": {
-            "shortHash": "64be929",
-            "hash": "64be929b669d1c6ebd00a77719249592426786c5",
-            "subject": "Visible boot diagnostics in DOM (errors, progress, stages) + preview server log capture",
-            "body": "Visible boot diagnostics in DOM (errors, progress, stages) + preview server log capture\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "shortHash": "ff03d6c",
+            "hash": "ff03d6cd49a0c868934622db37f2eaec0ced977c",
+            "subject": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)",
+            "body": "Fix stripToMeshes: keep skeleton bones (they are siblings of meshes, not ancestors)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
             "author": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797609336000
+              "time": 1797609771000
             },
             "committer": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797609336000
+              "time": 1797609771000
             },
             "branch": "arena/2563107b-vast-game"
           },
@@ -202,7 +202,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "failed",
-                  "duration": 150345,
+                  "duration": 150331,
                   "error": {
                     "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.",
                     "stack": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
@@ -226,7 +226,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:56:21.213Z",
+                  "startTime": "2026-12-18T16:03:35.983Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -254,7 +254,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "failed",
-                  "duration": 150316,
+                  "duration": 150334,
                   "error": {
                     "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.",
                     "stack": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
@@ -278,7 +278,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:58:52.318Z",
+                  "startTime": "2026-12-18T16:06:06.962Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -341,7 +341,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:58:51.808Z",
+                  "startTime": "2026-12-18T16:06:06.460Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -354,7 +354,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:01:22.760Z",
+                  "startTime": "2026-12-18T16:08:37.434Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -397,7 +397,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:58:51.808Z",
+                  "startTime": "2026-12-18T16:06:06.460Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -410,7 +410,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:01:22.761Z",
+                  "startTime": "2026-12-18T16:08:37.434Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -453,7 +453,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:58:51.808Z",
+                  "startTime": "2026-12-18T16:06:06.460Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -466,7 +466,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:01:22.761Z",
+                  "startTime": "2026-12-18T16:08:37.434Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -509,7 +509,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:58:51.808Z",
+                  "startTime": "2026-12-18T16:06:06.460Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -522,7 +522,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T16:01:22.761Z",
+                  "startTime": "2026-12-18T16:08:37.434Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -540,8 +540,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-18T15:56:20.256Z",
-    "duration": 302522.56200000003,
+    "startTime": "2026-12-18T16:03:35.046Z",
+    "duration": 302410.621,
     "expected": 0,
     "skipped": 4,
     "unexpected": 1,
