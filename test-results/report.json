@@ -18,24 +18,24 @@
     "maxFailures": 0,
     "metadata": {
       "ci": {
-        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/0eeffa7429de365902fdf7b035a1694d903475d5",
-        "commitHash": "0eeffa7429de365902fdf7b035a1694d903475d5",
-        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50329849431"
+        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+        "commitHash": "c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50330575526"
       },
       "gitCommit": {
-        "shortHash": "0eeffa7",
-        "hash": "0eeffa7429de365902fdf7b035a1694d903475d5",
-        "subject": "Boot instrumentation: stage logs in loader DOM, load timeouts, pre-compile shaders",
-        "body": "Boot instrumentation: stage logs in loader DOM, load timeouts, pre-compile shaders\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+        "shortHash": "c119cfd",
+        "hash": "c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+        "subject": "Remove PMREM environment (SwiftShader first-context stall), raise boot timeouts",
+        "body": "Remove PMREM environment (SwiftShader first-context stall), raise boot timeouts\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
         "author": {
           "name": "konfiniknikitos-alt",
           "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-          "time": 1797608649000
+          "time": 1797608874000
         },
         "committer": {
           "name": "konfiniknikitos-alt",
           "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-          "time": 1797608649000
+          "time": 1797608874000
         },
         "branch": "arena/2563107b-vast-game"
       },
@@ -49,24 +49,24 @@
         "retries": 1,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/0eeffa7429de365902fdf7b035a1694d903475d5",
-            "commitHash": "0eeffa7429de365902fdf7b035a1694d903475d5",
-            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50329849431"
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+            "commitHash": "c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50330575526"
           },
           "gitCommit": {
-            "shortHash": "0eeffa7",
-            "hash": "0eeffa7429de365902fdf7b035a1694d903475d5",
-            "subject": "Boot instrumentation: stage logs in loader DOM, load timeouts, pre-compile shaders",
-            "body": "Boot instrumentation: stage logs in loader DOM, load timeouts, pre-compile shaders\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "shortHash": "c119cfd",
+            "hash": "c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+            "subject": "Remove PMREM environment (SwiftShader first-context stall), raise boot timeouts",
+            "body": "Remove PMREM environment (SwiftShader first-context stall), raise boot timeouts\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
             "author": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797608649000
+              "time": 1797608874000
             },
             "committer": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797608649000
+              "time": 1797608874000
             },
             "branch": "arena/2563107b-vast-game"
           },
@@ -79,7 +79,7 @@
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
         ],
-        "timeout": 90000
+        "timeout": 200000
       }
     ],
     "filteredProjects": [
@@ -91,24 +91,24 @@
         "retries": 1,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/0eeffa7429de365902fdf7b035a1694d903475d5",
-            "commitHash": "0eeffa7429de365902fdf7b035a1694d903475d5",
-            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50329849431"
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+            "commitHash": "c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50330575526"
           },
           "gitCommit": {
-            "shortHash": "0eeffa7",
-            "hash": "0eeffa7429de365902fdf7b035a1694d903475d5",
-            "subject": "Boot instrumentation: stage logs in loader DOM, load timeouts, pre-compile shaders",
-            "body": "Boot instrumentation: stage logs in loader DOM, load timeouts, pre-compile shaders\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "shortHash": "c119cfd",
+            "hash": "c119cfd3f7bbacb387966ac5953aa89ea8a7b05f",
+            "subject": "Remove PMREM environment (SwiftShader first-context stall), raise boot timeouts",
+            "body": "Remove PMREM environment (SwiftShader first-context stall), raise boot timeouts\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
             "author": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797608649000
+              "time": 1797608874000
             },
             "committer": {
               "name": "konfiniknikitos-alt",
               "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
-              "time": 1797608649000
+              "time": 1797608874000
             },
             "branch": "arena/2563107b-vast-game"
           },
@@ -119,7 +119,7 @@
         "snapshotDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
-        "timeout": 90000,
+        "timeout": 200000,
         "use": {
           "viewport": {
             "width": 1280,
@@ -183,7 +183,7 @@
           "tags": [],
           "tests": [
             {
-              "timeout": 90000,
+              "timeout": 200000,
               "annotations": [
                 {
                   "type": "serial",
@@ -202,16 +202,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "failed",
-                  "duration": 60472,
+                  "duration": 150302,
                   "error": {
-                    "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.",
-                    "stack": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
+                    "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.",
+                    "stack": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
                     "location": {
                       "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
                       "column": 14,
                       "line": 16
                     },
-                    "snippet": "  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |"
+                    "snippet": "  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |"
                   },
                   "errors": [
                     {
@@ -220,13 +220,13 @@
                         "column": 14,
                         "line": 16
                       },
-                      "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n\n  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12"
+                      "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n\n  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12"
                     }
                   ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:44:55.796Z",
+                  "startTime": "2026-12-18T15:48:35.916Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -254,16 +254,16 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "failed",
-                  "duration": 60480,
+                  "duration": 150306,
                   "error": {
-                    "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.",
-                    "stack": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
+                    "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.",
+                    "stack": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
                     "location": {
                       "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
                       "column": 14,
                       "line": 16
                     },
-                    "snippet": "  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |"
+                    "snippet": "  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |"
                   },
                   "errors": [
                     {
@@ -272,13 +272,13 @@
                         "column": 14,
                         "line": 16
                       },
-                      "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n\n  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12"
+                      "message": "TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.\n\n  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12"
                     }
                   ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:45:56.930Z",
+                  "startTime": "2026-12-18T15:51:06.903Z",
                   "annotations": [
                     {
                       "type": "serial",
@@ -317,7 +317,7 @@
           "tags": [],
           "tests": [
             {
-              "timeout": 90000,
+              "timeout": 200000,
               "annotations": [
                 {
                   "type": "serial",
@@ -341,7 +341,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:45:56.422Z",
+                  "startTime": "2026-12-18T15:51:06.445Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -354,7 +354,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:46:57.551Z",
+                  "startTime": "2026-12-18T15:53:37.336Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -373,7 +373,7 @@
           "tags": [],
           "tests": [
             {
-              "timeout": 90000,
+              "timeout": 200000,
               "annotations": [
                 {
                   "type": "serial",
@@ -397,7 +397,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:45:56.423Z",
+                  "startTime": "2026-12-18T15:51:06.445Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -410,7 +410,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:46:57.551Z",
+                  "startTime": "2026-12-18T15:53:37.336Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -429,7 +429,7 @@
           "tags": [],
           "tests": [
             {
-              "timeout": 90000,
+              "timeout": 200000,
               "annotations": [
                 {
                   "type": "serial",
@@ -453,7 +453,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:45:56.423Z",
+                  "startTime": "2026-12-18T15:51:06.445Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -466,7 +466,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:46:57.551Z",
+                  "startTime": "2026-12-18T15:53:37.336Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -485,7 +485,7 @@
           "tags": [],
           "tests": [
             {
-              "timeout": 90000,
+              "timeout": 200000,
               "annotations": [
                 {
                   "type": "serial",
@@ -509,7 +509,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T15:45:56.423Z",
+                  "startTime": "2026-12-18T15:51:06.445Z",
                   "annotations": [],
                   "attachments": []
                 },
@@ -522,7 +522,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 1,
-                  "startTime": "2026-12-18T15:46:57.551Z",
+                  "startTime": "2026-12-18T15:53:37.336Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -540,8 +540,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-18T15:44:54.822Z",
-    "duration": 122751.351,
+    "startTime": "2026-12-18T15:48:35.016Z",
+    "duration": 302336.017,
     "expected": 0,
     "skipped": 4,
     "unexpected": 1,

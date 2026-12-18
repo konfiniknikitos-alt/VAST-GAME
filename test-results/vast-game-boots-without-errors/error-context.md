@@ -12,7 +12,7 @@
 # Error details
 
 ```
-TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.
+TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.
 ```
 
 # Page snapshot
@@ -43,8 +43,8 @@ TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.
   13 |   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   15 |   await page.goto('/');
-> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });
-     |              ^ TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.
+> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 150_000 });
+     |              ^ TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.
   17 |   return errors;
   18 | }
   19 | 
