@@ -139,27 +139,27 @@ export class ArmsController {
       };
       // Cap the forearm tube's open cut at the elbow: sphere parented to the
       // elbow bone hides the "cone" opening regardless of pose/bob/sway.
-      if (this.bones[side].elbow && !this.bones[side].elbow.children.some((o) => o.name === 'elbowCap')) {
+      if (this.bones[side].elbow && !this.bones[side].elbow.children.some((o) => o.name === `elbowCap_${side}`)) {
         const cap = new THREE.Mesh(
           new THREE.SphereGeometry(0.07, 14, 10),
           new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
-        cap.name = 'elbowCap';
+        cap.name = `elbowCap_${side}`;
         cap.castShadow = false;
         this.bones[side].elbow.add(cap);
       }
-      if (this.bones[side].shoulder && !this.bones[side].shoulder.children.some((o) => o.name === 'shoulderCap')) {
+      if (this.bones[side].shoulder && !this.bones[side].shoulder.children.some((o) => o.name === `shoulderCap_${side}`)) {
         const cap = new THREE.Mesh(
           new THREE.SphereGeometry(0.075, 14, 10),
           new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
-        cap.name = 'shoulderCap';
+        cap.name = `shoulderCap_${side}`;
         cap.castShadow = false;
         this.bones[side].shoulder.add(cap);
       }
-      if (this.bones[side].wrist && !this.bones[side].wrist.children.some((o) => o.name === 'wristCap')) {
+      if (this.bones[side].wrist && !this.bones[side].wrist.children.some((o) => o.name === `wristCap_${side}`)) {
         const cap = new THREE.Mesh(
           new THREE.SphereGeometry(0.062, 14, 10),
           new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
-        cap.name = 'wristCap';
+        cap.name = `wristCap_${side}`;
         cap.castShadow = false;
         this.bones[side].wrist.add(cap);
       }
