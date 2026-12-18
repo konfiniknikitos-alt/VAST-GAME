@@ -82,6 +82,7 @@ export class ArmsController {
     vmScene.add(this.group);
     this.bones = null;
     this.rest = new Map();      // bone -> {pos, quat}
+    this.restWorldQuat = {};    // side -> wrist world quat at bind pose
     this.lengths = {};          // per side: l1, l2
     this.weapon = null;         // weapon root (inside weaponRoot)
     this.weaponRoot = null;
@@ -142,6 +143,9 @@ export class ArmsController {
       const ep = new THREE.Vector3().setFromMatrixPosition(E.matrixWorld);
       const wp = new THREE.Vector3().setFromMatrixPosition(W.matrixWorld);
       this.lengths[side] = { l1: ep.distanceTo(sp), l2: wp.distanceTo(ep) };
+      // World-space bind orientation of the wrist (base for wrist orientation).
+      W.updateWorldMatrix(true, false);
+      this.restWorldQuat[side] = W.getWorldQuaternion(new THREE.Quaternion());
     }
     return this;
   }
@@ -182,30 +186,18 @@ export class ArmsController {
       new THREE.Matrix4().makeBasis(x, y, z));
   }
 
-  _wristQuatR(axes) {
-    // Right hand: palm on the RIGHT side of the grip facing LEFT(-X) toward
-    // the receiver; fingers wrap the front of the grip downward.
-    const { fwd, up, right } = axes;
-    const palmNormal = right.clone().multiplyScalar(-0.8).addScaledVector(fwd, 0.2).normalize();
-    const fingerDir = fwd.clone().multiplyScalar(0.2).addScaledVector(up, -0.85).normalize();
-    const Y = palmNormal.clone().negate();       // back of hand faces camera-right
-    const Z = fingerDir.clone().negate();        // +Z opposite of finger direction
-    const X = Y.clone().cross(Z).normalize();
-    const q = ArmsController._basisQuat(X, Y, Z);
-    return q.multiply(new THREE.Quaternion().fromArray(this.targetR.extra));
-  }
-
-  _wristQuatL(axes) {
-    // Left hand: palm UNDER the handguard facing UP; fingers wrap the far
-    // side pointing forward along the guard.
-    const { fwd, up } = axes;
-    const palmNormal = up.clone().multiplyScalar(0.85).addScaledVector(fwd, 0.3).normalize();
-    const fingerDir = fwd.clone().multiplyScalar(0.55).addScaledVector(up, 0.15).normalize();
-    const Y = palmNormal.clone().negate();
-    const Z = fingerDir.clone().negate();
-    const X = Y.clone().cross(Z).normalize();
-    const q = ArmsController._basisQuat(X, Y, Z);
-    return q.multiply(new THREE.Quaternion().fromArray(this.targetL.extra));
+  /** Wrist orientation = rest(bind) world orientation × small tunable delta.
+   * The bind pose of this arms model already holds a rifle, so absolute
+   * basis frames over-rotate the wrist bones and LBS stretches hand vertices
+   * into "cones". Anchoring to the rest quat keeps skinning coherent; the
+   * delta (grip.json wristDeltaDeg, degrees) fine-tunes the wrap. */
+  _wristQuat(side) {
+    const rest = this.restWorldQuat[side];
+    const d = (this.grip.wristDeltaDeg?.[side.toLowerCase()]) || [0, 0, 0];
+    const delta = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      THREE.MathUtils.degToRad(d[0]), THREE.MathUtils.degToRad(d[1]), THREE.MathUtils.degToRad(d[2]), 'XYZ'));
+    const extra = side === 'R' ? this.targetR.extra : this.targetL.extra;
+    return rest.clone().multiply(delta).multiply(new THREE.Quaternion().fromArray(extra));
   }
 
   _solveArm(side, targetPos, wristQuat, poleDir) {
@@ -274,8 +266,8 @@ export class ArmsController {
     if (this.opts.ikEnabled) {
       const poleR = new THREE.Vector3().fromArray(this.grip.poleRight).applyQuaternion(axes.q);
       const poleL = new THREE.Vector3().fromArray(this.grip.poleLeft).applyQuaternion(axes.q);
-      this._solveArm('R', this.targetR.pos, this._wristQuatR(axes), poleR);
-      this._solveArm('L', this.targetL.pos, this._wristQuatL(axes), poleL);
+      this._solveArm('R', this.targetR.pos, this._wristQuat('R'), poleR);
+      this._solveArm('L', this.targetL.pos, this._wristQuat('L'), poleL);
     }
 
     this._curlFingers('R', this.grip.fingerCurl.right, this.opts.fingerCurlScale);

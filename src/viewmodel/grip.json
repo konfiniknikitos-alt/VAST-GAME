@@ -8,6 +8,10 @@
     "right": { "pos": [0.005, -0.095, -0.19], "extraQuat": [0, 0, 0, 1] },
     "left": { "pos": [-0.015, -0.052, 0.3], "extraQuat": [0, 0, 0, 1] }
   },
+  "wristDeltaDeg": {
+    "right": [0, 0, 0],
+    "left": [0, 0, 0]
+  },
   "poleRight": [1.0, -0.6, -0.2],
   "poleLeft": [-1.0, -0.7, -0.15],
   "curlAxis": "x",
