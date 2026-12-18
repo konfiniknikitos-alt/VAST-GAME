@@ -1,0 +1,550 @@
+{
+  "config": {
+    "argv": [
+      "/opt/hostedtoolcache/node/20.20.2/x64/bin/node",
+      "/home/runner/work/VAST-GAME/VAST-GAME/node_modules/.bin/playwright",
+      "test"
+    ],
+    "configFile": "/home/runner/work/VAST-GAME/VAST-GAME/playwright.config.js",
+    "rootDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "ci": {
+        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+        "commitHash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328245858"
+      },
+      "gitCommit": {
+        "shortHash": "e70b5be",
+        "hash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+        "subject": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)",
+        "body": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+        "author": {
+          "name": "konfiniknikitos-alt",
+          "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+          "time": 1797608143000
+        },
+        "committer": {
+          "name": "konfiniknikitos-alt",
+          "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+          "time": 1797608143000
+        },
+        "branch": "arena/2563107b-vast-game"
+      },
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/runner/work/VAST-GAME/VAST-GAME/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+            "commitHash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328245858"
+          },
+          "gitCommit": {
+            "shortHash": "e70b5be",
+            "hash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+            "subject": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)",
+            "body": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "author": {
+              "name": "konfiniknikitos-alt",
+              "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+              "time": 1797608143000
+            },
+            "committer": {
+              "name": "konfiniknikitos-alt",
+              "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+              "time": 1797608143000
+            },
+            "branch": "arena/2563107b-vast-game"
+          },
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/runner/work/VAST-GAME/VAST-GAME/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+            "commitHash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50328245858"
+          },
+          "gitCommit": {
+            "shortHash": "e70b5be",
+            "hash": "e70b5be757cedbd6f88e1afcf202d46a9c9bf562",
+            "subject": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)",
+            "body": "CI: publish playwright failure diagnostics to branch (logs unreachable from sandbox)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "author": {
+              "name": "konfiniknikitos-alt",
+              "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+              "time": 1797608143000
+            },
+            "committer": {
+              "name": "konfiniknikitos-alt",
+              "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+              "time": 1797608143000
+            },
+            "branch": "arena/2563107b-vast-game"
+          },
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
+        "snapshotDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 90000,
+        "use": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "baseURL": "http://localhost:4173",
+          "launchOptions": {
+            "args": [
+              "--use-gl=angle",
+              "--use-angle=swiftshader",
+              "--enable-unsafe-swiftshader"
+            ]
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "test-results/report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run preview -- --port 4173 --host 0.0.0.0",
+      "url": "http://localhost:4173",
+      "reuseExistingServer": false,
+      "timeout": 60000
+    }
+  },
+  "suites": [
+    {
+      "title": "vast.spec.js",
+      "file": "vast.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "game boots without errors",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 60475,
+                  "error": {
+                    "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.",
+                    "stack": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
+                    "location": {
+                      "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                      "column": 14,
+                      "line": 16
+                    },
+                    "snippet": "  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "column": 14,
+                        "line": 16
+                      },
+                      "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n\n  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-18T15:36:29.021Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/runner/work/VAST-GAME/VAST-GAME/test-results/vast-game-boots-without-errors/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "column": 14,
+                    "line": 16
+                  }
+                },
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 60485,
+                  "error": {
+                    "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.",
+                    "stack": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12",
+                    "location": {
+                      "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                      "column": 14,
+                      "line": 16
+                    },
+                    "snippet": "  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "column": 14,
+                        "line": 16
+                      },
+                      "message": "TimeoutError: page.waitForFunction: Timeout 60000ms exceeded.\n\n  14 |   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });\n  15 |   await page.goto('/');\n> 16 |   await page.waitForFunction(() => window.VAST?.ready === true, null, { timeout: 60_000 });\n     |              ^\n  17 |   return errors;\n  18 | }\n  19 |\n    at boot (/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:16:14)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:25:12"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-18T15:37:30.732Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/runner/work/VAST-GAME/VAST-GAME/test-results/vast-game-boots-without-errors-retry1/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "column": 14,
+                    "line": 16
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-f49feabadcd5442c6a38",
+          "file": "vast.spec.js",
+          "line": 24,
+          "column": 1
+        },
+        {
+          "title": "world overview screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-18T15:37:30.222Z",
+                  "annotations": [],
+                  "attachments": []
+                },
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-18T15:38:31.357Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-6d97b8d7907936042f27",
+          "file": "vast.spec.js",
+          "line": 34,
+          "column": 1
+        },
+        {
+          "title": "first-person gameplay screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-18T15:37:30.222Z",
+                  "annotations": [],
+                  "attachments": []
+                },
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-18T15:38:31.357Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-fa7e3358a151777189aa",
+          "file": "vast.spec.js",
+          "line": 40,
+          "column": 1
+        },
+        {
+          "title": "viewmodel lab screenshot (arms + weapon)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-18T15:37:30.222Z",
+                  "annotations": [],
+                  "attachments": []
+                },
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-18T15:38:31.357Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-072733b185eedd35e705",
+          "file": "vast.spec.js",
+          "line": 50,
+          "column": 1
+        },
+        {
+          "title": "viewmodel combat + aim screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-18T15:37:30.222Z",
+                  "annotations": [],
+                  "attachments": []
+                },
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-18T15:38:31.357Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-a8dbdfcefcf7ea065df4",
+          "file": "vast.spec.js",
+          "line": 57,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-18T15:36:28.032Z",
+    "duration": 123347.103,
+    "expected": 0,
+    "skipped": 4,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
