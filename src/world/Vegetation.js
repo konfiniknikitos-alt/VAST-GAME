@@ -28,8 +28,8 @@ function sanitizeFoliageMaterial(mat) {
   if (mat.map) mat.alphaTest = 0.35;
   mat.shadowSide = THREE.DoubleSide;
   if (!mat.emissive) mat.emissive = new THREE.Color(0x000000);
-  mat.emissive.setHex(0x2a3d1e);
-  mat.emissiveIntensity = 0.45;
+  mat.emissive.setHex(0x3a4d28);
+  mat.emissiveIntensity = 0.75;
   return mat;
 }
 
