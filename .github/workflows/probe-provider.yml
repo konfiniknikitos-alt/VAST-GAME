@@ -62,16 +62,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          publish() {
-            f="$1"
-            [ -f "$f" ] || return 0
-            SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$GITHUB_REF_NAME" --jq '.sha' 2>/dev/null || echo "")
-            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" \
-              -f message="Provider probe: $f [skip ci]" \
-              -f content="$(base64 -w0 "$f")" \
-              -f branch="$GITHUB_REF_NAME" \
-              ${SHA:+-f sha="$SHA"} >/dev/null
-          }
-          for f in provider-tests/result-*.json; do publish "$f"; done
+          sleep $((RANDOM % 10))
+          bash tools/gh_publish.sh provider-tests/result-*.json
 

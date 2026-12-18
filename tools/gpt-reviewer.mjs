@@ -3,12 +3,17 @@
  * VAST GPT Visual Reviewer.
  *
  * Takes Playwright screenshots + the Rust viewmodel reference
- * (IMG_1563.jpeg), asks a vision model (OpenAI) to compare them, and writes:
+ * (IMG_1563.jpeg), asks a vision model to compare them, and writes:
  *   - REVIEW.md            (top-level, always the latest review)
  *   - reviews/<stamp>.md   (history, never overwritten)
  *
- * Env: OPENAI_API_KEY. Set GPT_REVIEW_DRY_RUN=1 to validate the pipeline
- * without calling the API (output is clearly marked as a dry run).
+ * Providers: TylerTokens (primary; vision model chain Gemini → GPT → Claude)
+ * and OpenAI (fallback). Env:
+ *   TYLER_TOKENS_API_KEY / OPENAI_API_KEY  — keys (never logged);
+ *   VAST_REVIEW_PROVIDER = auto | tyler | openai;
+ *   VAST_REVIEW_MODEL    — overrides the head of the model chain (exact ID);
+ *   VAST_REVIEW_MAX_SHOTS — screenshots sent per call (default 1; balance!).
+ * Set GPT_REVIEW_DRY_RUN=1 to validate the pipeline without calling the API.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,11 +64,25 @@ if (!PROVIDER) {
   process.exit(3);
 }
 
-/** Resolve the exact model ID for a provider. For tyler without
- * TYLER_TOKENS_MODEL: query /v1/models and match the Astra family
- * (prefer 6.3). Never guess blindly. */
-async function resolveModelOn(p) {
-  if (p.model) return p.model;
+/** Vision model priority on the TylerTokens gateway — one entry per family
+ * (Gemini primary per project decision, then GPT, then Claude). All three
+ * families live on the SAME gateway, so this is a model chain, not provider
+ * chain. VAST_REVIEW_MODEL (comma-separated) overrides the head of the list. */
+const TYLER_MODEL_PRIORITY = [
+  ...(process.env.VAST_REVIEW_MODEL || 'gemini-4-argon').split(',').map((s) => s.trim()).filter(Boolean),
+  'gemini-4-argon', 'gpt-6.3-astra', 'claude-opus-5.5',
+];
+
+/** TylerTokens pre-charges balance per image (~212.5M tokens per image as of
+ * 2026-12-18), so the number of images per call is capped. Reference + 1
+ * screenshot = 2 images by default; raise via VAST_REVIEW_MAX_SHOTS. */
+const MAX_SHOTS = Math.max(1, parseInt(process.env.VAST_REVIEW_MAX_SHOTS || '1', 10) || 1);
+
+/** Resolve candidate model IDs for a provider. TylerTokens: the family
+ * priority list validated against GET /v1/models (exact IDs — never guessed).
+ * OpenAI: the configured model. */
+async function resolveModelsOn(p) {
+  if (p.model) return [p.model];
   const res = await fetch(`${p.base}/models`, {
     headers: { Authorization: `Bearer ${p.key}` },
   });
@@ -71,31 +90,25 @@ async function resolveModelOn(p) {
     throw new Error(`GET /models ${res.status}: ${(await res.text()).slice(0, 200)}`);
   }
   const data = await res.json();
-  const ids = (data.data || []).map((m) => m.id).sort();
-  let chosen = null;
-  if (/tyler/i.test(p.label)) {
-    const exact63 = ids.filter((i) => /astra/i.test(i) && /6\.3/i.test(i));
-    const astraAny = ids.filter((i) => /astra/i.test(i));
-    chosen = exact63[0] || astraAny[0];
-  } else if (ids.length) {
-    chosen = ids[0];
+  const ids = (data.data || []).map((m) => m.id);
+  const available = new Set(ids);
+  const candidates = /tyler/i.test(p.label)
+    ? [...new Set(TYLER_MODEL_PRIORITY)].filter((m) => available.has(m))
+    : ids.slice(0, 1);
+  if (!candidates.length) {
+    throw new Error(`No usable vision model on ${p.label}. Available: ${ids.join(', ')}`);
   }
-  if (!chosen) {
-    throw new Error(`No usable model on ${p.label}. Available: ${ids.join(', ')}`);
-  }
-  console.log(`[provider ${p.label}] auto-selected model: ${chosen} (of ${ids.join(', ')})`);
-  return chosen;
+  console.log(`[provider ${p.label}] model chain: ${candidates.join(' → ')}`);
+  return candidates;
 }
 
 
-async function callVisionProviderOn(p, images) {
-  const model = await resolveModelOn(p);
-
+async function callVisionProviderOn(p, model, messages) {
   const body = {
     model,
-    messages: [{ role: 'user', content: images }],
+    messages,
     temperature: 0.2,
-    max_tokens: 3000,
+    max_tokens: 3500,
     response_format: { type: 'json_object' },
   };
 
@@ -150,10 +163,10 @@ async function callVisionProviderOn(p, images) {
 
 
 const SHOTS = [
-  { file: 'world.png', label: 'Общий вид игрового мира (terrain, деревья, трава, свет)' },
+  { file: 'vm.png', label: 'Чистая viewmodel: руки и оружие без мира (lab mode) — главный приоритет сравнения' },
   { file: 'fp.png', label: 'Вид от первого лица в игре (viewmodel поверх мира)' },
-  { file: 'vm.png', label: 'Чистая viewmodel: руки и оружие без мира (lab mode)' },
   { file: 'vm-combat.png', label: 'Viewmodel в игре: прицеливание + выстрелы' },
+  { file: 'world.png', label: 'Общий вид игрового мира (terrain, деревья, трава, свет)' },
 ];
 
 function b64(file) {
@@ -172,53 +185,44 @@ function prevIssues() {
   return { file: last, excerpt: idx >= 0 ? text.slice(idx, idx + 4000) : text.slice(-4000) };
 }
 
-function buildPrompt() {
+/** Persistent system prompt: reviewer role, criteria and output schema —
+ * stable across runs so the model keeps its role (works for Gemini/GPT/Claude
+ * on the OpenAI-compatible gateway). */
+const SYSTEM_PROMPT = `Ты — постоянный Visual Reviewer проекта VAST: браузерный survival-FPS на Three.js. Визуальный эталон — viewmodel игры Rust (Facepunch) и референс IMG_1563.jpeg (руки с АК от первого лица).
+
+Твоя роль — строгий арт-директор и технический ревизор. Критерии проверки (приоритет по убыванию):
+1. ХВАТ: правая рука на рукоятке, левая на цевье; обе кисти КАСАЮТСЯ оружия; пальцы обхватывают рукоятку/цевье, не торчат и не парят; «плавающие» или вывернутые кисти — severity critical.
+2. КОМПОЗИЦИЯ: оружие в правом нижнем секторе кадра, ствол наклонён ~30° вверх-влево к центру экрана, как в эталоне.
+3. ПРОПОРЦИИ И ПЕРСПЕКТИВА: масштаб рук и оружия, ракурсное сокращение, FOV viewmodel, наклон оружия.
+4. МИР: рельеф, деревья стоят на земле, трава без чёрных карточек, листва без тёмных дисков, освещение/тени/туман близки к Rust.
+5. UI/АРТЕФАКТЫ: bootlog, оверлеи захвата курсора, чёрные или битые скриншоты — severity critical.
+
+Правила:
+- Не выдумывай то, чего нет на изображениях. Если изображение сломано/чёрное — фиксируй как critical issue.
+- Для каждого issue давай КОНКРЕТНОЕ техническое исправление: файл/параметр/значение (например grip.json anchors.right.pos, fingerCurl, weaponScale, FOV камеры, свет в Environment.js, Vegetation.js alphaTest).
+- Оценивай честно: verdict pass только когда критерии 1–2 выполнены полностью.
+
+Ответь ТОЛЬКО валидным JSON без markdown-ограждений, по схеме:
+{"verdict":"pass|needs_work|fail","score":0-100,"referenceMatch":{"composition":"...","grip":"...","proportions":"...","perspective":"..."},"screenshots":{"<имя файла>":{"ok":true|false,"notes":"..."}},"issues":[{"id":"V-001","title":"...","severity":"critical|high|medium|low","category":"grip|hands|fingers|weapon|proportions|perspective|lighting|world|other","screenshot":"<имя файла>","expected":"...","actual":"...","fix":"КОНКРЕТНОЕ исправление"}],"positives":["..."],"nextSteps":["приоритетный список действий"]}`;
+
+function buildUserPrompt() {
   const prev = prevIssues();
-  return `Ты — строгий визуальный контролёр качества игры VAST (браузерный survival-FPS на Three.js). Эталон стиля — viewmodel игры Rust (Facepunch).
-
-Тебе даны:
-1) РЕФЕРЕНС (Rust, руки с оружием от первого лица) — это эталон композиции, хвата, наклона оружия, пропорций и перспективы.
-2) Скриншоты текущей сборки VAST (пронумерованы).
-
-Проанализируй КАЖДЫЙ скриншот и сравни viewmodel с референсом. Проверь:
-- положение оружия относительно камеры (в Rust оружие в правом нижнем секторе, ствол уходит вверх-влево);
-- правая рука на рукоятке, левая на цевье, обе кисти КАСАЮТСЯ оружия;
-- пальцы обхватывают рукоятку/цевье, не торчат и не парят;
-- кисти не отвёрнуты от оружия (нет "плавающих" ладоней), пальцы не вывернуты назад;
-- масштаб и перспектива оружия и рук (ракурсное сокращение, размер на экране);
-- наклон оружия (в референсе ствол наклонён к центру экрана);
-- деформации геометрии рук (растяжения вершин, изломы);
-- мир: рельеф, деревья (стоят на земле?), трава, освещение, тени, туман, отсутствуют ли артефакты.
-
-Ответь СТРОГО валидным JSON (без markdown) по схеме:
-{
-  "verdict": "pass" | "needs_work" | "fail",
-  "score": 0-100,
-  "referenceMatch": { "composition": "...", "grip": "...", "proportions": "...", "perspective": "..." },
-  "screenshots": { "<имя файла>": { "ok": true|false, "notes": "..." } },
-  "issues": [
-    { "id": "V-001", "title": "...", "severity": "critical|high|medium|low",
-      "category": "grip|hands|fingers|weapon|proportions|perspective|lighting|world|other",
-      "screenshot": "<имя файла>", "expected": "...", "actual": "...",
-      "fix": "КОНКРЕТНОЕ техническое исправление: какой файл/параметр/значение (например grip.json anchors.right.pos / curlAxis / FOV)" }
-  ],
-  "positives": ["..."],
-  "nextSteps": ["приоритетный список действий"]
-}
-Не выдумывай то, чего нет на скриншотах. Если скриншот сломан/чёрный — фиксируй это как issue с severity critical.${prev ? `\n\nПРЕДЫДУЩИЙ ОТЧЁТ (${prev.file}), учти динамику — что исправлено, что осталось:\n${prev.excerpt}` : ''}`;
+  return `Проанализируй переданные изображения. ИЗОБРАЖЕНИЕ 1 — РЕФЕРЕНС (Rust, IMG_1563.jpeg): эталон композиции, хвата, наклона оружия, пропорций и перспективы. Следующие изображения — скриншоты текущей сборки VAST (каждый подписан). Сравни КАЖДЫЙ скриншот с референсом по критериям системы и верни JSON по схеме. При анализе опирайся на реально видимые детали (пальцы, контакт кистей с оружием, направление ствола).${prev ? `\n\nПРЕДЫДУЩИЙ ОТЧЁТ (${prev.file}), учти динамику — что исправлено, что осталось:\n${prev.excerpt}` : ''}`;
 }
 
 function buildImages() {
-  const content = [{ type: 'text', text: buildPrompt() }];
-  content.push({ type: 'text', text: 'РЕФЕРЕНС (Rust):' });
+  const content = [{ type: 'text', text: buildUserPrompt() }];
+  content.push({ type: 'text', text: 'ИЗОБРАЖЕНИЕ 1 — РЕФЕРЕНС (Rust, эталон):' });
   content.push({ type: 'image_url', image_url: { url: b64(REF), detail: 'high' } });
-  for (const s of SHOTS) {
+  const used = [];
+  for (const s of SHOTS.slice(0, MAX_SHOTS)) {
     const f = path.join(SHOT_DIR, s.file);
     if (!fs.existsSync(f)) continue;
-    content.push({ type: 'text', text: `СКРИНШОТ ${s.file} — ${s.label}:` });
+    used.push(s.file);
+    content.push({ type: 'text', text: `ИЗОБРАЖЕНИЕ ${used.length + 1} — СКРИНШОТ ${s.file} — ${s.label}:` });
     content.push({ type: 'image_url', image_url: { url: b64(f), detail: 'high' } });
   }
-  return content;
+  return { images: content, usedShots: used };
 }
 
 function sevRank(s) { return { critical: 0, high: 1, medium: 2, low: 3 }[s] ?? 4; }
@@ -229,12 +233,9 @@ function writeReport(review, meta) {
   const issues = [...(review.issues || [])].sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
 
   const md = `# VAST Visual Review — ${meta.date}
-**Провайдер:** ${meta.provider ?? '—'} · **Модель:** ${meta.model ?? '—'} · **Run:** ${meta.runUrl} · **Вердикт:** \`${review.verdict}\` · **Оценка:** ${review.score ?? '?'}/100
+**Провайдер:** ${meta.provider ?? '—'} · **Модель:** ${meta.model ?? '—'} · **Изображения:** эталон + ${(meta.usedShots || []).join(', ') || '—'} · **Run:** ${meta.runUrl} · **Вердикт:** \`${review.verdict}\` · **Оценка:** ${review.score ?? '?'}/100
 ${meta.dryRun ? '\n> ⚠️ **DRY RUN** — реальный вызов провайдера не выполнялся.\n' : ''}
-${meta.attempts && !meta.provider ? `
-## Провайдеры (попытки)
-${meta.attempts.map((a) => `- **${a.provider}**: ${a.error}${a.quota ? ' _(квота/баланс)_' : ''}`).join('\n')}
-` : ''}
+${meta.attempts?.length ? `\n## Провайдеры (попытки)\n${meta.attempts.map((a) => `- **${a.provider}**: ${a.error}${a.quota ? ' _(квота/баланс)_' : ''}`).join('\n')}\n` : ''}
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
 - Композиция: ${review.referenceMatch?.composition ?? '—'}
@@ -295,7 +296,7 @@ try {
       nextSteps: ['Запустить реальный GPT-анализ (ключ провайдера + GPT_REVIEW_DRY_RUN unset)'],
     };
   } else {
-    // Provider chain: primary (per VAST_REVIEW_PROVIDER/auto) → fallback with a key.
+    // Chain: provider (per VAST_REVIEW_PROVIDER/auto) → vision models per family.
     const order = [];
     if (PROVIDERS[PROVIDER_NAME]?.key || PROVIDER_NAME === 'tyler') order.push(PROVIDER_NAME);
     for (const name of Object.keys(PROVIDERS)) {
@@ -303,26 +304,43 @@ try {
     }
     const attempts = [];
     let solved = false;
+    const { images, usedShots } = buildImages();
+    console.log(`Vision request: reference IMG_1563.jpeg + ${usedShots.length} screenshot(s): ${usedShots.join(', ') || 'none'}`);
     for (const name of order) {
       const p = PROVIDERS[name];
       if (!p.key) { attempts.push({ provider: p.label, error: `${p.keyEnv} not set` }); continue; }
-      console.log(`Calling ${p.label} (${p.model || 'auto model'})…`);
+      let models;
       try {
-        const { review: r, model } = await callVisionProviderOn(p, buildImages());
-        review = r;
-        meta.model = model;
-        meta.provider = p.label;
-        meta.fallbackAttempts = attempts;
-        solved = true;
-        break;
+        models = await resolveModelsOn(p);
       } catch (err) {
-        attempts.push({
-          provider: p.label,
-          error: err.message,
-          quota: !!err.quota,
-        });
-        console.error(`${p.label} failed (${err.quota ? 'quota/balance' : 'error'}): ${err.message.slice(0, 160)}`);
+        attempts.push({ provider: p.label, error: err.message });
+        continue;
       }
+      for (const model of models) {
+        console.log(`Calling ${p.label} · ${model}…`);
+        try {
+          const messages = [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: images },
+          ];
+          const { review: r } = await callVisionProviderOn(p, model, messages);
+          review = r;
+          meta.model = model;
+          meta.provider = p.label;
+          meta.usedShots = usedShots;
+          meta.fallbackAttempts = attempts;
+          solved = true;
+          break;
+        } catch (err) {
+          attempts.push({
+            provider: `${p.label}/${model}`,
+            error: err.message,
+            quota: !!err.quota,
+          });
+          console.error(`${p.label}/${model} failed (${err.quota ? 'quota/balance' : 'error'}): ${err.message.slice(0, 160)}`);
+        }
+      }
+      if (solved) break;
     }
     meta.attempts = attempts;
     if (!solved && attempts.length) {

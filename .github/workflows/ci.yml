@@ -60,19 +60,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          for f in screenshots/*.png; do
-            [ -f "$f" ] || continue
-            SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$GITHUB_REF_NAME" --jq '.sha' 2>/dev/null || echo "")
-            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" \
-              -f message="CI screenshots: $f [skip ci]" \
-              -f content="$(base64 -w0 "$f")" \
-              -f branch="$GITHUB_REF_NAME" \
-              ${SHA:+-f sha="$SHA"} >/dev/null
-          done
+          sleep $((RANDOM % 10))
+          bash tools/gh_publish.sh screenshots/*.png
 
   gpt-review:
-    name: GPT Visual Review (OpenAI)
+    name: GPT Visual Review (Gemini → GPT → Claude via TylerTokens)
     needs: screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -97,6 +89,12 @@ jobs:
           TYLER_TOKENS_BASE_URL: ${{ vars.TYLER_TOKENS_BASE_URL || 'https://tyler-tokens.life/v1' }}
           TYLER_TOKENS_MODEL: ${{ vars.TYLER_TOKENS_MODEL }}
           VAST_REVIEW_PROVIDER: ${{ vars.VAST_REVIEW_PROVIDER || 'auto' }}
+          # Primary vision model + family fallback chain (Gemini → GPT → Claude);
+          # override via repository variable VAST_REVIEW_MODEL.
+          VAST_REVIEW_MODEL: ${{ vars.VAST_REVIEW_MODEL || 'gemini-4-argon' }}
+          # Screenshots sent per call: 1 shot + reference = 2 images
+          # (TylerTokens charges per-image balance; raise via repo var).
+          VAST_REVIEW_MAX_SHOTS: ${{ vars.VAST_REVIEW_MAX_SHOTS || '1' }}
         run: node tools/gpt-reviewer.mjs --dir screenshots --ref IMG_1563.jpeg --out REVIEW.md
 
       - name: Upload REVIEW.md artifact
@@ -114,17 +112,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          publish() {
-            f="$1"
-            [ -f "$f" ] || return 0
-            SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/$f?ref=$GITHUB_REF_NAME" --jq '.sha' 2>/dev/null || echo "")
-            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$f" \
-              -f message="GPT review: $f [skip ci]" \
-              -f content="$(base64 -w0 "$f")" \
-              -f branch="$GITHUB_REF_NAME" \
-              ${SHA:+-f sha="$SHA"} >/dev/null
-          }
-          publish REVIEW.md
-          for f in reviews/*.md; do publish "$f"; done
-          for f in provider-tests/*.json; do publish "$f"; done
+          sleep $((RANDOM % 10))
+          bash tools/gh_publish.sh REVIEW.md reviews/*.md provider-tests/*.json
