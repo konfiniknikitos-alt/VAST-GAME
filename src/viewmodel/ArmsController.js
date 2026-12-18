@@ -58,6 +58,8 @@ function stripToMeshes(root) {
 }
 
 function setWorldPosition(bone, wp) {
+  // Parent may have been moved earlier in this solve — refresh its world matrix.
+  bone.parent.updateWorldMatrix(true, false);
   const inv = bone.parent.matrixWorld.clone().invert();
   bone.position.copy(wp.clone().applyMatrix4(inv));
 }
@@ -107,7 +109,13 @@ export class ArmsController {
       this.rest.set(b, { pos: b.position.clone(), quat: b.quaternion.clone() });
     }
 
-    const byName = (n) => this.group.getObjectByName(n);
+    // GLTFLoader sanitizes node names (dots are stripped: "Arm_1.L_02" →
+    // "Arm_1L_02"), so resolve bones through a normalized name map.
+    const nameMap = new Map();
+    this.group.traverse((o) => {
+      if (o.name) nameMap.set(o.name.replace(/[.\s]/g, ''), o);
+    });
+    const byName = (n) => nameMap.get(n.replace(/[.\s]/g, ''));
     this.bones = {};
     for (const side of ['L', 'R']) {
       const c = CHAINS[side];
@@ -210,13 +218,18 @@ export class ArmsController {
     const E = S.clone().addScaledVector(axis, a).addScaledVector(perp, h);
     const W = S.clone().addScaledVector(axis, d);
 
+    // 1) Elbow first: position + mid-hint orientation (between parent chain
+    //    and the wrist frame). Doing this BEFORE the wrist prevents the
+    //    forearm rotation from shifting the already-placed wrist.
     setWorldPosition(elbow, E);
+    const qParent = elbow.parent.getWorldQuaternion(new THREE.Quaternion());
+    elbow.quaternion.copy(qParent).slerp(wristQuat, 0.55);
+    elbow.updateWorldMatrix(true, false);
+
+    // 2) Wrist exactly on target (uses the fresh elbow matrix).
     setWorldPosition(wrist, W);
     setWorldQuaternion(wrist, wristQuat);
-    // Elbow keeps a mid-hint orientation: halfway between parent chain and wrist.
-    const qParent = elbow.parent.getWorldQuaternion(new THREE.Quaternion());
-    const qW = wrist.getWorldQuaternion(new THREE.Quaternion());
-    elbow.quaternion.copy(qParent).slerp(qW, 0.55);
+
     elbow.updateMatrixWorld(true);
     wrist.updateMatrixWorld(true);
   }
