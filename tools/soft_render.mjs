@@ -32,7 +32,8 @@ if (!globalThis.ProgressEvent) globalThis.ProgressEvent = class { constructor(t,
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url) => {
   const u = url instanceof Request ? url.url : String(url);
-  const f = u.includes('free_fps_arms') ? 'free_fps_arms_gameready_-_rigged.glb'
+  const f = u.includes('psx_arms_rig') ? 'psx_arms_rig.glb'
+    : u.includes('free_fps_arms') ? 'free_fps_arms_gameready_-_rigged.glb'
     : u.includes('ak.glb') ? 'ak47_biohazard.glb'
     : u.includes('.glb') ? '/tmp/arms_notex.glb' : null;
   if (f) {
@@ -84,7 +85,7 @@ if (armsOff) grip.armsOffset = armsOff.split(',').map(Number);
 // ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
 const vmScene = new THREE.Scene();
 const arms = new ArmsController(vmScene, grip);
-await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///free_fps_arms_gameready_-_rigged.glb'); } });
+await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///psx_arms_rig.glb'); } });
 
 const weaponRoot = new THREE.Group();
 vmScene.add(weaponRoot);

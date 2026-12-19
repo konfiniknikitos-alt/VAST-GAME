@@ -14,23 +14,23 @@ import * as THREE from 'three';
 
 const CHAINS = {
   L: {
-    shoulder: 'Arm_1.L_02', elbow: 'Arm_2.L_03', wrist: 'Hand_1.L_04', palm: 'Hand_2.L_05',
+    shoulder: 'shoulder.L', elbow: 'forearm.L', wrist: 'hand.L', palm: 'palm.01.L',
     fingers: {
-      thumb: ['Finger_1_1.L_017', 'Finger_1_2.L_018', 'Finger_1_3.L_019', 'Finger_1_4.L_020'],
-      index: ['Finger_2_1.L_014', 'Finger_2_2.L_015', 'Finger_2_3.L_016'],
-      middle: ['Finger_3_1.L_011', 'Finger_3_2.L_012', 'Finger_3_3.L_013'],
-      ring: ['Finger_4_1.L_06', 'Finger_4_2.L_07', 'Finger_4_3.L_08'],
-      pinky: ['Finger_5_1.L_00', 'Finger_5_2.L_09', 'Finger_5_3.L_010'],
+      thumb: ['thumb.01.L', 'thumb.02.L', 'thumb.03.L'],
+      index: ['f_index.01.L', 'f_index.02.L', 'f_index.03.L'],
+      middle: ['f_middle.01.L', 'f_middle.02.L', 'f_middle.03.L'],
+      ring: ['f_ring.01.L', 'f_ring.02.L', 'f_ring.03.L'],
+      pinky: ['f_pinky.01.L', 'f_pinky.02.L', 'f_pinky.03.L'],
     },
   },
   R: {
-    shoulder: 'Arm_1.R_021', elbow: 'Arm_2.R_022', wrist: 'Hand_1.R_023', palm: 'Hand_2.R_024',
+    shoulder: 'shoulder.R', elbow: 'forearm.R', wrist: 'hand.R', palm: 'palm.01.R',
     fingers: {
-      thumb: ['Finger_1_1.R_037', 'Finger_1_2.R_038', 'Finger_1_3.R_039', 'Finger_1_4.R_040'],
-      index: ['Finger_2_1.R_034', 'Finger_2_2.R_035', 'Finger_2_3.R_036'],
-      middle: ['Finger_3_1.R_031', 'Finger_3_2.R_032', 'Finger_3_3.R_033'],
-      ring: ['Finger_4_1.R_025', 'Finger_4_2.R_026', 'Finger_4_3.R_027'],
-      pinky: ['Finger_5_1.R_028', 'Finger_5_2.R_029', 'Finger_5_3.R_030'],
+      thumb: ['thumb.01.R', 'thumb.02.R', 'thumb.03.R'],
+      index: ['f_index.01.R', 'f_index.02.R', 'f_index.03.R'],
+      middle: ['f_middle.01.R', 'f_middle.02.R', 'f_middle.03.R'],
+      ring: ['f_ring.01.R', 'f_ring.02.R', 'f_ring.03.R'],
+      pinky: ['f_pinky.01.R', 'f_pinky.02.R', 'f_pinky.03.R'],
     },
   },
 };
@@ -102,7 +102,7 @@ export class ArmsController {
   }
 
   async build(loader) {
-    const gltf = await loader.loadGLB('free_fps_arms_gameready_-_rigged.glb');
+    const gltf = await loader.loadGLB('psx_arms_rig.glb');
     const src = gltf.scene;
     stripToMeshes(src);
 
@@ -149,32 +149,8 @@ export class ArmsController {
         fingers: Object.fromEntries(Object.entries(c.fingers).map(
           ([k, names]) => [k, names.map(byName)])),
       };
-      // Cap the forearm tube's open cut at the elbow: sphere parented to the
-      // elbow bone hides the "cone" opening regardless of pose/bob/sway.
-      if (this.bones[side].elbow && !this.bones[side].elbow.children.some((o) => o.name === `elbowCap_${side}`)) {
-        const cap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.055, 14, 10),
-          new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
-        cap.name = `elbowCap_${side}`;
-        cap.castShadow = false;
-        this.bones[side].elbow.add(cap);
-      }
-      if (this.bones[side].shoulder && !this.bones[side].shoulder.children.some((o) => o.name === `shoulderCap_${side}`)) {
-        const cap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.058, 14, 10),
-          new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
-        cap.name = `shoulderCap_${side}`;
-        cap.castShadow = false;
-        this.bones[side].shoulder.add(cap);
-      }
-      if (this.bones[side].wrist && !this.bones[side].wrist.children.some((o) => o.name === `wristCap_${side}`)) {
-        const cap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.046, 14, 10),
-          new THREE.MeshStandardMaterial({ color: 0xc9a186, roughness: 0.85, metalness: 0.05 }));
-        cap.name = `wristCap_${side}`;
-        cap.castShadow = false;
-        this.bones[side].wrist.add(cap);
-      }
+      // No placeholder caps: the PSX rig mesh is closed (sleeved), open-cut
+      // spheres would poke through the hand-painted texture.
       // IK segment lengths from the rest pose (world space, includes armsScale).
       const S = this.bones[side].shoulder, E = this.bones[side].elbow, W = this.bones[side].wrist;
       S.updateWorldMatrix(true, true);

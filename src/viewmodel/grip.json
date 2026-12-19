@@ -2,7 +2,7 @@
   "comment": "Grip configuration. Weapon-local anchors (weapon: +Z muzzle, +Y up, +X right). Tuned by tools/solve_grip.py + GPT visual review loop against IMG_1563.jpeg (Rust viewmodel reference).",
   "weaponScale": 0.4,
   "weaponYawDeg": 180,
-  "armsScale": 0.5,
+  "armsScale": 0.4,
   "armsOffset": [
     0.06,
     -0.88,

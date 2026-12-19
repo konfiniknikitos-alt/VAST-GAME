@@ -24,8 +24,12 @@ globalThis.fetch = async (url) => {
     const buf = fs.readFileSync('free_fps_arms_gameready_-_rigged.glb');
     return new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } });
   }
+  if (u.includes('psx_arms_rig')) {
+    const buf = fs.readFileSync('psx_arms_rig.glb');
+    return new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } });
+  }
   if (u.includes('file://') || u.includes('.glb')) {
-    const buf = fs.readFileSync('/tmp/arms_notex.glb');
+    const buf = fs.readFileSync('psx_arms_rig.glb');
     return new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } });
   }
   return realFetch(url);
@@ -65,7 +69,7 @@ const grip = JSON.parse(fs.readFileSync(new URL('../src/viewmodel/grip.json', im
 
 const loader = {
   async loadGLB() {
-    const gltf = await new GLTFLoader().loadAsync('file:///tmp/arms_notex.glb');
+    const gltf = await new GLTFLoader().loadAsync('file:///psx_arms_rig.glb');
     return gltf;
   },
 };
@@ -238,13 +242,13 @@ console.log('ALL LOCAL CHECKS PASSED');
 // the stripped /tmp/arms_notex.glb may not represent the asset
 // the browser actually renders.
 // ============================================================
-console.log('\n=== PHASE 2: REAL free_fps_arms_gameready_-_rigged.glb ===');
+console.log('\n=== PHASE 2: REAL psx_arms_rig.glb ===');
 {
   const vmScene2 = new THREE.Scene();
   const arms2 = new ArmsController(vmScene2, grip);
   const loader2 = {
     async loadGLB() {
-      return await new GLTFLoader().loadAsync('file:///real/free_fps_arms_gameready_-_rigged.glb');
+      return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/psx_arms_rig.glb');
     },
   };
   await arms2.build(loader2);

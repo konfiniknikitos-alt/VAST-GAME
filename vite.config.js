@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 // into dist/models so `vite preview` serves the exact same URLs.
 const MODELS = [
   'free_fps_arms_gameready_-_rigged.glb',
+  'psx_arms_rig.glb',
   'pine_tree.glb',
   'pine_tree 2.glb',
   'realtime_grass.glb',
