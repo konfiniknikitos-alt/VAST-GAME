@@ -1,0 +1,43 @@
+name: Local VLM Probe (keyless free vision)
+
+on:
+  push:
+    paths:
+      - 'tools/local_vlm_probe.mjs'
+      - '.github/workflows/probe-local-vlm.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Probe local VLM with reference + screenshot (two images)
+        run: |
+          set +e
+          node tools/local_vlm_probe.mjs
+          echo "PROBE_EXIT=$?" >> "$GITHUB_ENV"
+          exit 0
+
+      - name: Commit probe results to branch (diagnostics channel)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep $((RANDOM % 5))
+          bash tools/gh_publish.sh provider-tests/local-vlm-*.json
