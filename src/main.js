@@ -21,7 +21,7 @@ class Game {
   }
 
   async init() {
-    window.VAST_BootLog?.('движок 19.12.3: модули загружены, старт');
+    window.VAST_BootLog?.('движок 19.12.4: модули загружены, старт');
     const app = document.getElementById('app');
     const bar = document.querySelector('#bar .fill');
     const loadmsg = document.getElementById('loadmsg');
@@ -123,6 +123,18 @@ class Game {
     bootLog('шейдеры готовы, запуск…');
     loaderEl.classList.add('hidden');
     window.VAST_BOOT_OK = true; // watchdog in index.html stops firing
+    // Hide the diagnostic boot log shortly after a successful start (it stays
+    // visible during boot and returns on any error for debugging).
+    window.setTimeout(() => window.VAST_QuietBootLog?.(), 4000);
+    // Touch devices: no pointer lock — arm the touch UI instead.
+    if (this.input.isTouch) {
+      this.ui.lock.classList.add('hidden');
+      this.ui.lockSuppressed = true;
+      this.input.locked = true;
+      document.getElementById('touchui').classList.add('on');
+      const hint = document.getElementById('hint');
+      if (hint) hint.textContent = 'Левая половина — движение · Правая — обзор · Кнопки справа';
+    }
     this.ui.ammoBox.classList.remove('hidden');
     this.ui.hint.classList.remove('hidden');
     this.ui.crosshair.classList.remove('hidden');

@@ -33,7 +33,20 @@
     #bar { width: 260px; height: 3px; background: rgba(255,255,255,.12); }
     #bar .fill { height: 100%; width: 0%; background: #c8b47a; transition: width .2s; }
     #loadmsg { font-size: 12px; opacity: .6; letter-spacing: 1px; }
-    #bootlog { position: absolute; left: 8px; top: 8px; font: 11px/1.35 monospace; color: #9fd0a0; text-shadow: 0 1px 2px #000; white-space: pre-wrap; max-width: 640px; z-index: 50; pointer-events: none; }
+    #bootlog { position: absolute; left: 8px; top: 8px; font: 11px/1.35 monospace; color: #9fd0a0; text-shadow: 0 1px 2px #000; white-space: pre-wrap; max-width: 640px; z-index: 50; pointer-events: none; transition: opacity .5s; }
+    #bootlog.quiet { opacity: 0; }
+    /* Touch controls: floating joystick (left) + action buttons (right). */
+    #touchui { position: absolute; inset: 0; pointer-events: none; display: none; }
+    #touchui.on { display: block; }
+    #joy { position: absolute; left: 40%; top: 65%; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); background: rgba(20,24,28,.25); opacity: 0; transition: opacity .15s; }
+    #joy.active { opacity: 1; }
+    #joyknob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(232,228,218,.55); box-shadow: 0 0 8px rgba(0,0,0,.4); }
+    .tbtn { position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(20,24,28,.45); border: 2px solid rgba(255,255,255,.28); color: #e8e4da; font: 600 11px/1 'Segoe UI', Arial, sans-serif; letter-spacing: .5px; text-shadow: 0 1px 2px #000; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .tbtn:active { background: rgba(200,180,122,.55); }
+    #btnFire { width: 84px; height: 84px; right: 26px; bottom: 96px; font-size: 13px; }
+    #btnAim { width: 58px; height: 58px; right: 124px; bottom: 44px; }
+    #btnJump { width: 58px; height: 58px; right: 34px; bottom: 196px; }
+    #btnReload { width: 58px; height: 58px; right: 130px; bottom: 130px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -51,15 +64,17 @@
         line.textContent = `[${new Date().toISOString().slice(11, 23)}] ${msg}`;
         box.appendChild(line);
         while (box.childElementCount > 60) box.removeChild(box.firstChild);
+        box.classList.remove('quiet');
         // Mirror EVERY boot step (incl. errors) into the big loader message so
         // slow proxied transfers / module failures are visible at a glance.
         const lm = document.getElementById('loadmsg');
         if (lm) lm.textContent = msg;
       };
+      window.VAST_QuietBootLog = () => box.classList.add('quiet');
       // Fresh-HTML marker: if the big message never changes from this, the
       // browser is running a cached copy of the old page.
       const lm0 = document.getElementById('loadmsg');
-      if (lm0) lm0.textContent = 'движок 19.12.3 · загрузка…';
+      if (lm0) lm0.textContent = 'движок 19.12.4 · загрузка…';
       window.setTimeout(() => {
         if (!window.VAST_BOOT_OK) {
           const lm = document.getElementById('loadmsg');
@@ -74,6 +89,13 @@
     <div id="crosshair" class="hidden"><div class="l h1"></div><div class="l h2"></div><div class="l v1"></div><div class="l v2"></div><div class="dot"></div></div>
     <div id="ammo" class="hidden"><div class="count">30 / 90</div><div class="name">AK-47</div></div>
     <div id="hint" class="hidden">WASD движение &nbsp;·&nbsp; SHIFT бег &nbsp;·&nbsp; SPACE прыжок &nbsp;·&nbsp; ЛКМ огонь &nbsp;·&nbsp; ПКМ прицел &nbsp;·&nbsp; R перезарядка &nbsp;·&nbsp; H оружие</div>
+    <div id="touchui">
+      <div id="joy"><div id="joyknob"></div></div>
+      <div class="tbtn" id="btnFire">ОГОНЬ</div>
+      <div class="tbtn" id="btnAim">ПРИЦЕЛ</div>
+      <div class="tbtn" id="btnJump">ПРЫЖОК</div>
+      <div class="tbtn" id="btnReload">R</div>
+    </div>
     <div id="lock" class="hidden"><h1>VAST</h1><p>кликните, чтобы взять управление</p></div>
     <div id="loader"><h1>VAST</h1><div id="bar"><div class="fill"></div></div><div id="loadmsg">загрузка…</div></div>
   </div>

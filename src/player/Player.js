@@ -41,15 +41,16 @@ export class Player {
     this.look(m.x, m.y);
 
     // --- wish direction (camera-relative, projected on ground plane) ---
-    const f = (input.isDown('KeyW') ? 1 : 0) - (input.isDown('KeyS') ? 1 : 0);
-    const s = (input.isDown('KeyD') ? 1 : 0) - (input.isDown('KeyA') ? 1 : 0);
+    // Keyboard + touch joystick axes (touchMove is already normalized).
+    const f = ((input.isDown('KeyW') ? 1 : 0) - (input.isDown('KeyS') ? 1 : 0)) + input.touchMove.y;
+    const s = ((input.isDown('KeyD') ? 1 : 0) - (input.isDown('KeyA') ? 1 : 0)) + input.touchMove.x;
     this._fwd.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     this._right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     this._wish.set(0, 0, 0).addScaledVector(this._fwd, f).addScaledVector(this._right, s);
     const wishing = this._wish.lengthSq() > 0;
     if (wishing) this._wish.normalize();
 
-    this.sprinting = input.isDown('ShiftLeft') && f > 0 && !this.aiming;
+    this.sprinting = (input.isDown('ShiftLeft') || (input.isTouch && Math.hypot(input.touchMove.x, input.touchMove.y) > 0.92)) && f > 0 && !this.aiming;
     this.aiming = weapon ? weapon.isAiming() : false;
 
     // --- target speed ---
