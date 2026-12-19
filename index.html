@@ -114,6 +114,9 @@
           sessionStorage.setItem('vastGate', '1');
           el.style.display = 'none';
           window.VAST_BootLog('gate: открыт');
+          // Dispatch on BOTH targets: the boot listener may be attached to
+          // document or window depending on script ordering.
+          document.dispatchEvent(new Event('vast-unlock'));
           window.dispatchEvent(new Event('vast-unlock'));
         } else {
           err.style.display = 'block';
