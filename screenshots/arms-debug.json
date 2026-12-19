@@ -3,13 +3,38 @@
     {
       "name": "ArmsMesh",
       "materialType": "MeshPhysicalMaterial",
-      "materialName": "Arms",
       "hasMap": true,
-      "mapImage": 512,
       "color": "#ffffff",
-      "vertexColors": false,
-      "morphTargets": [],
-      "visible": true
+      "visible": true,
+      "bones": 52,
+      "bindMode": "attached",
+      "bindMatrix": [
+        0.4,
+        0,
+        0,
+        0
+      ],
+      "boneInverse0": [
+        2.5,
+        0,
+        0,
+        0
+      ],
+      "skinnedBBoxMin": [
+        -0.758,
+        -1.529,
+        -1.699
+      ],
+      "skinnedBBoxMax": [
+        1.441,
+        -0.237,
+        -0.071
+      ],
+      "ndcCenter": [
+        0.42,
+        -1.92,
+        0.98
+      ]
     }
   ]
 }
