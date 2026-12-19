@@ -244,6 +244,7 @@ class Game {
             })(),
             boneSampleNames: (() => { const b = m.skeleton?.bones; return b ? b.filter((_, i) => i % 8 === 0).map((x) => x.name) : null; })(),
             matrixDump: (() => {
+              if (!m.skeleton) return null;   // CPU-skinned static mesh
               m.skeleton.update();
               const bone0 = m.skeleton.bones[0];
               return {
