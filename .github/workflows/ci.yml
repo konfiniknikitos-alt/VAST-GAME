@@ -61,7 +61,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sleep $((RANDOM % 10))
-          bash tools/gh_publish.sh screenshots/*.png screenshots/arms-debug.json
+          bash tools/gh_publish.sh screenshots/*.png screenshots/*.json
 
   gpt-review:
     name: Visual Review (Gemini free tier → local VLM → fallbacks)
