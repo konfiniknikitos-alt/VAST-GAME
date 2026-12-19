@@ -56,6 +56,19 @@ const PROVIDERS = {
     keyEnv: 'TYLER_TOKENS_API_KEY',
     model: process.env.TYLER_TOKENS_MODEL || null, // null → auto-discover below
   },
+  gemini: {
+    label: 'Gemini (free tier)',
+    base: (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/$/, ''),
+    key: process.env.GEMINI_API_KEY,
+    keyEnv: 'GEMINI_API_KEY',
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  },
+  // Keyless: small VLM runs on the Actions runner itself (transformers.js).
+  local: {
+    label: 'Local VLM (Gemma-3-4B on runner)',
+    base: '', key: null, keyEnv: null,
+    model: null,
+  },
 };
 
 const PROVIDER = PROVIDERS[PROVIDER_NAME];
@@ -83,6 +96,7 @@ const MAX_SHOTS = Math.max(1, parseInt(process.env.VAST_REVIEW_MAX_SHOTS || '1',
  * OpenAI: the configured model. */
 async function resolveModelsOn(p) {
   if (p.model) return [p.model];
+  if (p === PROVIDERS.local) return ['local']; // dispatched via callVisionLocal()
   const res = await fetch(`${p.base}/models`, {
     headers: { Authorization: `Bearer ${p.key}` },
   });
@@ -161,6 +175,51 @@ async function callVisionProviderOn(p, model, messages) {
   return { review: parseReview(String(content)), model };
 }
 
+
+/** Keyless local vision: runs a small VLM on the runner via transformers.js
+ * (CPU WASM). Candidates in priority order; first success wins. The images
+ * array mirrors buildImages() order: reference first, then screenshots. */
+async function callVisionLocal(refPath, shotPaths, system, user) {
+  const { AutoModelForImageTextToText, AutoProcessor, AutoTokenizer, RawImage } =
+    await import('@huggingface/transformers');
+  const CANDIDATES = [
+    { id: 'onnx-community/gemma-3-4b-it-ONNX', dtype: 'q4f16' },
+    { id: 'HuggingFaceTB/SmolVLM2-500M-Instruct', dtype: 'q8' },
+  ];
+  let lastErr = null;
+  for (const cand of CANDIDATES) {
+    try {
+      const [model, processor, tokenizer] = await Promise.all([
+        AutoModelForImageTextToText.from_pretrained(cand.id, { dtype: cand.dtype }),
+        AutoProcessor.from_pretrained(cand.id),
+        AutoTokenizer.from_pretrained(cand.id),
+      ]);
+      const images = [await RawImage.read(refPath)];
+      for (const sp of shotPaths) images.push(await RawImage.read(sp));
+      const content = images.map((img) => ({ type: 'image', image: img }));
+      content.push({ type: 'text', text: user });
+      const messages = system
+        ? [{ role: 'system', content: system }, { role: 'user', content }]
+        : [{ role: 'user', content }];
+      const prompt = tokenizer.apply_chat_template(messages, {
+        add_generation_prompt: true, tokenize: false, // v4 defaults to tokenize:true!
+      });
+      const inputs = await processor(prompt, images);
+      const promptLen = inputs.input_ids.dims[1];
+      const ids = await model.generate({ ...inputs, max_new_tokens: 700, do_sample: false });
+      const text = tokenizer.batch_decode(ids.slice(null, [promptLen, null]), { skip_special_tokens: true })[0];
+      console.log(`[local ${cand.id}] output:\n${text.slice(0, 800)}`);
+      const start = text.indexOf('{');
+      const end = text.lastIndexOf('}');
+      if (start < 0 || end <= start) throw new Error(`no JSON in local VLM output: ${text.slice(0, 120)}`);
+      return { review: JSON.parse(text.slice(start, end + 1)), model: cand.id };
+    } catch (err) {
+      lastErr = err;
+      console.error(`[local ${cand.id}] failed: ${String(err?.message || err).slice(0, 160)}`);
+    }
+  }
+  throw lastErr ?? new Error('local VLM: no candidates');
+}
 
 const SHOTS = [
   { file: 'vm.png', label: 'Чистая viewmodel: руки и оружие без мира (lab mode) — главный приоритет сравнения' },
@@ -297,10 +356,15 @@ try {
     };
   } else {
     // Chain: provider (per VAST_REVIEW_PROVIDER/auto) → vision models per family.
+    // auto = Gemini free tier (when key present) → keyless local VLM on the
+    // runner → TylerTokens → OpenAI. Local never fails on quota.
     const order = [];
-    if (PROVIDERS[PROVIDER_NAME]?.key || PROVIDER_NAME === 'tyler') order.push(PROVIDER_NAME);
-    for (const name of Object.keys(PROVIDERS)) {
-      if (!order.includes(name) && PROVIDERS[name].key) order.push(name);
+    if (PROVIDER_NAME !== 'auto') order.push(PROVIDER_NAME);
+    else {
+      if (process.env.GEMINI_API_KEY) order.push('gemini');
+      order.push('local');
+      if (process.env.TYLER_TOKENS_API_KEY) order.push('tyler');
+      if (process.env.OPENAI_API_KEY) order.push('openai');
     }
     const attempts = [];
     let solved = false;
@@ -308,7 +372,7 @@ try {
     console.log(`Vision request: reference IMG_1563.jpeg + ${usedShots.length} screenshot(s): ${usedShots.join(', ') || 'none'}`);
     for (const name of order) {
       const p = PROVIDERS[name];
-      if (!p.key) { attempts.push({ provider: p.label, error: `${p.keyEnv} not set` }); continue; }
+      if (!p.key && name !== 'local') { attempts.push({ provider: p.label, error: `${p.keyEnv} not set` }); continue; }
       let models;
       try {
         models = await resolveModelsOn(p);
@@ -319,13 +383,31 @@ try {
       for (const model of models) {
         console.log(`Calling ${p.label} · ${model}…`);
         try {
-          const messages = [
-            { role: 'system', content: SYSTEM_PROMPT },
-            { role: 'user', content: images },
-          ];
-          const { review: r } = await callVisionProviderOn(p, model, messages);
+          let r, usedModel = model;
+          if (name === 'local') {
+            const refPath = REF;
+            const shotPaths = [];
+            for (const sFile of usedShots) {
+              const fp = path.join(SHOT_DIR, sFile);
+              if (fs.existsSync(fp)) shotPaths.push(fp);
+            }
+            const localRes = await callVisionLocal(refPath, shotPaths, SYSTEM_PROMPT, buildUserPrompt());
+            r = localRes.review;
+            usedModel = localRes.model;
+          } else {
+            const messages = [
+              { role: 'system', content: SYSTEM_PROMPT },
+              { role: 'user', content: images },
+            ];
+            ({ review: r } = await callVisionProviderOn(p, model, messages));
+          }
+          // Normalize: derive verdict/score when the model omits them.
+          if (r && r.verdict == null) {
+            const sc = typeof r.score === 'number' ? r.score : null;
+            r.verdict = sc == null ? 'needs_work' : (sc >= 80 ? 'pass' : sc >= 55 ? 'needs_work' : 'fail');
+          }
           review = r;
-          meta.model = model;
+          meta.model = usedModel;
           meta.provider = p.label;
           meta.usedShots = usedShots;
           meta.fallbackAttempts = attempts;

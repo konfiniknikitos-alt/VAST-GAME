@@ -64,7 +64,7 @@ jobs:
           bash tools/gh_publish.sh screenshots/*.png
 
   gpt-review:
-    name: GPT Visual Review (Gemini → GPT → Claude via TylerTokens)
+    name: Visual Review (Gemini free tier → local VLM → fallbacks)
     needs: screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -82,6 +82,11 @@ jobs:
           name: vast-screenshots
           path: screenshots/
 
+      - name: Cache HF model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-vlm-gemma-3-4b-q4f16
       - name: Run GPT Visual Reviewer
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -89,9 +94,10 @@ jobs:
           TYLER_TOKENS_BASE_URL: ${{ vars.TYLER_TOKENS_BASE_URL || 'https://tyler-tokens.life/v1' }}
           TYLER_TOKENS_MODEL: ${{ vars.TYLER_TOKENS_MODEL }}
           VAST_REVIEW_PROVIDER: ${{ vars.VAST_REVIEW_PROVIDER || 'auto' }}
-          # Primary vision model + family fallback chain (Gemini → GPT → Claude);
-          # override via repository variable VAST_REVIEW_MODEL.
-          VAST_REVIEW_MODEL: ${{ vars.VAST_REVIEW_MODEL || 'gemini-4-argon' }}
+          # Free tier: GEMINI_API_KEY (AI Studio, optional) unlocks the primary
+          # provider; otherwise the keyless local VLM on the runner is used.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           # Screenshots sent per call: 1 shot + reference = 2 images
           # (TylerTokens charges per-image balance; raise via repo var).
           VAST_REVIEW_MAX_SHOTS: ${{ vars.VAST_REVIEW_MAX_SHOTS || '1' }}
