@@ -17,9 +17,8 @@ const SHOT = 'screenshots/vm.png';
 const OUT_DIR = 'provider-tests';
 
 const CANDIDATES = [
-  { id: 'HuggingFaceTB/SmolVLM2-500M-Instruct', dtype: 'q4f16' },
-  { id: 'HuggingFaceTB/SmolVLM2-500M-Instruct', dtype: 'q8' },
   { id: 'onnx-community/gemma-3-4b-it-ONNX', dtype: 'q4f16' },
+  { id: 'HuggingFaceTB/SmolVLM2-500M-Instruct', dtype: 'q8' },
 ];
 
 const PROMPT = `Ты — визуальный контролёр качества игры VAST (FPS от первого лица). Изображение 1 — эталонный кадр Rust (IMG_1563): АК в правом нижнем секторе, правая рука на рукоятке, левая на цевье. Изображение 2 — текущий скриншот VAST (arms lab).
@@ -75,7 +74,7 @@ for (const cand of CANDIDATES) {
     const prompt = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, tokenize: false });
     const inputs = await processor(prompt, [ref, shot]);
     const promptLen = inputs.input_ids.dims[1];
-    const ids = await model.generate({ ...inputs, max_new_tokens: 350, do_sample: false });
+    const ids = await model.generate({ ...inputs, max_new_tokens: 450, do_sample: false });
     entry.output = tokenizer.batch_decode(ids.slice(null, [promptLen, null]), { skip_special_tokens: true })[0];
     entry.genMs = Date.now() - tGen;
     console.log(`inference ${(entry.genMs / 1000).toFixed(1)}s:\n${entry.output}`);
