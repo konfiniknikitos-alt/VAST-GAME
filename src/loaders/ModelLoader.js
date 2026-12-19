@@ -25,7 +25,7 @@ export class ModelLoader {
 
   async _resolve(file) {
     const encoded = encodeURIComponent(file);
-    const candidates = [`/models/${encoded}`, `/${encoded}`];
+    const candidates = [`models/${encoded}`, `/models/${encoded}`, `/${encoded}`];
     for (const c of candidates) {
       try {
         const res = await fetch(c, { method: 'HEAD', signal: AbortSignal.timeout(6000) });

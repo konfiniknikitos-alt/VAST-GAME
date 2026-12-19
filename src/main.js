@@ -601,11 +601,17 @@ class Game {
   };
 }
 
-const game = new Game();
-game.init().catch((err) => {
-  console.error('BOOT ERROR', err);
-  window.VAST_BOOT_ERROR = String(err?.stack || err?.message || err);
-  const lm = document.getElementById('loadmsg');
-  if (lm) lm.textContent = `ошибка загрузки: ${err.message}`;
-});
+const _bootGame = () => {
+  const game = new Game();
+  game.init().catch((err) => {
+    console.error('BOOT ERROR', err);
+    window.VAST_BOOT_ERROR = String(err?.stack || err?.message || err);
+    const lm = document.getElementById('loadmsg');
+    if (lm) lm.textContent = `ошибка загрузки: ${err.message}`;
+  });
+};
+// Static-hosting password gate (index.html) holds the boot until 'vast-unlock'
+// so no game code runs and no assets are fetched before the password is typed.
+if (window.__VAST_WAIT_GATE__) document.addEventListener('vast-unlock', _bootGame, { once: true });
+else _bootGame();
 
