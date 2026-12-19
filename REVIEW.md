@@ -1,5 +1,5 @@
-# VAST Visual Review — 2026-12-19T08:18:38.988Z
-**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50463820211 · **Вердикт:** `fail` · **Оценка:** 35/100
+# VAST Visual Review — 2026-12-19T08:33:41.247Z
+**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50465172986 · **Вердикт:** `fail` · **Оценка:** 25/100
 
 
 ## Провайдеры (попытки)
@@ -9,34 +9,40 @@
 
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
-- Композиция: Weapon is positioned in the lower right quadrant, similar to the reference, but the angle and offset need adjustments.
-- Хват: Critical failure: The hands are rendered as primitive, deformed spheres/tubes instead of realistic human hands holding the weapon. No proper fingers or grip anatomy present.
-- Пропорции: Hand models are drastically oversized and bulbous compared to the receiver and handguard of the AK.
-- Перспектива: First-person viewmodel perspective is distorted due to primitive hand geometry.
+- Композиция: Оружие расположено в правом нижнем секторе, но ствол направлен слишком вертикально/в центр по сравнению с референсом.
+- Хват: Критическая проблема хвата: левая и правая кисти представляют собой примитивные конусообразные/шарообразные заготовки без проработанных пальцев, полностью отсутствуют нормальные точки контакта с рукояткой и цевьем.
+- Пропорции: Пропорции рук сильно искажены (круглые культи вместо пальцев и кистей), масштаб оружия относительно экрана нарушен.
+- Перспектива: Перспектива viewmodel искажена из-за неправильной геометрии меша рук.
 
 ## Найденные ошибки (по приоритету)
-### [CRITICAL] V-001: Primitive and deformed hand geometry
+### [CRITICAL] V-001: Отсутствует детализация кистей и пальцев (примитивные геометрии)
 - **Скриншот:** vm.png · **Категория:** hands
-- **Ожидание:** Detailed human hands with articulated fingers correctly wrapping around the grip and handguard as seen in the Rust reference.
-- **Факт:** Hands are rendered as simple, bulbous spherical primitives with no visible fingers or proper skinning.
-- **Как исправить:** Replace placeholder hand meshes in hands.glb with rigged and skinned low-poly human hands matching reference proportions, update finger joint rotations in playerHands.js.
-### [HIGH] V-002: Incorrect hand scale and positioning relative to weapon
-- **Скриншот:** vm.png · **Категория:** proportions
-- **Ожидание:** Hands should naturally scale to the receiver and handguard matching IMG_1563.jpeg.
-- **Факт:** Hands are excessively large and occlude parts of the receiver abnormally.
-- **Как исправить:** Adjust scale vector in viewmodel.json: scale [0.8, 0.8, 0.8] and reposition local offsets for right and left hand anchors.
+- **Ожидание:** Анатомически корректные кисти рук с пальцами, плотно обхватывающими цевье и рукоятку (как в Rust).
+- **Факт:** Руки выглядят как абстрактные гладкие конусы и сферы без пальцев.
+- **Как исправить:** Заменить плейсхолдерные меши рук на полноценную 3D-модель кистей с rigged пальцами в файле рук (например, src/assets/hands.glb или handsMesh.js).
+### [CRITICAL] V-002: Отсутствует правильный хват оружия (Grip)
+- **Скриншот:** vm.png · **Категория:** grip
+- **Ожидание:** Правая рука на пистолетной рукоятке, левая на цевье с полным контактом.
+- **Факт:** Кисти висят в виде шаров поверх оружия без обхвата.
+- **Как исправить:** Настроить кости пальцев (fingerCurl / bone rotations) и позиции локальных трансформаций (grip.json anchors) в скрипте анимации viewmodel.
+### [MEDIUM] V-003: Угол наклона ствола оружия
+- **Скриншот:** vm.png · **Категория:** perspective
+- **Ожидание:** Ствол направлен вверх-влево под углом ~30 градусов (референс).
+- **Факт:** Ствол направлен почти строго вверх в центр экрана.
+- **Как исправить:** Скорректировать rotation-оффсет viewmodel камеры или корневой кости оружия в файле конфигурации weaponViewmodel.js.
 
 ## Положительные моменты
-- Weapon model (AK) textures and metallic shader reflections look correct and clean in isolation.
-- Composition and placement of the weapon in the bottom-right quadrant follows the target reference.
+- Интерфейс (патроны 30/90 и подсказки управления) отображается корректно.
+- Оружие имеет детализированную текстуру и модель.
+- Черный фон лаб-мода работает правильно для изоляции viewmodel.
 
 ## Скриншоты
-- **vm.png**: ❌ Placeholder primitive hand geometry (spheres) completely breaks the viewmodel aesthetic and grip criteria.
+- **vm.png**: ❌ Руки отображаются в виде примитивных гладких конусов/сфер без пальцев и анатомии. Полное несоответствие эталону хватки.
 
 ## Следующие шаги
-1. Replace placeholder spherical hand geometry with properly rigged human hand meshes.
-2. Implement correct finger curl and placement logic on the pistol grip and handguard.
-3. Fine-tune viewmodel FOV and hand scale parameters to match the Rust reference framing.
+1. Импортировать детализированную модель рук с пальцами вместо текущих примитивов-конусов.
+2. Настроить процедурную или скелетную анимацию пальцев для корректного обхвата оружия (grip.json).
+3. Скорректировать углы наклона и позиционирование viewmodel в соответствии с референсом Rust.
 
 ## Оставшиеся проблемы
 См. «Найденные ошибки» выше. Прогресс относительно прошлой проверки отражён в «Соответствие референсу» и «Следующие шаги».
