@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 /**
@@ -89,6 +90,7 @@ test('viewmodel lab screenshot (arms + weapon)', async ({ page }) => {
   // as-is (no textures/lighting); report enumerates materials/textures.
   const dbg = await page.evaluate(() => window.VAST.armDebug('flat'));
   console.log('ARMS DEBUG:', JSON.stringify(dbg, null, 1));
+  fs.writeFileSync(`${SHOTS}/arms-debug.json`, JSON.stringify(dbg, null, 2));
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/vm-diag-flat.png` });
   await page.evaluate(() => window.VAST.armDebug('restore'));
