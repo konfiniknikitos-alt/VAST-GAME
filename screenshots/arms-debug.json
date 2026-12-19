@@ -1,6 +1,6 @@
 {
   "renderStats": {
-    "frame": 48,
+    "frame": 45,
     "drawCalls": 7,
     "triangles": 71475,
     "programs": 9,
@@ -32,6 +32,12 @@
       "bones": 37,
       "bindMode": "attached",
       "groupScale": 0.36,
+      "groupPos": [
+        0.19,
+        -0.3,
+        -0.45
+      ],
+      "palmDebug": null,
       "boneChain": [
         {
           "name": "Pinky2R",
@@ -47,11 +53,11 @@
         },
         {
           "name": "ForearmR",
-          "sx": 0.075
+          "sx": 0.008
         },
         {
           "name": "BicepR",
-          "sx": -0.171
+          "sx": -0.139
         },
         {
           "name": "Root",
@@ -87,18 +93,18 @@
         0
       ],
       "skinnedBBoxMin": [
-        -0.303,
-        -1.583,
-        -1.355
+        -0.299,
+        -1.578,
+        -1.356
       ],
       "skinnedBBoxMax": [
-        1.244,
-        1.186,
-        0.511
+        1.241,
+        1.191,
+        0.497
       ],
       "ndcCenter": [
-        1.2,
-        -0.9,
+        1.19,
+        -0.87,
         0.96
       ]
     },
@@ -124,6 +130,12 @@
       "bones": 37,
       "bindMode": "attached",
       "groupScale": 0.36,
+      "groupPos": [
+        0.19,
+        -0.3,
+        -0.45
+      ],
+      "palmDebug": null,
       "boneChain": [
         {
           "name": "Pinky2R",
@@ -139,11 +151,11 @@
         },
         {
           "name": "ForearmR",
-          "sx": 0.075
+          "sx": 0.008
         },
         {
           "name": "BicepR",
-          "sx": -0.171
+          "sx": -0.139
         },
         {
           "name": "Root",
@@ -179,18 +191,18 @@
         0
       ],
       "skinnedBBoxMin": [
-        0.02,
-        -0.671,
-        -0.806
+        0.021,
+        -0.666,
+        -0.82
       ],
       "skinnedBBoxMax": [
-        0.694,
-        0.187,
-        0.095
+        0.691,
+        0.203,
+        0.089
       ],
       "ndcCenter": [
-        1.08,
-        -1.31,
+        1.05,
+        -1.22,
         0.95
       ]
     },
@@ -216,6 +228,12 @@
       "bones": 37,
       "bindMode": "attached",
       "groupScale": 0.36,
+      "groupPos": [
+        0.19,
+        -0.3,
+        -0.45
+      ],
+      "palmDebug": null,
       "boneChain": [
         {
           "name": "Pinky2R",
@@ -231,11 +249,11 @@
         },
         {
           "name": "ForearmR",
-          "sx": 0.075
+          "sx": 0.008
         },
         {
           "name": "BicepR",
-          "sx": -0.171
+          "sx": -0.139
         },
         {
           "name": "Root",
@@ -272,18 +290,18 @@
       ],
       "skinnedBBoxMin": [
         -0.031,
-        -0.394,
-        -0.368
+        -0.412,
+        -0.351
       ],
       "skinnedBBoxMax": [
-        0.792,
-        0.184,
-        0.128
+        0.789,
+        0.2,
+        0.121
       ],
       "ndcCenter": [
-        3.42,
-        -1.68,
-        0.84
+        3.56,
+        -1.78,
+        0.83
       ]
     }
   ]
