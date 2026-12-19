@@ -278,14 +278,20 @@ class Game {
             const box = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
             for (let i = 0; i < pos.count; i += 7) {
               t.fromBufferAttribute(pos, i).applyMatrix4(bm);
-              const acc = new THREE.Vector4();
-              for (const [b, w] of [[si.getX(i), sw.getX(i)], [si.getY(i), sw.getY(i)], [si.getZ(i), sw.getZ(i)], [si.getW(i), sw.getW(i)]]) {
-                if (!w) continue;
-                acc.x += m.skeleton.boneMatrices[b * 16 + 0] * t.x + m.skeleton.boneMatrices[b * 16 + 4] * t.y + m.skeleton.boneMatrices[b * 16 + 8] * t.z + m.skeleton.boneMatrices[b * 16 + 12] * w;
-                acc.y += m.skeleton.boneMatrices[b * 16 + 1] * t.x + m.skeleton.boneMatrices[b * 16 + 5] * t.y + m.skeleton.boneMatrices[b * 16 + 9] * t.z + m.skeleton.boneMatrices[b * 16 + 13] * w;
-                acc.z += m.skeleton.boneMatrices[b * 16 + 2] * t.x + m.skeleton.boneMatrices[b * 16 + 6] * t.y + m.skeleton.boneMatrices[b * 16 + 10] * t.z + m.skeleton.boneMatrices[b * 16 + 14] * w;
+              const acc = new THREE.Vector3();
+              const tmpM = new THREE.Matrix4();
+              const tv = new THREE.Vector3();
+              for (let k = 0; k < 4; k++) {
+                const w = sw.getComponent(i, k);
+                if (w < 1e-4) continue;
+                const bi = si.getComponent(i, k);
+                // skeleton.boneMatrices[i] = boneWorld · boneInverse (set by
+                // skeleton.update()); shader applies bindMatrixInverse around it.
+                tmpM.fromArray(m.skeleton.boneMatrices, bi * 16);
+                tv.copy(t).applyMatrix4(tmpM).multiplyScalar(w);
+                acc.add(tv);
               }
-              v.set(acc.x, acc.y, acc.z).applyMatrix4(bmi).applyMatrix4(m.matrixWorld);
+              v.copy(acc).applyMatrix4(bmi).applyMatrix4(m.matrixWorld);
               for (const k of [0, 1, 2]) {
                 const c = k === 0 ? v.x : k === 1 ? v.y : v.z;
                 box.min[k] = Math.min(box.min[k], c); box.max[k] = Math.max(box.max[k], c);

@@ -24,12 +24,12 @@ globalThis.fetch = async (url) => {
     const buf = fs.readFileSync('free_fps_arms_gameready_-_rigged.glb');
     return new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } });
   }
-  if (u.includes('psx_arms_rig')) {
-    const buf = fs.readFileSync('psx_arms_rig.glb');
+  if (u.includes('psx_arms_rig') || u.includes('fps_arms_para')) {
+    const buf = fs.readFileSync(u.includes('fps_arms_para') ? 'fps_arms_para.glb' : 'psx_arms_rig.glb');
     return new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } });
   }
   if (u.includes('file://') || u.includes('.glb')) {
-    const buf = fs.readFileSync('psx_arms_rig.glb');
+    const buf = fs.readFileSync(u.includes('fps_arms_para') ? 'fps_arms_para.glb' : 'psx_arms_rig.glb');
     return new Response(buf, { headers: { 'content-type': 'model/gltf-binary' } });
   }
   return realFetch(url);
@@ -69,7 +69,7 @@ const grip = JSON.parse(fs.readFileSync(new URL('../src/viewmodel/grip.json', im
 
 const loader = {
   async loadGLB() {
-    const gltf = await new GLTFLoader().loadAsync('file:///psx_arms_rig.glb');
+    const gltf = await new GLTFLoader().loadAsync('file:///fps_arms_para.glb');
     return gltf;
   },
 };
@@ -210,8 +210,8 @@ vmScene.updateMatrixWorld(true);
 const savedQuats = new Map();
 for (const side of ['L', 'R']) {
   const b = arms.bones[side];
-  for (const key of ['shoulder', 'elbow', 'wrist', 'palm']) {
-    savedQuats.set(b[key], b[key].quaternion.clone());
+  for (const key of ['shoulder', 'elbow', 'wrist']) {
+    if (b[key]) savedQuats.set(b[key], b[key].quaternion.clone());
   }
   for (const arr of Object.values(b.fingers)) for (const fb of arr) if (fb) savedQuats.set(fb, fb.quaternion.clone());
 }
@@ -242,13 +242,13 @@ console.log('ALL LOCAL CHECKS PASSED');
 // the stripped /tmp/arms_notex.glb may not represent the asset
 // the browser actually renders.
 // ============================================================
-console.log('\n=== PHASE 2: REAL psx_arms_rig.glb ===');
+console.log('\n=== PHASE 2: REAL fps_arms_para.glb ===');
 {
   const vmScene2 = new THREE.Scene();
   const arms2 = new ArmsController(vmScene2, grip);
   const loader2 = {
     async loadGLB() {
-      return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/psx_arms_rig.glb');
+      return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/fps_arms_para.glb');
     },
   };
   await arms2.build(loader2);

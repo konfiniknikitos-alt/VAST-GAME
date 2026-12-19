@@ -32,7 +32,8 @@ if (!globalThis.ProgressEvent) globalThis.ProgressEvent = class { constructor(t,
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url) => {
   const u = url instanceof Request ? url.url : String(url);
-  const f = u.includes('fps_arms_rigged') ? 'fps_arms_rigged.glb'
+  const f = u.includes('fps_arms_para') ? 'fps_arms_para.glb'
+    : u.includes('fps_arms_rigged') ? 'fps_arms_rigged.glb'
     : u.includes('free_fps_arms') ? 'free_fps_arms_gameready_-_rigged.glb'
     : u.includes('ak.glb') ? 'ak47_biohazard.glb'
     : u.includes('.glb') ? '/tmp/arms_notex.glb' : null;
@@ -91,7 +92,7 @@ if (armsOff) grip.armsOffset = armsOff.split(',').map(Number);
 // ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
 const vmScene = new THREE.Scene();
 const arms = new ArmsController(vmScene, grip);
-await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/fps_arms_rigged.glb'); } });
+await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/fps_arms_para.glb'); } });
 
 const weaponRoot = new THREE.Group();
 vmScene.add(weaponRoot);
@@ -181,6 +182,15 @@ arms.group.traverse((o) => {
     mi2++;
   }
 });
+{
+  const bbm = { min: [1e9,1e9,1e9], max: [-1e9,-1e9,-1e9] };
+  for (const t of armTris) for (const P of t.P) for (let a = 0; a < 3; a++) {
+    if (!Number.isFinite(P.getComponent(a))) { console.log('NON-FINITE TRIANGLE VERTEX!'); break; }
+    bbm.min[a] = Math.min(bbm.min[a], P.getComponent(a));
+    bbm.max[a] = Math.max(bbm.max[a], P.getComponent(a));
+  }
+  console.log('armTris WORLD bbox:', JSON.stringify(bbm));
+}
 console.log(`triangles: ak=${akTris.length} arms=${armTris.length}`);
 {
   const m0 = [];

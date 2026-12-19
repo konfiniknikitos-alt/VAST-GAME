@@ -2,11 +2,11 @@
   "comment": "Grip configuration. Weapon-local anchors (weapon: +Z muzzle, +Y up, +X right). Tuned by tools/solve_grip.py + GPT visual review loop against IMG_1563.jpeg (Rust viewmodel reference).",
   "weaponScale": 0.4,
   "weaponYawDeg": 180,
-  "armsScale": 0.4,
+  "armsScale": 0.56,
   "armsOffset": [
-    0.19,
-    -0.3,
-    -0.45
+    0.285,
+    -0.424,
+    -0.449
   ],
   "anchors": {
     "right": {
@@ -61,22 +61,22 @@
   "curlAxis": "x",
   "curlSign": {
     "R": 1,
-    "L": 1
+    "L": -1
   },
   "fingerCurl": {
     "right": {
       "thumb": 0.25,
-      "index": 0.5,
-      "middle": 0.55,
-      "ring": 0.5,
-      "pinky": 0.35
+      "index": 0.75,
+      "middle": 0.8,
+      "ring": 0.75,
+      "pinky": 0.55
     },
     "left": {
-      "thumb": 0.15,
-      "index": 0.55,
-      "middle": 0.6,
-      "ring": 0.5,
-      "pinky": 0.35
+      "thumb": 0.2,
+      "index": 0.8,
+      "middle": 0.85,
+      "ring": 0.8,
+      "pinky": 0.6
     }
   },
   "vmOffset": {
@@ -142,8 +142,8 @@
     }
   },
   "armsOffsetAim": [
-    0.05,
+    0.0,
     -0.3,
-    -0.45
+    -0.35
   ]
 }

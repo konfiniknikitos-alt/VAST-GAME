@@ -14,23 +14,23 @@ import * as THREE from 'three';
 
 const CHAINS = {
   L: {
-    shoulder: 'Bicep.L', elbow: 'Forearm.L', wrist: 'Palm.L', palm: null,
+    shoulder: 'upper_arm.L', elbow: 'forearm.L', wrist: 'hand.L', palm: null,
     fingers: {
-      thumb: ['Thumb1.L', 'Thumb2.L', 'Thumb3.L'],
-      index: ['Index1.L', 'Index2.L', 'Index3.L'],
-      middle: ['Middle1.L', 'Middle2.L', 'Middle3.L'],
-      ring: ['Ring1.L', 'Ring2.L', 'Ring3.L'],
-      pinky: ['Pinky1.L', 'Pinky2.L', 'Pinky3.L'],
+      thumb: ['thumb.01.L', 'thumb.02.L', 'thumb.03.L'],
+      index: ['f_index.01.L', 'f_index.02.L', 'f_index.03.L'],
+      middle: ['f_middle.01.L', 'f_middle.02.L', 'f_middle.03.L'],
+      ring: ['f_ring.01.L', 'f_ring.02.L', 'f_ring.03.L'],
+      pinky: ['f_pinky.01.L', 'f_pinky.02.L', 'f_pinky.03.L'],
     },
   },
   R: {
-    shoulder: 'Bicep.R', elbow: 'Forearm.R', wrist: 'Palm.R', palm: null,
+    shoulder: 'upper_arm.R', elbow: 'forearm.R', wrist: 'hand.R', palm: null,
     fingers: {
-      thumb: ['Thumb1.R', 'Thumb2.R', 'Thumb3.R'],
-      index: ['Index1.R', 'Index2.R', 'Index3.R'],
-      middle: ['Middle1.R', 'Middle2.R', 'Middle3.R'],
-      ring: ['Ring1.R', 'Ring2.R', 'Ring3.R'],
-      pinky: ['Pinky1.R', 'Pinky2.R', 'Pinky3.R'],
+      thumb: ['thumb.01.R', 'thumb.02.R', 'thumb.03.R'],
+      index: ['f_index.01.R', 'f_index.02.R', 'f_index.03.R'],
+      middle: ['f_middle.01.R', 'f_middle.02.R', 'f_middle.03.R'],
+      ring: ['f_ring.01.R', 'f_ring.02.R', 'f_ring.03.R'],
+      pinky: ['f_pinky.01.R', 'f_pinky.02.R', 'f_pinky.03.R'],
     },
   },
 };
@@ -102,12 +102,20 @@ export class ArmsController {
   }
 
   async build(loader) {
-    const gltf = await loader.loadGLB('fps_arms_rigged.glb');
+    const gltf = await loader.loadGLB('fps_arms_para.glb');
     const src = gltf.scene;
-    // Asset: "FPS arms (rigged only)" by para (opengameart.org, CC0), repacked
-    // from the original .blend: rest T-pose, single mesh, 37-bone skeleton
-    // (Bicep/Forearm/Palm + 15 finger bones per side), baked skin/fabric
-    // textures. Standard glTF layout: mesh node + bone nodes under one root.
+    // Asset: "FPS arms (rigged only)" by para (opengameart.org, CC0), exported
+    // from the original .blend by .work/bake_arms_blend.py + build_glb_manual.py:
+    // both arms, one mesh, 48-bone skeleton (upper_arm/forearm/hand + palm +
+    // finger bones per side), rest T-pose baked to a 0.52 m shoulder→wrist
+    // reach, makehuman skin texture embedded. NO internal Armature scale and
+    // NO saved pose — the loader's bind (bindMatrix = mesh node, boneInverses
+    // = inverse(raw bone worlds)) is exactly the textbook invariant, so the
+    // attached-mode renderer draws the mesh at group transform × pose without
+    // any manual Skeleton surgery (that surgery caused the "invisible arms").
+    // Hand bone local frame: +Y along the fingers, +Z toward the palm curl
+    // side (matches the wristBasis convention); finger bones rotate around
+    // their local X to curl.
 
     const s = this.grip.armsScale;
     this.group.scale.setScalar(s);
@@ -116,15 +124,9 @@ export class ArmsController {
 
     // Skinned meshes move via bones after IK; their static boundingSphere
     // (bind pose) no longer covers the posed vertices, so the browser GPU
-    // pass culls whole arm meshes (spheres/caps stayed visible instead).
-    // Disable culling for skinned meshes — same guarantee the weapon gets.
-    // DO NOT touch the skeleton/bind: GLTFLoader already binds the mesh with
-    // bindMatrix = mesh world at load (which carries the glTF root scale) and
-    // boneInverses = inverse(raw bone worlds). Three.js attached mode then
-    // re-derives bindMatrixInverse from the CURRENT mesh world each frame, so
-    // the rig renders exactly at group transform × load pose — any manual
-    // Skeleton rebuild breaks that invariant (mesh rendered 2.5× too large in
-    // raw coordinates: the historical "invisible arms").
+    // pass would cull whole arm meshes. Disable culling — same guarantee
+    // the weapon gets. DO NOT touch the skeleton/bind: the loader bind is
+    // already correct for this asset (identity mesh node).
     src.updateMatrixWorld(true);
     src.traverse((o) => {
       if (o.isSkinnedMesh) {
@@ -134,20 +136,6 @@ export class ArmsController {
     });
 
     this.group.add(src);
-    this.group.updateMatrixWorld(true);
-
-    // The glTF has an "Armature" root node carrying scale 1.109 above both the
-    // mesh node and the bones. GLTFLoader binds with bindMatrix = identity
-    // (mesh node local), so the parent scale enters the three.js skinning
-    // formula twice once the bones start posing (boneInverses already absorb
-    // it) — vertices hyper-stretch and the mesh lands off-screen. Re-bind the
-    // meshes with their ACTUAL world matrix inside the group: the classic
-    // bindMatrix = meshWorld invariant (boneM(bind) x BM = meshWorld).
-    this.group.traverse((o) => {
-      if (o.isSkinnedMesh) {
-        o.bind(o.skeleton, o.matrixWorld.clone());
-      }
-    });
     this.group.updateMatrixWorld(true);
 
     // Remember rest pose for every skinned-mesh-affecting bone.
@@ -177,7 +165,7 @@ export class ArmsController {
       // of running IK into undefined bones (Council review recommendation).
       const S = this.bones[side].shoulder, E = this.bones[side].elbow, W = this.bones[side].wrist;
       for (const [role, b] of [['shoulder', S], ['elbow', E], ['wrist', W]]) {
-        if (!b) throw new Error(`fps_arms_rigged.glb: ${role} bone not found for side ${side}`);
+        if (!b) throw new Error(`fps_arms_para.glb: ${role} bone not found for side ${side}`);
       }
       // IK segment lengths from the rest pose (world space, includes armsScale).
       S.updateWorldMatrix(true, true);
