@@ -8,6 +8,49 @@
       "visible": true,
       "bones": 52,
       "bindMode": "attached",
+      "groupScale": 0.4,
+      "boneChain": [
+        {
+          "name": "palm01R",
+          "sx": 0.12
+        },
+        {
+          "name": "handR",
+          "sx": -0.239
+        },
+        {
+          "name": "forearmR",
+          "sx": 0.191
+        },
+        {
+          "name": "upper_armR",
+          "sx": -0.16
+        },
+        {
+          "name": "shoulderR",
+          "sx": 0.14
+        },
+        {
+          "name": "root",
+          "sx": 0.4
+        },
+        {
+          "name": "ArmsRig",
+          "sx": 0.4
+        },
+        {
+          "name": "Scene",
+          "sx": 0.4
+        },
+        {
+          "name": "ArmsGroup",
+          "sx": 0.4
+        },
+        {
+          "name": "Scene",
+          "sx": 1
+        }
+      ],
       "bindMatrix": [
         1,
         0,
@@ -21,18 +64,18 @@
         0
       ],
       "skinnedBBoxMin": [
-        -0.76,
-        -0.65,
-        -0.957
+        -0.756,
+        -0.615,
+        -0.949
       ],
       "skinnedBBoxMax": [
-        1.098,
-        1.22,
+        1.102,
+        1.223,
         -0.222
       ],
       "ndcCenter": [
-        0.31,
-        0.93,
+        0.32,
+        1,
         0.97
       ]
     }
