@@ -197,8 +197,20 @@ class Game {
       armDebug: (mode) => {
         const meshes = [];
         self.arms.group.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+        // Renderer stats from the last frame: if the arms draw call happens,
+        // triangles will exceed the weapon-only baseline (~35k); if the
+        // program fails to compile the mesh is silently skipped.
+        const info = self.renderer.info;
+        const stats = {
+          frame: info.render.frame,
+          drawCalls: info.render.calls,
+          triangles: info.render.triangles,
+          programs: info.programs.length,
+          geometries: info.memory.geometries,
+          textures: info.memory.textures,
+        };
         const cam = self.vm.camera;
-        const out = { meshes: meshes.map((m) => {
+        const out = { renderStats: stats, meshes: meshes.map((m) => {
           const info = {
             name: m.name,
             materialType: m.material?.type,
