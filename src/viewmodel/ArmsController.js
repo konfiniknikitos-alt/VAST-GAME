@@ -114,33 +114,30 @@ export class ArmsController {
     this.group.position.fromArray(this.grip.armsOffset);
     if (this.grip.armsYawDeg) this.group.rotation.y = THREE.MathUtils.degToRad(this.grip.armsYawDeg);
 
-    this.group.add(src);
-    // CRITICAL: update the FULL world matrices INCLUDING the group transform
-    // (armsOffset/armsScale) BEFORE creating the Skeleton/bind below. Bind
-    // matrices must match the matrices the renderer will see at draw time —
-    // any mismatch displaces GPU-skinned vertices (the historical "blobs").
-    this.group.updateMatrixWorld(true);
-
     // Skinned meshes move via bones after IK; their static boundingSphere
     // (bind pose) no longer covers the posed vertices, so the browser GPU
     // pass culls whole arm meshes (spheres/caps stayed visible instead).
     // Disable culling for skinned meshes — same guarantee the weapon gets.
+    // ALSO: rebuild boneInverses from the CURRENT (raw, pre-group-scale)
+    // world matrices. In attached bind mode the rest pose renders through
+    // boneMatrix = boneWorldCurrent × boneInverse; with raw inverses this
+    // product equals the group transform G, so the mesh lands exactly where
+    // the group places it. Inverses captured AFTER the group scale would
+    // cancel G instead and render the mesh in raw mesh-local coordinates
+    // (2.5× too large, off-screen — the historical "invisible arms").
+    src.updateMatrixWorld(true);
     src.traverse((o) => {
       if (o.isSkinnedMesh) {
         o.frustumCulled = false;
-        // Guard against unnormalized skin weights (GPU garbage blobs).
         if (typeof o.normalizeSkinWeights === 'function') o.normalizeSkinWeights();
-        // stripToMeshes re-attaches bones into a new hierarchy, but the
-        // skeleton's boneInverses were computed from the ORIGINAL world
-        // matrices at load time. GPU skinning then places vertices off-screen
-        // (browser showed no arm geometry at all while CPU LBS was fine).
-        // Rebuild inverses from the CURRENT world matrices — the same bind
-        // GLTFLoader performs at load — so the bind pose matches the
-        // post-strip rest pose the IK solver starts from.
-        o.skeleton = new THREE.Skeleton(o.skeleton.bones);
-        o.bind(o.skeleton, o.matrixWorld);
+        o.skeleton = new THREE.Skeleton(
+          o.skeleton.bones,
+          o.skeleton.bones.map((b) => b.matrixWorld.clone().invert()));
       }
     });
+
+    this.group.add(src);
+    this.group.updateMatrixWorld(true);
 
     // Remember rest pose for every skinned-mesh-affecting bone.
     const all = [];
