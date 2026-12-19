@@ -64,8 +64,12 @@ function extractJson(text) {
   return JSON.parse(t.slice(a, b + 1));
 }
 
-async function tylerChat(model, system, user, { maxTokens = 1800, timeoutMs = 300000 } = {}) {
-  const call = async () => {
+async function tylerChat(model, system, user, { maxTokens = 4000, timeoutMs = 300000 } = {}) {
+  // Reasoning models (gpt-6.3-astra, gemini-4-argon, claude-opus, grok) can burn
+  // the whole budget with thinking → content:null. Guard: generous max_tokens,
+  // content fallback to reasoning_content/text, retry once (with doubled budget)
+  // when the answer is empty.
+  const call = async (mt) => {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
@@ -73,7 +77,7 @@ async function tylerChat(model, system, user, { maxTokens = 1800, timeoutMs = 30
         method: 'POST',
         headers: { Authorization: `Bearer ${TYLER_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model, max_tokens: maxTokens,
+          model, max_tokens: mt,
           messages: [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: user }],
         }),
         signal: ctrl.signal,
@@ -85,16 +89,23 @@ async function tylerChat(model, system, user, { maxTokens = 1800, timeoutMs = 30
         throw err;
       }
       const j = await res.json();
-      return j.choices?.[0]?.message?.content ?? '';
+      const msg = j.choices?.[0]?.message ?? {};
+      const text = String(msg.content ?? msg.reasoning_content ?? j.choices?.[0]?.text ?? '');
+      if (!text.trim()) {
+        const err = new Error(`empty content (finish=${j.choices?.[0]?.finish_reason}, usage=${JSON.stringify(j.usage ?? {})} model=${model})`);
+        err.status = 599; err.empty = true;
+        throw err;
+      }
+      return text;
     } finally { clearTimeout(t); }
   };
-  try { return await call(); }
+  try { return await call(maxTokens); }
   catch (err) {
-    const retriable = err.status === 429 || (err.status >= 500 && err.status < 600) || err.name === 'AbortError';
+    const retriable = err.status === 429 || (err.status >= 500 && err.status < 600) || err.name === 'AbortError' || err.empty;
     if (!retriable) throw err;
-    log(`${model} ${err.status ?? 'timeout'} → retry in 25s`);
+    log(`${model} ${err.status ?? 'timeout'} → retry in 25s${err.empty ? ' (doubled budget)' : ''}`);
     await new Promise((r) => setTimeout(r, 25000));
-    return call();
+    return call(err.empty ? Math.min(maxTokens * 2, 8000) : maxTokens);
   }
 }
 

@@ -70,6 +70,14 @@ const poleR = arg('poleR');
 const poleL = arg('poleL');
 if (poleR) grip.poleRight = poleR.split(',').map(Number);
 if (poleL) grip.poleLeft = poleL.split(',').map(Number);
+// vmOffset overrides for composition tuning: --pos x,y,z --rot pitchDeg[,yawDeg]
+const posOv = arg('pos');
+if (posOv) grip.vmOffset.hip.pos = posOv.split(',').map(Number);
+const rotOv = arg('rot');
+if (rotOv) {
+  const r = rotOv.split(',').map(Number);
+  grip.vmOffset.hip.rotDeg = [r[0], r[1] ?? grip.vmOffset.hip.rotDeg[1], grip.vmOffset.hip.rotDeg[2]];
+}
 
 // ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
 const vmScene = new THREE.Scene();
