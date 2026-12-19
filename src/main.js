@@ -196,6 +196,8 @@ class Game {
       armDebug: (mode) => {
         const meshes = [];
         self.arms.group.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+        // CPU-skinned static meshes live directly in the vm scene.
+        self.vm.scene.traverse((o) => { if (o.name && o.name.endsWith('_CPU')) meshes.push(o); });
         // Renderer stats from the last frame: if the arms draw call happens,
         // triangles will exceed the weapon-only baseline (~35k); if the
         // program fails to compile the mesh is silently skipped.
@@ -273,6 +275,26 @@ class Game {
             const pos = m.geometry.getAttribute('position');
             const si = m.geometry.getAttribute('skinIndex');
             const sw = m.geometry.getAttribute('skinWeight');
+            const isCpu = !si || !sw || !m.skeleton;
+            if (isCpu) {
+              // CPU-skinned static mesh: world-space positions already posed.
+              const boxC = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
+              const pv = new THREE.Vector3();
+              for (let i = 0; i < pos.count; i += 7) {
+                pv.fromBufferAttribute(pos, i);
+                for (const k of [0, 1, 2]) {
+                  const c = pv.getComponent(k);
+                  boxC.min[k] = Math.min(boxC.min[k], c); boxC.max[k] = Math.max(boxC.max[k], c);
+                }
+              }
+              info.cpuSkinned = true;
+              info.skinnedBBoxMin = boxC.min.map((x) => +x.toFixed(3));
+              info.skinnedBBoxMax = boxC.max.map((x) => +x.toFixed(3));
+              const cc = new THREE.Vector3((boxC.min[0] + boxC.max[0]) / 2, (boxC.min[1] + boxC.max[1]) / 2, (boxC.min[2] + boxC.max[2]) / 2);
+              const ndcC = cc.clone().project(cam);
+              info.ndcCenter = [+ndcC.x.toFixed(2), +ndcC.y.toFixed(2), +ndcC.z.toFixed(2)];
+              return info;
+            }
             const bm = m.bindMatrix, bmi = m.bindMatrixInverse;
             const v = new THREE.Vector3(), t = new THREE.Vector3();
             const box = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };

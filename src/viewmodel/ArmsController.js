@@ -138,6 +138,29 @@ export class ArmsController {
     this.group.add(src);
     this.group.updateMatrixWorld(true);
 
+    // CPU-skinned static rendering path. The GPU skinning pipeline in this
+    // game silently produces off-screen vertices for REAL inverse-bind data
+    // (three CI models, probe: identity/bind-to-current variants render,
+    // real IBMs do not — see armDebug('probe')). Static meshes render fine,
+    // so after every pose() we evaluate LBS on the CPU (4600 verts — cheap)
+    // into a cloned static geometry placed directly in vmScene space.
+    this._cpuSkinMeshes = [];
+    src.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      o.visible = false;                       // GPU path off
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', o.geometry.getAttribute('position').clone());
+      geo.setAttribute('normal', o.geometry.getAttribute('normal').clone());
+      geo.setAttribute('uv', o.geometry.getAttribute('uv').clone());
+      geo.setIndex(o.geometry.getIndex().clone());
+      const stat = new THREE.Mesh(geo, o.material);
+      stat.name = o.name + '_CPU';
+      stat.frustumCulled = false;
+      stat.matrixAutoUpdate = false;           // world-space verts, identity matrix
+      this.vmScene.add(stat);
+      this._cpuSkinMeshes.push({ skinned: o, staticMesh: stat });
+    });
+
     // Remember rest pose for every skinned-mesh-affecting bone.
     const all = [];
     this.group.traverse((o) => { if (o.isBone || o.isSkinnedMesh) all.push(o); });
@@ -350,11 +373,64 @@ export class ArmsController {
     this._curlFingers('L', this.grip.fingerCurl.left, this.opts.fingerCurlScale);
 
     this.group.updateMatrixWorld(true);
+    this._cpuSkin();
+  }
+
+  /** CPU linear-blend-skinning into the static world-space geometry.
+   * boneMatrices (updated by skeleton.update() during the last render) hold
+   * boneWorld·boneInverse; with the loader bind (bindMatrix = identity,
+   * attached mode) the GPU would draw MW·MW⁻¹·Σ(boneMat·v) = Σ(boneMat·v) —
+   * i.e. the same world-space positions computed here. */
+  _cpuSkin() {
+    if (!this._cpuSkinMeshes) return;
+    const bm = new THREE.Matrix4();
+    const v = new THREE.Vector3();
+    const acc = new THREE.Vector3();
+    const tv = new THREE.Vector3();
+    const n = new THREE.Vector3();
+    const nAcc = new THREE.Vector3();
+    const nT = new THREE.Vector3();
+    for (const { skinned, staticMesh } of this._cpuSkinMeshes) {
+      skinned.skeleton.update();
+      const pos = skinned.geometry.getAttribute('position');
+      const nor = skinned.geometry.getAttribute('normal');
+      const si = skinned.geometry.getAttribute('skinIndex');
+      const sw = skinned.geometry.getAttribute('skinWeight');
+      const out = staticMesh.geometry.getAttribute('position');
+      const outN = staticMesh.geometry.getAttribute('normal');
+      const inverses = skinned.skeleton.boneInverses;
+      const bones = skinned.skeleton.bones;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        acc.set(0, 0, 0);
+        nAcc.set(0, 0, 0);
+        let wsum = 0;
+        for (let k = 0; k < 4; k++) {
+          const w = sw.getComponent(i, k);
+          if (w < 1e-4) continue;
+          const bi = si.getComponent(i, k);
+          bm.copy(bones[bi].matrixWorld).multiply(inverses[bi]);
+          tv.copy(v).applyMatrix4(bm).multiplyScalar(w);
+          acc.add(tv);
+          nT.copy(n.fromBufferAttribute(nor, i)).applyMatrix4(bm).multiplyScalar(w);
+          nAcc.add(nT);
+          wsum += w;
+        }
+        if (wsum > 0) { acc.multiplyScalar(1 / wsum); nAcc.multiplyScalar(1 / wsum); }
+        out.setXYZ(i, acc.x, acc.y, acc.z);
+        if (nAcc.lengthSq() > 1e-12) nAcc.normalize();
+        outN.setXYZ(i, nAcc.x, nAcc.y, nAcc.z);
+      }
+      out.needsUpdate = true;
+      outN.needsUpdate = true;
+      staticMesh.geometry.computeBoundingSphere();
+    }
   }
 
   /** Reset to rest pose (used for debug comparisons). */
   resetPose() {
     for (const [b, r] of this.rest) { b.position.copy(r.pos); b.quaternion.copy(r.quat); }
     this.group.updateMatrixWorld(true);
+    this._cpuSkin();
   }
 }
