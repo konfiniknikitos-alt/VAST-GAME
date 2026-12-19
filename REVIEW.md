@@ -1,5 +1,5 @@
-# VAST Visual Review — 2026-12-19T16:38:32.906Z
-**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50511603440 · **Вердикт:** `needs_work` · **Оценка:** 40/100
+# VAST Visual Review — 2026-12-19T16:49:13.156Z
+**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50512796192 · **Вердикт:** `fail` · **Оценка:** 35/100
 
 
 ## Провайдеры (попытки)
@@ -9,34 +9,29 @@
 
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
-- Композиция: The weapon is positioned in the lower-right sector of the frame, but points too centrally/straight compared to the reference angle.
-- Хват: Critical issue: The hands/arms are completely missing from the viewmodel, leaving only the weapon mesh floating in space.
-- Пропорции: Weapon scale appears reasonable relative to the screen bounds, but lacks hand scale anchoring.
-- Перспектива: The barrel tilt angle needs adjustment to match the reference's natural upward-left slant.
+- Композиция: Оружие расположено в правом нижнем секторе, но ствол направлен слишком близко к центру экрана из-за перекрестия прицела.
+- Хват: Правая и левая руки полностью отсутствуют на скриншоте viewmodel, виден только корпус оружия.
+- Пропорции: Масштаб оружия приемлемый, но отсутствие рук делает оценку пропорций неполной.
+- Перспектива: Наклон ствола примерно соответствует эталону (~30° вверх-влево).
 
 ## Найденные ошибки (по приоритету)
-### [CRITICAL] V-001: Hands completely missing from viewmodel
+### [CRITICAL] V-001: Полное отсутствие рук на viewmodel
 - **Скриншот:** vm.png · **Категория:** hands
-- **Ожидание:** Both hands attached correctly to the grip and handguard as seen in the reference
-- **Факт:** No hands or arms rendered in the viewmodel scene
-- **Как исправить:** Check Viewmodel.js / character mesh loading logic to ensure hands rig is attached and visible in the render layer
-### [MEDIUM] V-002: Incorrect weapon composition and angle
-- **Скриншот:** vm.png · **Категория:** perspective
-- **Ожидание:** Weapon tilted ~30 degrees upward-left towards screen center matching reference IMG_1563.jpeg
-- **Факт:** Weapon points more directly forward with insufficient upward-left bank
-- **Как исправить:** Adjust viewmodel rotation offset in viewmodel.json rotation vector (e.g. rotation.z += 0.2)
+- **Ожидание:** Обе руки (правая кисть на рукоятке, левая на цевье) должны быть видны в кадре, как на референсе.
+- **Факт:** Руки полностью отсутствуют, виден только ствол и цевье оружия на черном фоне.
+- **Как исправить:** src/client/viewmodel.js: проверить загрузку и рендеринг мешей рук (handsMesh.visible = true, проверить привязку к скелету).
 
 ## Положительные моменты
-- Clean lab mode background with proper UI layout (ammo counter, controls hint)
-- Weapon model loads correctly without texture errors
+- Оружие загружено и корректно позиционировано в правом нижнем квадранте экрана.
+- Углы наклона и компоновка ствола близки к референсу.
 
 ## Скриншоты
-- **vm.png**: ❌ Hands are not rendered at all. Only the weapon body is visible against the black background.
+- **vm.png**: ❌ На viewmodel полностью отсутствуют руки персонажа (правая на рукоятке и левая на цевье). Видимо, меш рук отключен или не загружен в lab mode.
 
 ## Следующие шаги
-1. Fix hand rig visibility in Viewmodel.js so that arms and hands render correctly
-2. Adjust grip positions for right hand on handle and left hand on forend
-3. Fine-tune weapon position and rotation offsets to match reference composition
+1. Включить отображение мешей рук в viewmodel
+2. Проверить корректность хватов правой и левой руки на оружии после их появления
+3. Убедиться, что UI-подсказки и прицел не перекрывают ключевые элементы обзора
 
 ## Оставшиеся проблемы
 См. «Найденные ошибки» выше. Прогресс относительно прошлой проверки отражён в «Соответствие референсу» и «Следующие шаги».
