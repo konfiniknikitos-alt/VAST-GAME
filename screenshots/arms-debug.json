@@ -1,15 +1,30 @@
 {
   "renderStats": {
-    "frame": 54,
+    "frame": 50,
     "drawCalls": 5,
     "triangles": 15839,
     "programs": 9,
     "geometries": 15,
-    "textures": 29
+    "textures": 29,
+    "weaponTris": 14663,
+    "armsTris": 1176
   },
   "meshes": [
     {
       "name": "ArmsMesh",
+      "worldPos": [
+        0.06,
+        -0.88,
+        -0.39
+      ],
+      "camNear": 0.01,
+      "camFar": 6,
+      "camFov": 55,
+      "camWorldPos": [
+        0,
+        0,
+        0
+      ],
       "materialType": "MeshPhysicalMaterial",
       "hasMap": true,
       "color": "#ffffff",
@@ -28,15 +43,15 @@
         },
         {
           "name": "forearmR",
-          "sx": 0.188
+          "sx": 0.161
         },
         {
           "name": "upper_armR",
-          "sx": -0.159
+          "sx": -0.157
         },
         {
           "name": "shoulderR",
-          "sx": 0.139
+          "sx": 0.136
         },
         {
           "name": "root",
@@ -72,18 +87,18 @@
         0
       ],
       "skinnedBBoxMin": [
-        -0.756,
-        -0.612,
-        -0.951
+        -0.76,
+        -0.64,
+        -0.959
       ],
       "skinnedBBoxMax": [
-        1.102,
-        1.224,
+        1.098,
+        1.221,
         -0.222
       ],
       "ndcCenter": [
-        0.32,
-        1,
+        0.31,
+        0.94,
         0.97
       ]
     }
