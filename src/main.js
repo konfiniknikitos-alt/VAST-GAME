@@ -197,17 +197,52 @@ class Game {
       armDebug: (mode) => {
         const meshes = [];
         self.arms.group.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
-        const out = { meshes: meshes.map((m) => ({
-          name: m.name,
-          materialType: m.material?.type,
-          materialName: m.material?.name ?? null,
-          hasMap: !!m.material?.map,
-          mapImage: m.material?.map?.image ? (m.material.map.image.width ?? 0) : null,
-          color: m.material?.color ? `#${m.material.color.getHexString()}` : null,
-          vertexColors: !!m.material?.vertexColors,
-          morphTargets: m.geometry?.morphAttributes ? Object.keys(m.geometry.morphAttributes) : [],
-          visible: m.visible,
-        })) };
+        const cam = self.vm.camera;
+        const out = { meshes: meshes.map((m) => {
+          const info = {
+            name: m.name,
+            materialType: m.material?.type,
+            hasMap: !!m.material?.map,
+            color: m.material?.color ? `#${m.material.color.getHexString()}` : null,
+            visible: m.visible,
+            bones: m.skeleton?.bones.length ?? 0,
+            bindMode: m.bindMode,
+            bindMatrix: m.bindMatrix ? Array.from(m.bindMatrix.elements).slice(0, 4).map((v) => +v.toFixed(3)) : null,
+            boneInverse0: m.skeleton?.boneInverses?.[0] ? Array.from(m.skeleton.boneInverses[0].elements).slice(0, 4).map((v) => +v.toFixed(3)) : null,
+          };
+          // CPU LBS exactly like the renderer (boneMatrices), then project
+          // the resulting world bbox through the viewmodel camera → NDC.
+          if (m.skeleton) {
+            m.skeleton.update();
+            const pos = m.geometry.getAttribute('position');
+            const si = m.geometry.getAttribute('skinIndex');
+            const sw = m.geometry.getAttribute('skinWeight');
+            const bm = m.bindMatrix, bmi = m.bindMatrixInverse;
+            const v = new THREE.Vector3(), t = new THREE.Vector3();
+            const box = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
+            for (let i = 0; i < pos.count; i += 7) {
+              t.fromBufferAttribute(pos, i).applyMatrix4(bm);
+              const acc = new THREE.Vector4();
+              for (const [b, w] of [[si.getX(i), sw.getX(i)], [si.getY(i), sw.getY(i)], [si.getZ(i), sw.getZ(i)], [si.getW(i), sw.getW(i)]]) {
+                if (!w) continue;
+                acc.x += m.skeleton.boneMatrices[b * 16 + 0] * t.x + m.skeleton.boneMatrices[b * 16 + 4] * t.y + m.skeleton.boneMatrices[b * 16 + 8] * t.z + m.skeleton.boneMatrices[b * 16 + 12] * w;
+                acc.y += m.skeleton.boneMatrices[b * 16 + 1] * t.x + m.skeleton.boneMatrices[b * 16 + 5] * t.y + m.skeleton.boneMatrices[b * 16 + 9] * t.z + m.skeleton.boneMatrices[b * 16 + 13] * w;
+                acc.z += m.skeleton.boneMatrices[b * 16 + 2] * t.x + m.skeleton.boneMatrices[b * 16 + 6] * t.y + m.skeleton.boneMatrices[b * 16 + 10] * t.z + m.skeleton.boneMatrices[b * 16 + 14] * w;
+              }
+              v.set(acc.x, acc.y, acc.z).applyMatrix4(bmi).applyMatrix4(m.matrixWorld);
+              for (const k of [0, 1, 2]) {
+                const c = k === 0 ? v.x : k === 1 ? v.y : v.z;
+                box.min[k] = Math.min(box.min[k], c); box.max[k] = Math.max(box.max[k], c);
+              }
+            }
+            info.skinnedBBoxMin = box.min.map((x) => +x.toFixed(3));
+            info.skinnedBBoxMax = box.max.map((x) => +x.toFixed(3));
+            const c = new THREE.Vector3((box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2, (box.min[2] + box.max[2]) / 2);
+            const ndc = c.clone().project(cam);
+            info.ndcCenter = [+ndc.x.toFixed(2), +ndc.y.toFixed(2), +ndc.z.toFixed(2)];
+          }
+          return info;
+        }) };
         if (mode === 'flat') {
           for (const m of meshes) {
             m.userData._origMat ??= m.material;

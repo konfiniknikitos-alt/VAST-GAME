@@ -104,7 +104,10 @@ export class ArmsController {
   async build(loader) {
     const gltf = await loader.loadGLB('psx_arms_rig.glb');
     const src = gltf.scene;
-    stripToMeshes(src);
+    // NOTE: no stripToMeshes for this asset — the GLB contains only the arms
+    // mesh + its skeleton (+ an inert camera helper). Re-parenting bones into
+    // a new hierarchy desynchronizes the load-time boneInverses and was one
+    // of the suspected causes of invisible GPU-skinned vertices.
 
     const s = this.grip.armsScale;
     this.group.scale.setScalar(s);
