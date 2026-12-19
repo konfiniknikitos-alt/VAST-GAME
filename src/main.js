@@ -510,7 +510,9 @@ class Game {
     const targetVm = this.weapon.isAiming() ? CAMERA.VM_FOV_AIM : CAMERA.VM_FOV;
     this.camera.fov += (targetWorld - this.camera.fov) * Math.min(1, 10 * this._dt);
     this.camera.updateProjectionMatrix();
-    this.vm.setFov(this.vm.camera.fov + (targetVm - this.vm.camera.fov) * Math.min(1, 10 * this._dt));
+    // Animate the REFERENCE fov; the viewmodel derives the real vertical fov
+    // from aspect internally (horizontal-FOV-locked projection).
+    this.vm.setFov(this.vm.refFov + (targetVm - this.vm.refFov) * Math.min(1, 10 * this._dt));
     this.ui.crosshair.style.opacity = this.weapon.isAiming() ? '0.35' : '1';
   }
 

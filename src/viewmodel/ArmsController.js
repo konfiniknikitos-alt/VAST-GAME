@@ -191,6 +191,23 @@ export class ArmsController {
         if (!b) throw new Error(`fps_arms_para.glb: ${role} bone not found for side ${side}`);
       }
       // IK segment lengths from the rest pose (world space, includes armsScale).
+      // Optional per-side shoulder shift in WORLD meters (build-state world,
+      // uniform root transform later rotates it with everything else): the
+      // para rig has one shared shoulder offset for both arms; the supporting
+      // arm needs its own shoulder further forward/left to hold the handguard
+      // with a natural bend. Applied to the bone BEFORE lengths and rest-world
+      // capture, so IK directions and the CPU skin follow it.
+      const shift = this.grip.shoulderShift?.[side.toLowerCase()];
+      if (shift) {
+        const worldShift = new THREE.Vector3().fromArray(shift);
+        const p = S.parent;
+        p.updateWorldMatrix(true, false);
+        const ps = new THREE.Vector3(), pq = new THREE.Quaternion(), pv = new THREE.Vector3();
+        p.matrixWorld.decompose(pv, pq, ps);
+        const localShift = worldShift.clone().applyQuaternion(pq.clone().invert()).divide(ps);
+        S.position.add(localShift);
+        S.updateWorldMatrix(true, true);
+      }
       S.updateWorldMatrix(true, true);
       const sp = new THREE.Vector3().setFromMatrixPosition(S.matrixWorld);
       const ep = new THREE.Vector3().setFromMatrixPosition(E.matrixWorld);

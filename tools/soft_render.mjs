@@ -215,6 +215,11 @@ for (const side of ['L', 'R']) {
   const t = side === 'R' ? arms.targetR.pos : arms.targetL.pos;
   const w = arms.bones[side].wrist;
   const wp = new THREE.Vector3().setFromMatrixPosition(w.matrixWorld);
+  const S = arms.bones[side].shoulder;
+  S.updateWorldMatrix(true, false);
+  const sp = new THREE.Vector3().setFromMatrixPosition(S.matrixWorld);
+  const { l1, l2 } = arms.lengths[side];
+  console.log(`  [${side}] shoulder=${[sp.x,sp.y,sp.z].map(v=>+v.toFixed(3)).join(',')} l1=${l1.toFixed(3)} l2=${l2.toFixed(3)} SW=${sp.distanceTo(wp).toFixed(3)} (reach ${(l1+l2).toFixed(3)})`);
   console.log(`  [${side}] target=${[t.x,t.y,t.z].map(v=>+v.toFixed(3)).join(',')} wrist=${[wp.x,wp.y,wp.z].map(v=>+v.toFixed(3)).join(',')} dist=${+wp.distanceTo(t).toFixed(4)}`);
   // marker cube at the target
   const mg = new THREE.BoxGeometry(0.03, 0.03, 0.03);
@@ -265,8 +270,15 @@ if (ONLY !== 'arms') tris.push(...akTris);
 if (ONLY !== 'ak') tris.push(...armTris);
 
 // ---------- camera: viewmodel camera at origin looking -Z ----------
-const FOV = 55; const W = 1280; const H = 720;
-const focal = (H / 2) / Math.tan((FOV * Math.PI / 180) / 2);
+// Horizontal-FOV-locked projection, mirroring Viewmodel._updateProjection():
+// focal is derived from WIDTH so the weapon occupies the same fraction of the
+// screen width on every window shape (vertical view varies with aspect).
+const FOV = 55;
+const W = Number(arg('width') ?? 1280);
+const H = Number(arg('height') ?? 720);
+const REF_ASPECT = 16 / 9;
+const tanH = Math.tan((FOV * Math.PI / 180) / 2) * REF_ASPECT;
+const focal = (W / 2) / tanH;
 
 const buf = new Float32Array(W * H * 3);
 const zbuf = new Float32Array(W * H).fill(Infinity);
@@ -382,3 +394,37 @@ const png = Buffer.concat([
 ]);
 fs.writeFileSync(OUT, png);
 console.log(`written ${OUT} (${(png.length / 1024).toFixed(0)} KB, pose=${POSE})`);
+
+// weapon cross-section probe: verts in a z-band, print bbox (surface to place hands on)
+{
+  const z0 = Number(arg('bandZ0') ?? -0.36), z1 = Number(arg('bandZ1') ?? -0.31);
+  const y0 = arg('bandY0') !== undefined ? Number(arg('bandY0')) : -Infinity;
+  const y1 = arg('bandY1') !== undefined ? Number(arg('bandY1')) : Infinity;
+  let n = 0; const bb = { x: [1e9, -1e9], y: [1e9, -1e9] };
+  for (const t of akTris) for (const v of t.P) {
+    if (v.z < z0 || v.z > z1 || v.y < y0 || v.y > y1) continue;
+    n++;
+    bb.x[0] = Math.min(bb.x[0], v.x); bb.x[1] = Math.max(bb.x[1], v.x);
+    bb.y[0] = Math.min(bb.y[0], v.y); bb.y[1] = Math.max(bb.y[1], v.y);
+  }
+  console.log(`  [probe] ak verts z∈[${z0},${z1}] y∈[${y0 === -Infinity ? '-∞' : y0},${y1 === Infinity ? '∞' : y1}]: n=${n} x∈[${bb.x[0].toFixed(3)},${bb.x[1].toFixed(3)}] y∈[${bb.y[0].toFixed(3)},${bb.y[1].toFixed(3)}]`);
+}
+
+// fingertip contact probe: world positions of L finger tips + distance to
+// the handguard surface band (verts z∈[-0.36,-0.30], y>-0.10)
+{
+  const hg = [];
+  for (const t of akTris) for (const v of t.P) {
+    if (v.z > -0.60 && v.z < -0.45 && v.y > -0.09 && v.y < 0.04) hg.push(v);
+  }
+  console.log('  [tips] handguard band verts:', hg.length);
+  for (const [fn, chain] of Object.entries(arms.bones.L.fingers)) {
+    const b = chain[chain.length - 1];
+    const tn = fn;
+    b.updateWorldMatrix(true, false);
+    const p = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
+    let dmin = 1e9, near = null;
+    for (const v of hg) { const d = p.distanceTo(v); if (d < dmin) { dmin = d; near = v; } }
+    console.log(`  [tips] ${tn}: pos=${[p.x,p.y,p.z].map(v=>+v.toFixed(3)).join(',')} distToHG=${dmin.toFixed(3)} nearest=${near ? [near.x,near.y,near.z].map(v=>+v.toFixed(3)).join(',') : '-'}`);
+  }
+}
