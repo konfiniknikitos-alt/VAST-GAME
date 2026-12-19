@@ -1,6 +1,6 @@
 {
   "renderStats": {
-    "frame": 45,
+    "frame": 44,
     "drawCalls": 7,
     "triangles": 71475,
     "programs": 9,
@@ -37,11 +37,44 @@
         -0.3,
         -0.45
       ],
-      "palmDebug": null,
+      "palmDebug": {
+        "name": "PalmR",
+        "worldPos": [
+          0.194,
+          -0.266,
+          -0.439
+        ],
+        "worldQuat": [
+          0.731,
+          -0.139,
+          0.562,
+          -0.362
+        ],
+        "localQuat": [
+          0.973,
+          0.066,
+          -0.18,
+          0.13
+        ],
+        "restLocalQuat": [
+          0.022,
+          0.001,
+          0.087,
+          0.996
+        ],
+        "targetDist": 0
+      },
+      "boneSampleNames": [
+        "Root",
+        "Ring2R",
+        "Thumb1R",
+        "Pinky3L",
+        "Index2L"
+      ],
       "boneChain": [
         {
           "name": "Pinky2R",
-          "sx": 0.068
+          "sx": 0.069
         },
         {
           "name": "Pinky1R",
@@ -53,11 +86,11 @@
         },
         {
           "name": "ForearmR",
-          "sx": 0.008
+          "sx": 0.014
         },
         {
           "name": "BicepR",
-          "sx": -0.139
+          "sx": -0.142
         },
         {
           "name": "Root",
@@ -93,17 +126,17 @@
         0
       ],
       "skinnedBBoxMin": [
-        -0.299,
-        -1.578,
+        -0.305,
+        -1.579,
         -1.356
       ],
       "skinnedBBoxMax": [
-        1.241,
-        1.191,
-        0.497
+        1.242,
+        1.189,
+        0.494
       ],
       "ndcCenter": [
-        1.19,
+        1.17,
         -0.87,
         0.96
       ]
@@ -135,11 +168,44 @@
         -0.3,
         -0.45
       ],
-      "palmDebug": null,
+      "palmDebug": {
+        "name": "PalmR",
+        "worldPos": [
+          0.194,
+          -0.266,
+          -0.439
+        ],
+        "worldQuat": [
+          0.731,
+          -0.139,
+          0.562,
+          -0.362
+        ],
+        "localQuat": [
+          0.973,
+          0.066,
+          -0.18,
+          0.13
+        ],
+        "restLocalQuat": [
+          0.022,
+          0.001,
+          0.087,
+          0.996
+        ],
+        "targetDist": 0
+      },
+      "boneSampleNames": [
+        "Root",
+        "Ring2R",
+        "Thumb1R",
+        "Pinky3L",
+        "Index2L"
+      ],
       "boneChain": [
         {
           "name": "Pinky2R",
-          "sx": 0.068
+          "sx": 0.069
         },
         {
           "name": "Pinky1R",
@@ -151,11 +217,11 @@
         },
         {
           "name": "ForearmR",
-          "sx": 0.008
+          "sx": 0.014
         },
         {
           "name": "BicepR",
-          "sx": -0.139
+          "sx": -0.142
         },
         {
           "name": "Root",
@@ -191,14 +257,14 @@
         0
       ],
       "skinnedBBoxMin": [
-        0.021,
+        0.02,
         -0.666,
-        -0.82
+        -0.818
       ],
       "skinnedBBoxMax": [
-        0.691,
+        0.692,
         0.203,
-        0.089
+        0.088
       ],
       "ndcCenter": [
         1.05,
@@ -233,11 +299,44 @@
         -0.3,
         -0.45
       ],
-      "palmDebug": null,
+      "palmDebug": {
+        "name": "PalmR",
+        "worldPos": [
+          0.194,
+          -0.266,
+          -0.439
+        ],
+        "worldQuat": [
+          0.731,
+          -0.139,
+          0.562,
+          -0.362
+        ],
+        "localQuat": [
+          0.973,
+          0.066,
+          -0.18,
+          0.13
+        ],
+        "restLocalQuat": [
+          0.022,
+          0.001,
+          0.087,
+          0.996
+        ],
+        "targetDist": 0
+      },
+      "boneSampleNames": [
+        "Root",
+        "Ring2R",
+        "Thumb1R",
+        "Pinky3L",
+        "Index2L"
+      ],
       "boneChain": [
         {
           "name": "Pinky2R",
-          "sx": 0.068
+          "sx": 0.069
         },
         {
           "name": "Pinky1R",
@@ -249,11 +348,11 @@
         },
         {
           "name": "ForearmR",
-          "sx": 0.008
+          "sx": 0.014
         },
         {
           "name": "BicepR",
-          "sx": -0.139
+          "sx": -0.142
         },
         {
           "name": "Root",
@@ -289,18 +388,18 @@
         0
       ],
       "skinnedBBoxMin": [
-        -0.031,
-        -0.412,
-        -0.351
+        -0.036,
+        -0.409,
+        -0.355
       ],
       "skinnedBBoxMax": [
-        0.789,
-        0.2,
-        0.121
+        0.79,
+        0.199,
+        0.12
       ],
       "ndcCenter": [
-        3.56,
-        -1.78,
+        3.47,
+        -1.71,
         0.83
       ]
     }
