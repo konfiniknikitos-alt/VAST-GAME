@@ -1,0 +1,3 @@
+{
+  "_error": "no JSON in: shoulder.quaternion.copy(rest)\n...\nconst d1Rest = rest.E-rest.S; d2Rest = rest.W-rest.E;\n...\nqShoulderWorld = setFromUni"
+}
