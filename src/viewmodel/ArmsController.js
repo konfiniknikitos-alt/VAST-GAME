@@ -114,6 +114,18 @@ export class ArmsController {
     this.group.add(src);
     src.updateMatrixWorld(true);
 
+    // Skinned meshes move via bones after IK; their static boundingSphere
+    // (bind pose) no longer covers the posed vertices, so the browser GPU
+    // pass culls whole arm meshes (spheres/caps stayed visible instead).
+    // Disable culling for skinned meshes — same guarantee the weapon gets.
+    src.traverse((o) => {
+      if (o.isSkinnedMesh) {
+        o.frustumCulled = false;
+        // Guard against unnormalized skin weights (GPU garbage blobs).
+        if (typeof o.normalizeSkinWeights === 'function') o.normalizeSkinWeights();
+      }
+    });
+
     // Remember rest pose for every skinned-mesh-affecting bone.
     const all = [];
     this.group.traverse((o) => { if (o.isBone || o.isSkinnedMesh) all.push(o); });

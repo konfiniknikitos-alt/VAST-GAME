@@ -82,7 +82,7 @@ if (rotOv) {
 // ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
 const vmScene = new THREE.Scene();
 const arms = new ArmsController(vmScene, grip);
-await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///arms.glb'); } });
+await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///free_fps_arms_gameready_-_rigged.glb'); } });
 
 const weaponRoot = new THREE.Group();
 vmScene.add(weaponRoot);
