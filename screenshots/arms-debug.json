@@ -1,4 +1,12 @@
 {
+  "renderStats": {
+    "frame": 54,
+    "drawCalls": 5,
+    "triangles": 15839,
+    "programs": 9,
+    "geometries": 15,
+    "textures": 29
+  },
   "meshes": [
     {
       "name": "ArmsMesh",
@@ -20,15 +28,15 @@
         },
         {
           "name": "forearmR",
-          "sx": 0.185
+          "sx": 0.188
         },
         {
           "name": "upper_armR",
-          "sx": -0.164
+          "sx": -0.159
         },
         {
           "name": "shoulderR",
-          "sx": 0.14
+          "sx": 0.139
         },
         {
           "name": "root",
@@ -64,18 +72,18 @@
         0
       ],
       "skinnedBBoxMin": [
-        -0.758,
-        -0.642,
-        -0.946
+        -0.756,
+        -0.612,
+        -0.951
       ],
       "skinnedBBoxMax": [
-        1.1,
-        1.219,
+        1.102,
+        1.224,
         -0.222
       ],
       "ndcCenter": [
         0.32,
-        0.95,
+        1,
         0.97
       ]
     }
