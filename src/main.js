@@ -207,6 +207,16 @@ class Game {
             visible: m.visible,
             bones: m.skeleton?.bones.length ?? 0,
             bindMode: m.bindMode,
+            groupScale: self.arms.group.scale.x,
+            boneChain: (() => {
+              const b = m.skeleton?.bones?.[5];
+              if (!b) return null;
+              const chain = [];
+              for (let n = b; n; n = n.parent) {
+                chain.push({ name: n.name || n.type, sx: +n.matrixWorld.elements[0].toFixed(3) });
+              }
+              return chain;
+            })(),
             bindMatrix: m.bindMatrix ? Array.from(m.bindMatrix.elements).slice(0, 4).map((v) => +v.toFixed(3)) : null,
             boneInverse0: m.skeleton?.boneInverses?.[0] ? Array.from(m.skeleton.boneInverses[0].elements).slice(0, 4).map((v) => +v.toFixed(3)) : null,
           };
