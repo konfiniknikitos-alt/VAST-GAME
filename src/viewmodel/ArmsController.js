@@ -118,21 +118,18 @@ export class ArmsController {
     // (bind pose) no longer covers the posed vertices, so the browser GPU
     // pass culls whole arm meshes (spheres/caps stayed visible instead).
     // Disable culling for skinned meshes — same guarantee the weapon gets.
-    // ALSO: rebuild boneInverses from the CURRENT (raw, pre-group-scale)
-    // world matrices. In attached bind mode the rest pose renders through
-    // boneMatrix = boneWorldCurrent × boneInverse; with raw inverses this
-    // product equals the group transform G, so the mesh lands exactly where
-    // the group places it. Inverses captured AFTER the group scale would
-    // cancel G instead and render the mesh in raw mesh-local coordinates
-    // (2.5× too large, off-screen — the historical "invisible arms").
+    // DO NOT touch the skeleton/bind: GLTFLoader already binds the mesh with
+    // bindMatrix = mesh world at load (which carries the glTF root scale) and
+    // boneInverses = inverse(raw bone worlds). Three.js attached mode then
+    // re-derives bindMatrixInverse from the CURRENT mesh world each frame, so
+    // the rig renders exactly at group transform × load pose — any manual
+    // Skeleton rebuild breaks that invariant (mesh rendered 2.5× too large in
+    // raw coordinates: the historical "invisible arms").
     src.updateMatrixWorld(true);
     src.traverse((o) => {
       if (o.isSkinnedMesh) {
         o.frustumCulled = false;
         if (typeof o.normalizeSkinWeights === 'function') o.normalizeSkinWeights();
-        o.skeleton = new THREE.Skeleton(
-          o.skeleton.bones,
-          o.skeleton.bones.map((b) => b.matrixWorld.clone().invert()));
       }
     });
 
