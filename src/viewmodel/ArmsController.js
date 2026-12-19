@@ -123,6 +123,15 @@ export class ArmsController {
         o.frustumCulled = false;
         // Guard against unnormalized skin weights (GPU garbage blobs).
         if (typeof o.normalizeSkinWeights === 'function') o.normalizeSkinWeights();
+        // stripToMeshes re-attaches bones into a new hierarchy, but the
+        // skeleton's boneInverses were computed from the ORIGINAL world
+        // matrices at load time. GPU skinning then places vertices off-screen
+        // (browser showed no arm geometry at all while CPU LBS was fine).
+        // Rebuild inverses from the CURRENT world matrices — the same bind
+        // GLTFLoader performs at load — so the bind pose matches the
+        // post-strip rest pose the IK solver starts from.
+        o.skeleton = new THREE.Skeleton(o.skeleton.bones);
+        o.bind(o.skeleton, o.matrixWorld);
       }
     });
 
