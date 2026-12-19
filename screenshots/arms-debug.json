@@ -1,21 +1,21 @@
 {
   "renderStats": {
-    "frame": 50,
-    "drawCalls": 5,
-    "triangles": 15839,
+    "frame": 48,
+    "drawCalls": 7,
+    "triangles": 71475,
     "programs": 9,
-    "geometries": 15,
-    "textures": 29,
+    "geometries": 17,
+    "textures": 30,
     "weaponTris": 14663,
-    "armsTris": 1176
+    "armsTris": 56812
   },
   "meshes": [
     {
-      "name": "ArmsMesh",
+      "name": "Cube002",
       "worldPos": [
-        0.06,
-        -0.88,
-        -0.39
+        0.19,
+        -0.3,
+        -0.45
       ],
       "camNear": 0.01,
       "camFar": 6,
@@ -25,49 +25,49 @@
         0,
         0
       ],
-      "materialType": "MeshPhysicalMaterial",
+      "materialType": "MeshStandardMaterial",
       "hasMap": true,
       "color": "#ffffff",
       "visible": true,
-      "bones": 52,
+      "bones": 37,
       "bindMode": "attached",
-      "groupScale": 0.4,
+      "groupScale": 0.36,
       "boneChain": [
         {
-          "name": "palm01R",
-          "sx": 0.12
+          "name": "Pinky2R",
+          "sx": 0.068
         },
         {
-          "name": "handR",
-          "sx": -0.239
+          "name": "Pinky1R",
+          "sx": 0.084
         },
         {
-          "name": "forearmR",
-          "sx": 0.161
+          "name": "PalmR",
+          "sx": 0.132
         },
         {
-          "name": "upper_armR",
-          "sx": -0.157
+          "name": "ForearmR",
+          "sx": 0.075
         },
         {
-          "name": "shoulderR",
-          "sx": 0.136
+          "name": "BicepR",
+          "sx": -0.171
         },
         {
-          "name": "root",
-          "sx": 0.4
+          "name": "Root",
+          "sx": 0.399
         },
         {
-          "name": "ArmsRig",
-          "sx": 0.4
+          "name": "Armature",
+          "sx": 0.399
         },
         {
           "name": "Scene",
-          "sx": 0.4
+          "sx": 0.36
         },
         {
           "name": "ArmsGroup",
-          "sx": 0.4
+          "sx": 0.36
         },
         {
           "name": "Scene",
@@ -81,25 +81,209 @@
         0
       ],
       "boneInverse0": [
-        1,
+        0.901,
         0,
         0,
         0
       ],
       "skinnedBBoxMin": [
-        -0.76,
-        -0.64,
-        -0.959
+        -0.303,
+        -1.583,
+        -1.355
       ],
       "skinnedBBoxMax": [
-        1.098,
-        1.221,
-        -0.222
+        1.244,
+        1.186,
+        0.511
       ],
       "ndcCenter": [
-        0.31,
-        0.94,
-        0.97
+        1.2,
+        -0.9,
+        0.96
+      ]
+    },
+    {
+      "name": "Cube002_1",
+      "worldPos": [
+        0.19,
+        -0.3,
+        -0.45
+      ],
+      "camNear": 0.01,
+      "camFar": 6,
+      "camFov": 55,
+      "camWorldPos": [
+        0,
+        0,
+        0
+      ],
+      "materialType": "MeshStandardMaterial",
+      "hasMap": true,
+      "color": "#ffffff",
+      "visible": true,
+      "bones": 37,
+      "bindMode": "attached",
+      "groupScale": 0.36,
+      "boneChain": [
+        {
+          "name": "Pinky2R",
+          "sx": 0.068
+        },
+        {
+          "name": "Pinky1R",
+          "sx": 0.084
+        },
+        {
+          "name": "PalmR",
+          "sx": 0.132
+        },
+        {
+          "name": "ForearmR",
+          "sx": 0.075
+        },
+        {
+          "name": "BicepR",
+          "sx": -0.171
+        },
+        {
+          "name": "Root",
+          "sx": 0.399
+        },
+        {
+          "name": "Armature",
+          "sx": 0.399
+        },
+        {
+          "name": "Scene",
+          "sx": 0.36
+        },
+        {
+          "name": "ArmsGroup",
+          "sx": 0.36
+        },
+        {
+          "name": "Scene",
+          "sx": 1
+        }
+      ],
+      "bindMatrix": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "boneInverse0": [
+        0.901,
+        0,
+        0,
+        0
+      ],
+      "skinnedBBoxMin": [
+        0.02,
+        -0.671,
+        -0.806
+      ],
+      "skinnedBBoxMax": [
+        0.694,
+        0.187,
+        0.095
+      ],
+      "ndcCenter": [
+        1.08,
+        -1.31,
+        0.95
+      ]
+    },
+    {
+      "name": "Cube002_2",
+      "worldPos": [
+        0.19,
+        -0.3,
+        -0.45
+      ],
+      "camNear": 0.01,
+      "camFar": 6,
+      "camFov": 55,
+      "camWorldPos": [
+        0,
+        0,
+        0
+      ],
+      "materialType": "MeshStandardMaterial",
+      "hasMap": true,
+      "color": "#ffffff",
+      "visible": true,
+      "bones": 37,
+      "bindMode": "attached",
+      "groupScale": 0.36,
+      "boneChain": [
+        {
+          "name": "Pinky2R",
+          "sx": 0.068
+        },
+        {
+          "name": "Pinky1R",
+          "sx": 0.084
+        },
+        {
+          "name": "PalmR",
+          "sx": 0.132
+        },
+        {
+          "name": "ForearmR",
+          "sx": 0.075
+        },
+        {
+          "name": "BicepR",
+          "sx": -0.171
+        },
+        {
+          "name": "Root",
+          "sx": 0.399
+        },
+        {
+          "name": "Armature",
+          "sx": 0.399
+        },
+        {
+          "name": "Scene",
+          "sx": 0.36
+        },
+        {
+          "name": "ArmsGroup",
+          "sx": 0.36
+        },
+        {
+          "name": "Scene",
+          "sx": 1
+        }
+      ],
+      "bindMatrix": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "boneInverse0": [
+        0.901,
+        0,
+        0,
+        0
+      ],
+      "skinnedBBoxMin": [
+        -0.031,
+        -0.394,
+        -0.368
+      ],
+      "skinnedBBoxMax": [
+        0.792,
+        0.184,
+        0.128
+      ],
+      "ndcCenter": [
+        3.42,
+        -1.68,
+        0.84
       ]
     }
   ]
