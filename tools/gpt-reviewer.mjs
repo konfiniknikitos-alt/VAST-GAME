@@ -366,6 +366,9 @@ try {
       if (process.env.TYLER_TOKENS_API_KEY) order.push('tyler');
       if (process.env.OPENAI_API_KEY) order.push('openai');
     }
+    // Keyless last resort: even with an explicit provider (legacy repo vars),
+    // a failed paid/provider chain still gets a real vision analysis.
+    if (!order.includes('local')) order.push('local');
     const attempts = [];
     let solved = false;
     const { images, usedShots } = buildImages();
