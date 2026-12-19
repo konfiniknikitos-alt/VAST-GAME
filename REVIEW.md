@@ -1,5 +1,5 @@
-# VAST Visual Review — 2026-12-19T15:54:40.977Z
-**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50506950388 · **Вердикт:** `needs_work` · **Оценка:** 65/100
+# VAST Visual Review — 2026-12-19T16:29:16.830Z
+**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50510764137 · **Вердикт:** `needs_work` · **Оценка:** 60/100
 
 
 ## Провайдеры (попытки)
@@ -9,30 +9,30 @@
 
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
-- Композиция: The weapon is positioned in the lower-right sector of the frame, aligned similarly to the reference, though pointing slightly more towards the center.
-- Хват: Critical issue: The hands (both right hand on the grip and left hand on the handguard) are completely missing from the viewmodel frame.
-- Пропорции: Weapon scale and proportions relative to the screen space match the general framing of the reference.
-- Перспектива: The barrel tilt angle (~30 degrees up-left) is reasonably close to the reference.
+- Композиция: Оружие расположено в правом нижнем секторе кадра, направление ствола вверх-влево приближено к эталону.
+- Хват: Правая и левая руки полностью отсутствуют на скриншоте vm.png, видна только модель оружия.
+- Пропорции: Масштаб и ракурс ствольной коробки и цевья соответствуют референсу.
+- Перспектива: FOV и угол наклона оружия верные, но руки не отрендерены в lab mode.
 
 ## Найденные ошибки (по приоритету)
-### [CRITICAL] V-001: Hands missing from viewmodel
+### [CRITICAL] V-001: Отсутствуют руки на viewmodel
 - **Скриншот:** vm.png · **Категория:** hands
-- **Ожидание:** Both hands must be visible, with the right hand grasping the pistol grip and the left hand supporting the handguard, matching the reference.
-- **Факт:** Only the weapon mesh is rendered; hands are entirely absent.
-- **Как исправить:** Load and attach the arms mesh hierarchy to the viewmodel camera container in Viewmodel.js and ensure skeletal animations are playing.
+- **Ожидание:** Обе руки (правая на рукоятке, левая на цевье) должны быть прикреплены к оружию как в референсе
+- **Факт:** Руки не отображаются в кадре, виден только голый автомат
+- **Как исправить:** Проверить загрузку меша рук в ViewmodelManager.js, включить видимость группы рук (handsMesh.visible = true) и привязать к костям оружия
 
 ## Положительные моменты
-- Weapon model textures and materials load correctly in lab mode.
-- Composition and base angle of the weapon align well with the target reference layout.
-- UI elements (ammo counter, controls hint) are clean and correctly positioned.
+- Композиция и наклон оружия соответствуют эталону Rust
+- Правильный черный фон в lab mode для чистой проверки viewmodel
+- Корректный UI и шрифты интерфейса
 
 ## Скриншоты
-- **vm.png**: ❌ Hands are not visible at all; holding animations or static hand meshes are missing from the current viewmodel render.
+- **vm.png**: ❌ На скриншоте полностью отсутствуют руки персонажа (правая на рукоятке и левая на цевье), виден только автомат на чёрном фоне.
 
 ## Следующие шаги
-1. Attach the player arms mesh (Right Hand / Left Hand) to the viewmodel scene node in Viewmodel.js.
-2. Verify hand IK anchors and finger placement on the grip and handguard as defined in grip.json.
-3. Re-capture vm.png to confirm hands are correctly rendering and gripping the weapon.
+1. Включить рендеринг рук в ViewmodelManager.js
+2. Настроить позиционирование правой руки на пистолетной рукоятке согласно референсу
+3. Настроить позиционирование левой руки на цевье оружия
 
 ## Оставшиеся проблемы
 См. «Найденные ошибки» выше. Прогресс относительно прошлой проверки отражён в «Соответствие референсу» и «Следующие шаги».
