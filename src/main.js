@@ -296,6 +296,69 @@ class Game {
           }
         } else if (mode === 'restore') {
           for (const m of meshes) if (m.userData._origMat) m.material = m.userData._origMat;
+        } else if (mode === 'probe') {
+          // GPU-side discriminator: count green pixels for (a) the skinned
+          // meshes as-is, (b) a plain static box placed at the skinned mesh's
+          // world position, (c) the skinned meshes with an identity skeleton.
+          const r = self.renderer;
+          const cam = self.vm.camera;
+          const gl2 = r.getContext();
+          const W = gl2.drawingBufferWidth, H = gl2.drawingBufferHeight;
+          const countGreen = () => {
+            const px = new Uint8Array(W * H * 4);
+            gl2.readPixels(0, 0, W, H, gl2.RGBA, gl2.UNSIGNED_BYTE, px);
+            let c = 0;
+            for (let i = 0; i < px.length; i += 4) {
+              if (px[i + 1] > 110 && px[i] < 110 && px[i + 2] < 110) c++;
+            }
+            return c;
+          };
+          const probeScene = self.vm.scene;
+          const savedMats = [];
+          for (const m of meshes) {
+            savedMats.push(m.material);
+            m.material = new THREE.MeshBasicMaterial({ color: 0x00ff00, side: THREE.DoubleSide });
+          }
+          const res = {};
+          r.render(probeScene, cam);
+          res.skinned = countGreen();
+          // (b) static box at each skinned mesh world position
+          const boxes = [];
+          for (const m of meshes) {
+            m.visible = false;
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2),
+              new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+            box.position.setFromMatrixPosition(m.matrixWorld);
+            probeScene.add(box);
+            boxes.push(box);
+          }
+          probeScene.updateMatrixWorld(true);
+          r.render(probeScene, cam);
+          res.staticBoxAtMeshPos = countGreen();
+          for (const b of boxes) probeScene.remove(b);
+          // (c) identity-skeleton skinning: bindMatrix = mesh world inverse,
+          // boneInverses = identity → skinned = boneWorld × bindMatrix × v,
+          // shape wrong but visibility proves the skinning path works.
+          for (const m of meshes) {
+            m.visible = true;
+            m.userData._savedBind = { bm: m.bindMatrix.clone(), bmi: m.bindMatrixInverse.clone(), bi: m.skeleton.boneInverses.map((x) => x.clone()) };
+            const meshWorldInv = m.matrixWorld.clone().invert();
+            m.bindMatrix = m.matrixWorld.clone();
+            m.bindMatrixInverse = meshWorldInv;
+            m.skeleton.boneInverses = m.skeleton.bones.map(() => new THREE.Matrix4());
+          }
+          probeScene.updateMatrixWorld(true);
+          r.render(probeScene, cam);
+          res.identitySkeleton = countGreen();
+          for (const m of meshes) {
+            const s = m.userData._savedBind;
+            m.bindMatrix.copy(s.bm);
+            m.bindMatrixInverse.copy(s.bmi);
+            m.skeleton.boneInverses = s.bi;
+            m.material = savedMats.shift();
+          }
+          probeScene.updateMatrixWorld(true);
+          out.probe = res;
         }
         return out;
       },

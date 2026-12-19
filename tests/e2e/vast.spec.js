@@ -94,6 +94,9 @@ test('viewmodel lab screenshot (arms + weapon)', async ({ page }) => {
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/vm-diag-flat.png` });
   await page.evaluate(() => window.VAST.armDebug('restore'));
+  const probe = await page.evaluate(() => window.VAST.armDebug('probe'));
+  console.log('ARMS PROBE:', JSON.stringify(probe.probe));
+  fs.writeFileSync(`${SHOTS}/arms-probe.json`, JSON.stringify(probe.probe, null, 2));
 });
 
 test('viewmodel combat + aim screenshot', async ({ page }) => {
