@@ -320,20 +320,26 @@ class Game {
         } else if (mode === 'probe') {
           // GPU-side discriminator: count green pixels for (a) the skinned
           // meshes as-is, (b) a plain static box placed at the skinned mesh's
-          // world position, (c) the skinned meshes with an identity skeleton.
+          // world position, (c) the skinned meshes with an identity skeleton,
+          // (d) bind-to-current (boneInverses = inverse(bone.matrixWorld) NOW —
+          // per-frame self-consistent bind, mesh must appear at raw pose),
+          // (e) rest pose + bind-to-current, (f) static boxes at bone worlds,
+          // (g) real-material pixel count in the arms screen region.
           const r = self.renderer;
           const cam = self.vm.camera;
           const gl2 = r.getContext();
           const W = gl2.drawingBufferWidth, H = gl2.drawingBufferHeight;
-          const countGreen = () => {
+          const countColor = (test) => {
             const px = new Uint8Array(W * H * 4);
             gl2.readPixels(0, 0, W, H, gl2.RGBA, gl2.UNSIGNED_BYTE, px);
             let c = 0;
             for (let i = 0; i < px.length; i += 4) {
-              if (px[i + 1] > 110 && px[i] < 110 && px[i + 2] < 110) c++;
+              if (test(px[i], px[i + 1], px[i + 2])) c++;
             }
             return c;
           };
+          const green = (r0, g0, b0) => g0 > 110 && r0 < 110 && b0 < 110;
+          const skin = (r0, g0, b0) => r0 > 110 && g0 > 45 && b0 > 25 && r0 > g0 && g0 >= b0;
           const probeScene = self.vm.scene;
           const savedMats = [];
           for (const m of meshes) {
@@ -342,7 +348,7 @@ class Game {
           }
           const res = {};
           r.render(probeScene, cam);
-          res.skinned = countGreen();
+          res.skinned = countColor(green);
           // (b) static box at each skinned mesh world position
           const boxes = [];
           for (const m of meshes) {
@@ -355,11 +361,9 @@ class Game {
           }
           probeScene.updateMatrixWorld(true);
           r.render(probeScene, cam);
-          res.staticBoxAtMeshPos = countGreen();
+          res.staticBoxAtMeshPos = countColor(green);
           for (const b of boxes) probeScene.remove(b);
-          // (c) identity-skeleton skinning: bindMatrix = mesh world inverse,
-          // boneInverses = identity → skinned = boneWorld × bindMatrix × v,
-          // shape wrong but visibility proves the skinning path works.
+          // (c) identity-skeleton skinning
           for (const m of meshes) {
             m.visible = true;
             m.userData._savedBind = { bm: m.bindMatrix.clone(), bmi: m.bindMatrixInverse.clone(), bi: m.skeleton.boneInverses.map((x) => x.clone()) };
@@ -370,7 +374,21 @@ class Game {
           }
           probeScene.updateMatrixWorld(true);
           r.render(probeScene, cam);
-          res.identitySkeleton = countGreen();
+          res.identitySkeleton = countColor(green);
+          // (d) bind-to-current: inverses = inverse(bone.matrixWorld) NOW.
+          // GPU then renders the mesh exactly at its RAW (unskinned) place.
+          for (const m of meshes) {
+            m.skeleton.boneInverses = m.skeleton.bones.map((b) => b.matrixWorld.clone().invert());
+          }
+          probeScene.updateMatrixWorld(true);
+          r.render(probeScene, cam);
+          res.bindToCurrent = countColor(green);
+          // (e) rest pose + bind-to-current: the bind-pose blob must be visible.
+          for (const [b, rr] of self.arms.rest) { b.position.copy(rr.pos); b.quaternion.copy(rr.quat); }
+          probeScene.updateMatrixWorld(true);
+          r.render(probeScene, cam);
+          res.restBindToCurrent = countColor(green);
+          // restore skeleton + pose
           for (const m of meshes) {
             const s = m.userData._savedBind;
             m.bindMatrix.copy(s.bm);
@@ -378,6 +396,27 @@ class Game {
             m.skeleton.boneInverses = s.bi;
             m.material = savedMats.shift();
           }
+          for (const [b, rr] of self.arms.rest) { b.position.copy(rr.pos); b.quaternion.copy(rr.quat); }
+          // (f) static boxes at the bone worlds (hands/elbows) — in frame?
+          const boneBoxes = [];
+          for (const side of ['L', 'R']) {
+            for (const role of ['shoulder', 'elbow', 'wrist']) {
+              const b = self.arms.bones[side][role];
+              if (!b) continue;
+              const bx = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05),
+                new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+              bx.position.setFromMatrixPosition(b.matrixWorld);
+              probeScene.add(bx);
+              boneBoxes.push(bx);
+            }
+          }
+          probeScene.updateMatrixWorld(true);
+          r.render(probeScene, cam);
+          res.boneBoxes = countColor(green);
+          for (const bx of boneBoxes) probeScene.remove(bx);
+          // (g) real materials: skin-colored pixels anywhere on screen
+          r.render(probeScene, cam);
+          res.realMaterialSkinPixels = countColor(skin);
           probeScene.updateMatrixWorld(true);
           out.probe = res;
         }
