@@ -78,6 +78,8 @@ if (rotOv) {
   const r = rotOv.split(',').map(Number);
   grip.vmOffset.hip.rotDeg = [r[0], r[1] ?? grip.vmOffset.hip.rotDeg[1], grip.vmOffset.hip.rotDeg[2]];
 }
+const armsOff = arg('armsoff');
+if (armsOff) grip.armsOffset = armsOff.split(',').map(Number);
 
 // ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
 const vmScene = new THREE.Scene();
