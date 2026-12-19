@@ -226,11 +226,11 @@ class Game {
             groupScale: self.arms.group.scale.x,
             groupPos: self.arms.group.position.toArray().map((v) => +v.toFixed(3)),
             palmDebug: (() => {
-              const byName = (n) => { let f = null; self.arms.group.traverse((o) => { if (o.name === n) f = o; }); return f; };
-              const p = byName('Palm.R');
+              const p = self.arms.bones?.R?.wrist;
               if (!p) return null;
               const rest = self.arms.rest?.get(p);
               return {
+                name: p.name,
                 worldPos: new THREE.Vector3().setFromMatrixPosition(p.matrixWorld).toArray().map((v) => +v.toFixed(3)),
                 worldQuat: p.getWorldQuaternion(new THREE.Quaternion()).toArray().map((v) => +v.toFixed(3)),
                 localQuat: [p.quaternion.x, p.quaternion.y, p.quaternion.z, p.quaternion.w].map((v) => +v.toFixed(3)),
@@ -238,6 +238,7 @@ class Game {
                 targetDist: (() => { const t = self.arms.targetR?.pos; return t ? +p.getWorldPosition(new THREE.Vector3()).distanceTo(t).toFixed(3) : null; })(),
               };
             })(),
+            boneSampleNames: (() => { const b = m.skeleton?.bones; return b ? b.filter((_, i) => i % 8 === 0).map((x) => x.name) : null; })(),
             boneChain: (() => {
               const b = m.skeleton?.bones?.[5];
               if (!b) return null;
