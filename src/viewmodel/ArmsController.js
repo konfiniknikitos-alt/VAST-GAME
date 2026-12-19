@@ -112,7 +112,11 @@ export class ArmsController {
     if (this.grip.armsYawDeg) this.group.rotation.y = THREE.MathUtils.degToRad(this.grip.armsYawDeg);
 
     this.group.add(src);
-    src.updateMatrixWorld(true);
+    // CRITICAL: update the FULL world matrices INCLUDING the group transform
+    // (armsOffset/armsScale) BEFORE creating the Skeleton/bind below. Bind
+    // matrices must match the matrices the renderer will see at draw time —
+    // any mismatch displaces GPU-skinned vertices (the historical "blobs").
+    this.group.updateMatrixWorld(true);
 
     // Skinned meshes move via bones after IK; their static boundingSphere
     // (bind pose) no longer covers the posed vertices, so the browser GPU
