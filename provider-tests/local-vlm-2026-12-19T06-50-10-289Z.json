@@ -1,0 +1,21 @@
+{
+  "started": "2026-12-19T06:50:10.288Z",
+  "candidates": [
+    {
+      "model": "HuggingFaceTB/SmolVLM2-500M-Instruct",
+      "dtype": "q4f16",
+      "error": "Unsupported pipeline: image-text-to-text. Must be one of [text-classification,token-classification,question-answering,fill-mask,summarization,translation,text2text-generation,text-generation,zero-shot-classification,audio-classification,zero-shot-audio-classification,automatic-speech-recognition,text-to-audio,image-to-text,image-classification,image-segmentation,background-removal,zero-shot-image-classification,object-detection,zero-shot-object-detection,document-question-answering,image-to-imag"
+    },
+    {
+      "model": "HuggingFaceTB/SmolVLM2-500M-Instruct",
+      "dtype": "q8",
+      "error": "Unsupported pipeline: image-text-to-text. Must be one of [text-classification,token-classification,question-answering,fill-mask,summarization,translation,text2text-generation,text-generation,zero-shot-classification,audio-classification,zero-shot-audio-classification,automatic-speech-recognition,text-to-audio,image-to-text,image-classification,image-segmentation,background-removal,zero-shot-image-classification,object-detection,zero-shot-object-detection,document-question-answering,image-to-imag"
+    },
+    {
+      "model": "onnx-community/gemma-3-1b-it-ONNX",
+      "dtype": "q4f16",
+      "error": "Unsupported pipeline: image-text-to-text. Must be one of [text-classification,token-classification,question-answering,fill-mask,summarization,translation,text2text-generation,text-generation,zero-shot-classification,audio-classification,zero-shot-audio-classification,automatic-speech-recognition,text-to-audio,image-to-text,image-classification,image-segmentation,background-removal,zero-shot-image-classification,object-detection,zero-shot-object-detection,document-question-answering,image-to-imag"
+    }
+  ],
+  "success": false
+}
