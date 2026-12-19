@@ -82,6 +82,9 @@ jobs:
           name: vast-screenshots
           path: screenshots/
 
+      - name: Install dependencies
+        run: npm ci
+
       - name: Cache HF model weights
         uses: actions/cache@v4
         with:
