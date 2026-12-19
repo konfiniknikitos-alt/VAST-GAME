@@ -1,0 +1,610 @@
+{
+  "config": {
+    "argv": [
+      "/opt/hostedtoolcache/node/20.20.2/x64/bin/node",
+      "/home/runner/work/VAST-GAME/VAST-GAME/node_modules/.bin/playwright",
+      "test"
+    ],
+    "configFile": "/home/runner/work/VAST-GAME/VAST-GAME/playwright.config.js",
+    "rootDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "ci": {
+        "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+        "commitHash": "a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+        "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50546525712"
+      },
+      "gitCommit": {
+        "shortHash": "a8e9e22",
+        "hash": "a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+        "subject": "ETAP 2 checkpoint: composition tuned to IMG_1563 reference + probe guards",
+        "body": "ETAP 2 checkpoint: composition tuned to IMG_1563 reference + probe guards\n\n- grip.json: hip [0.19,-0.17,-0.36] pitch 20°, L-anchor z -0.34, armsOffset y -0.30 — both wrists exactly on anchors (dist=0), left elbow in frame at (862,630), left hand visibly wrapping the handguard, forearm entering from bottom edge per the Rust reference\n- armDebug probe: skeleton experiments restricted to real skinned meshes (CPU static meshes crashed page.evaluate -> e2e failure)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+        "author": {
+          "name": "konfiniknikitos-alt",
+          "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+          "time": 1797718461000
+        },
+        "committer": {
+          "name": "konfiniknikitos-alt",
+          "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+          "time": 1797718461000
+        },
+        "branch": "arena/2563107b-vast-game"
+      },
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/runner/work/VAST-GAME/VAST-GAME/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+            "commitHash": "a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50546525712"
+          },
+          "gitCommit": {
+            "shortHash": "a8e9e22",
+            "hash": "a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+            "subject": "ETAP 2 checkpoint: composition tuned to IMG_1563 reference + probe guards",
+            "body": "ETAP 2 checkpoint: composition tuned to IMG_1563 reference + probe guards\n\n- grip.json: hip [0.19,-0.17,-0.36] pitch 20°, L-anchor z -0.34, armsOffset y -0.30 — both wrists exactly on anchors (dist=0), left elbow in frame at (862,630), left hand visibly wrapping the handguard, forearm entering from bottom edge per the Rust reference\n- armDebug probe: skeleton experiments restricted to real skinned meshes (CPU static meshes crashed page.evaluate -> e2e failure)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "author": {
+              "name": "konfiniknikitos-alt",
+              "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+              "time": 1797718461000
+            },
+            "committer": {
+              "name": "konfiniknikitos-alt",
+              "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+              "time": 1797718461000
+            },
+            "branch": "arena/2563107b-vast-game"
+          },
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 200000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/runner/work/VAST-GAME/VAST-GAME/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/commit/a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+            "commitHash": "a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+            "buildHref": "https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50546525712"
+          },
+          "gitCommit": {
+            "shortHash": "a8e9e22",
+            "hash": "a8e9e22224d4a112122106d2f489e9b58b5bfea1",
+            "subject": "ETAP 2 checkpoint: composition tuned to IMG_1563 reference + probe guards",
+            "body": "ETAP 2 checkpoint: composition tuned to IMG_1563 reference + probe guards\n\n- grip.json: hip [0.19,-0.17,-0.36] pitch 20°, L-anchor z -0.34, armsOffset y -0.30 — both wrists exactly on anchors (dist=0), left elbow in frame at (862,630), left hand visibly wrapping the handguard, forearm entering from bottom edge per the Rust reference\n- armDebug probe: skeleton experiments restricted to real skinned meshes (CPU static meshes crashed page.evaluate -> e2e failure)\n\nCo-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>\n",
+            "author": {
+              "name": "konfiniknikitos-alt",
+              "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+              "time": 1797718461000
+            },
+            "committer": {
+              "name": "konfiniknikitos-alt",
+              "email": "370228073+konfiniknikitos-alt@users.noreply.github.com",
+              "time": 1797718461000
+            },
+            "branch": "arena/2563107b-vast-game"
+          },
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
+        "snapshotDir": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 200000,
+        "use": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "baseURL": "http://localhost:4173",
+          "launchOptions": {
+            "args": [
+              "--use-gl=angle",
+              "--use-angle=swiftshader",
+              "--enable-unsafe-swiftshader"
+            ]
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "test-results/report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run preview -- --port 4173 --host 0.0.0.0 2>&1 | tee preview.log",
+      "url": "http://localhost:4173",
+      "reuseExistingServer": false,
+      "timeout": 60000
+    }
+  },
+  "suites": [
+    {
+      "title": "vast.spec.js",
+      "file": "vast.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "game boots without errors",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 200000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9669,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T22:15:13.093Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                },
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9244,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-19T22:18:40.926Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-f49feabadcd5442c6a38",
+          "file": "vast.spec.js",
+          "line": 30,
+          "column": 1
+        },
+        {
+          "title": "world overview screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 200000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 72194,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T22:15:22.838Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                },
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 71666,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-19T22:18:50.250Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-6d97b8d7907936042f27",
+          "file": "vast.spec.js",
+          "line": 40,
+          "column": 1
+        },
+        {
+          "title": "first-person gameplay screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 200000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 72612,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T22:16:35.044Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                },
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 72689,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-19T22:20:01.922Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-fa7e3358a151777189aa",
+          "file": "vast.spec.js",
+          "line": 46,
+          "column": 1
+        },
+        {
+          "title": "viewmodel lab screenshot (arms + weapon)",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 200000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 52352,
+                  "error": {
+                    "message": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'update')\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Array.map (<anonymous>)\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)",
+                    "stack": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'update')\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Array.map (<anonymous>)\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:91:26",
+                    "location": {
+                      "file": "http://localhost:4173/assets/index-DX0DSZft.js",
+                      "column": 28169,
+                      "line": 4000
+                    }
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "http://localhost:4173/assets/index-DX0DSZft.js",
+                        "column": 28169,
+                        "line": 4000
+                      },
+                      "message": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'update')\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Array.map (<anonymous>)\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:91:26"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "ARMS REPORT: {\n \"chains\": {\n  \"L\": {\n   \"l1\": 0.15606249418492377,\n   \"l2\": 0.16086747073535637,\n   \"SE\": 0.15606251996807946,\n   \"EW\": 0.16086728934414965,\n   \"SW\": 0.20429174997996474,\n   \"targetDist\": 2.1901744134453843e-7\n  },\n  \"R\": {\n   \"l1\": 0.15606250141491004,\n   \"l2\": 0.1608673741470694,\n   \"SE\": 0.156062528358989,\n   \"EW\": 0.16086730162434407,\n   \"SW\": 0.23963103705598152,\n   \"targetDist\": 1.1951103310349033e-7\n  }\n },\n \"meshes\": [\n  {\n   \"name\": \"ArmsMesh\",\n   \"verts\": 4600,\n   \"diag\": 0.5671,\n   \"box\": {\n    \"min\": [\n     0.054413785755775684,\n     -0.35981800176535134,\n     -0.5647450176306689\n    ],\n    \"max\": [\n     0.41308229455647294,\n     -0.15945001150647728,\n     -0.17383758601895088\n    ]\n   }\n  }\n ],\n \"dupNames\": 0\n}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T22:17:47.676Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/runner/work/VAST-GAME/VAST-GAME/test-results/vast-viewmodel-lab-screenshot-arms-weapon-/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "http://localhost:4173/assets/index-DX0DSZft.js",
+                    "column": 28169,
+                    "line": 4000
+                  }
+                },
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 58524,
+                  "error": {
+                    "message": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'update')\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Array.map (<anonymous>)\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)",
+                    "stack": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'update')\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Array.map (<anonymous>)\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:91:26",
+                    "location": {
+                      "file": "http://localhost:4173/assets/index-DX0DSZft.js",
+                      "column": 28169,
+                      "line": 4000
+                    }
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "http://localhost:4173/assets/index-DX0DSZft.js",
+                        "column": 28169,
+                        "line": 4000
+                      },
+                      "message": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'update')\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Array.map (<anonymous>)\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:28169\n    at http://localhost:4173/assets/index-DX0DSZft.js:4000:29348\n    at Object.armDebug (http://localhost:4173/assets/index-DX0DSZft.js:4000:26630)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at /home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js:91:26"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "ARMS REPORT: {\n \"chains\": {\n  \"L\": {\n   \"l1\": 0.15606249418492377,\n   \"l2\": 0.16086747073535637,\n   \"SE\": 0.15606251989015404,\n   \"EW\": 0.1608672893635363,\n   \"SW\": 0.20423245249616576,\n   \"targetDist\": 2.190303299264059e-7\n  },\n  \"R\": {\n   \"l1\": 0.15606250141491004,\n   \"l2\": 0.1608673741470694,\n   \"SE\": 0.15606252834282994,\n   \"EW\": 0.16086730170356806,\n   \"SW\": 0.23981234995571998,\n   \"targetDist\": 1.194111645782874e-7\n  }\n },\n \"meshes\": [\n  {\n   \"name\": \"ArmsMesh\",\n   \"verts\": 4600,\n   \"diag\": 0.567,\n   \"box\": {\n    \"min\": [\n     0.05422734615362809,\n     -0.359832055062834,\n     -0.5646771530700937\n    ],\n    \"max\": [\n     0.41295280948435353,\n     -0.15957490425257714,\n     -0.1738397466116215\n    ]\n   }\n  }\n ],\n \"dupNames\": 0\n}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-19T22:21:14.617Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/runner/work/VAST-GAME/VAST-GAME/test-results/vast-viewmodel-lab-screenshot-arms-weapon--retry1/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "http://localhost:4173/assets/index-DX0DSZft.js",
+                    "column": 28169,
+                    "line": 4000
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-072733b185eedd35e705",
+          "file": "vast.spec.js",
+          "line": 56,
+          "column": 1
+        },
+        {
+          "title": "viewmodel combat + aim screenshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 200000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "/home/runner/work/VAST-GAME/VAST-GAME/tests/e2e/vast.spec.js",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T22:18:40.504Z",
+                  "annotations": [],
+                  "attachments": []
+                },
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-12-19T22:22:13.634Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "b67fe3e242e0b21758b4-a8dbdfcefcf7ea065df4",
+          "file": "vast.spec.js",
+          "line": 102,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-19T22:15:12.246Z",
+    "duration": 421405.00899999996,
+    "expected": 3,
+    "skipped": 1,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
