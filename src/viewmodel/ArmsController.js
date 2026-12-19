@@ -136,6 +136,20 @@ export class ArmsController {
     this.group.add(src);
     this.group.updateMatrixWorld(true);
 
+    // The glTF has an "Armature" root node carrying scale 1.109 above both the
+    // mesh node and the bones. GLTFLoader binds with bindMatrix = identity
+    // (mesh node local), so the parent scale enters the three.js skinning
+    // formula twice once the bones start posing (boneInverses already absorb
+    // it) — vertices hyper-stretch and the mesh lands off-screen. Re-bind the
+    // meshes with their ACTUAL world matrix inside the group: the classic
+    // bindMatrix = meshWorld invariant (boneM(bind) x BM = meshWorld).
+    this.group.traverse((o) => {
+      if (o.isSkinnedMesh) {
+        o.bind(o.skeleton, o.matrixWorld.clone());
+      }
+    });
+    this.group.updateMatrixWorld(true);
+
     // Remember rest pose for every skinned-mesh-affecting bone.
     const all = [];
     this.group.traverse((o) => { if (o.isBone || o.isSkinnedMesh) all.push(o); });

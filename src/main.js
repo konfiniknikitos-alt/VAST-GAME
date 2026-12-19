@@ -239,6 +239,21 @@ class Game {
               };
             })(),
             boneSampleNames: (() => { const b = m.skeleton?.bones; return b ? b.filter((_, i) => i % 8 === 0).map((x) => x.name) : null; })(),
+            matrixDump: (() => {
+              m.skeleton.update();
+              const bone0 = m.skeleton.bones[0];
+              return {
+                meshWorld: Array.from(m.matrixWorld.elements).slice(0, 12).map((v) => +v.toFixed(3)),
+                bindMatrix: Array.from(m.bindMatrix.elements).slice(0, 12).map((v) => +v.toFixed(3)),
+                bindMatrixInverse: Array.from(m.bindMatrixInverse.elements).slice(0, 12).map((v) => +v.toFixed(3)),
+                bone0World: Array.from(bone0.matrixWorld.elements).slice(0, 12).map((v) => +v.toFixed(3)),
+                bone0Inverse: Array.from(m.skeleton.boneInverses[0].elements).slice(0, 12).map((v) => +v.toFixed(3)),
+                bone0Matrix: Array.from(m.skeleton.boneMatrices.slice(0, 12)).map((v) => +v.toFixed(3)),
+                palmWorld: (() => { const p = self.arms.bones?.R?.wrist; return p ? Array.from(p.matrixWorld.elements).slice(0, 12).map((v) => +v.toFixed(3)) : null; })(),
+                palmInverse: (() => { const p = self.arms.bones?.R?.wrist; const idx = m.skeleton.bones.indexOf(p); return idx >= 0 ? Array.from(m.skeleton.boneInverses[idx].elements).slice(0, 12).map((v) => +v.toFixed(3)) : null; })(),
+                palmMatrix: (() => { const p = self.arms.bones?.R?.wrist; const idx = m.skeleton.bones.indexOf(p); return idx >= 0 ? Array.from(m.skeleton.boneMatrices.slice(idx * 16, idx * 16 + 12)).map((v) => +v.toFixed(3)) : null; })(),
+              };
+            })(),
             boneChain: (() => {
               const b = m.skeleton?.bones?.[5];
               if (!b) return null;

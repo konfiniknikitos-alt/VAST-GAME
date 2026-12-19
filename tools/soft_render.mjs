@@ -182,6 +182,24 @@ arms.group.traverse((o) => {
   }
 });
 console.log(`triangles: ak=${akTris.length} arms=${armTris.length}`);
+{
+  const m0 = [];
+  arms.group.traverse((o) => { if (o.isSkinnedMesh) m0.push(o); });
+  const m = m0[0];
+  m.skeleton.update();
+  const bone0 = m.skeleton.bones[0];
+  const p = arms.bones.R.wrist; const pidx = m.skeleton.bones.indexOf(p);
+  const f = (a) => Array.from(a).slice(0, 12).map((v) => +v.toFixed(3));
+  console.log('DUMP meshWorld=' + JSON.stringify(f(m.matrixWorld.elements)));
+  console.log('DUMP bindMatrix=' + JSON.stringify(f(m.bindMatrix.elements)));
+  console.log('DUMP bindMatrixInverse=' + JSON.stringify(f(m.bindMatrixInverse.elements)));
+  console.log('DUMP bone0World=' + JSON.stringify(f(bone0.matrixWorld.elements)));
+  console.log('DUMP bone0Inverse=' + JSON.stringify(f(m.skeleton.boneInverses[0].elements)));
+  console.log('DUMP bone0Matrix=' + JSON.stringify(f(m.skeleton.boneMatrices.slice(0, 12))));
+  console.log('DUMP palmWorld=' + JSON.stringify(f(p.matrixWorld.elements)));
+  console.log('DUMP palmInverse=' + JSON.stringify(f(m.skeleton.boneInverses[pidx].elements)));
+  console.log('DUMP palmMatrix=' + JSON.stringify(f(m.skeleton.boneMatrices.slice(pidx*16, pidx*16+12))));
+}
 // IK targets + wrist positions readback
 for (const side of ['L', 'R']) {
   const t = side === 'R' ? arms.targetR.pos : arms.targetL.pos;
