@@ -601,22 +601,11 @@ class Game {
   };
 }
 
-const _booted = { done: false };
-const _bootGame = () => {
-  if (_booted.done) return;   // guard: unlock event may arrive from several targets
-  _booted.done = true;
-  const game = new Game();
-  game.init().catch((err) => {
-    console.error('BOOT ERROR', err);
-    window.VAST_BOOT_ERROR = String(err?.stack || err?.message || err);
-    const lm = document.getElementById('loadmsg');
-    if (lm) lm.textContent = `ошибка загрузки: ${err.message}`;
-  });
-};
-// Static-hosting password gate (index.html) holds the boot until 'vast-unlock'
-// so no game code runs and no assets are fetched before the password is typed.
-if (window.__VAST_WAIT_GATE__) {
-  document.addEventListener('vast-unlock', _bootGame, { once: true });
-  window.addEventListener('vast-unlock', _bootGame, { once: true });
-} else _bootGame();
+const game = new Game();
+game.init().catch((err) => {
+  console.error('BOOT ERROR', err);
+  window.VAST_BOOT_ERROR = String(err?.stack || err?.message || err);
+  const lm = document.getElementById('loadmsg');
+  if (lm) lm.textContent = `ошибка загрузки: ${err.message}`;
+});
 

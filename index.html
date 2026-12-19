@@ -35,14 +35,6 @@
     #loadmsg { font-size: 12px; opacity: .6; letter-spacing: 1px; }
     #bootlog { position: absolute; left: 8px; top: 8px; font: 11px/1.35 monospace; color: #9fd0a0; text-shadow: 0 1px 2px #000; white-space: pre-wrap; max-width: 640px; z-index: 50; pointer-events: none; transition: opacity .5s; }
     #bootlog.quiet { opacity: 0; }
-    /* Static-host password gate (GitHub Pages): symbolic check before boot. */
-    #gate { position: absolute; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; background: #0b0d10; font-family: 'Segoe UI', Arial, sans-serif; color: #e8e4da; }
-    #gate h1 { font-size: 40px; letter-spacing: 14px; font-weight: 300; margin: 0; }
-    #gate p { margin: 0; font-size: 13px; opacity: .65; letter-spacing: 1px; }
-    #gpass { width: 240px; padding: 10px 14px; border-radius: 8px; border: 1px solid #2a3138; background: #0e1216; color: #e8e4da; font-size: 16px; text-align: center; outline: none; }
-    #gpass:focus { border-color: #c8b47a; }
-    #gbtn { padding: 9px 30px; border-radius: 8px; border: 0; background: #c8b47a; color: #14181d; font-size: 14px; font-weight: 600; cursor: pointer; }
-    #gerr { display: none; color: #e05555; font-size: 13px; margin: 0; }
     /* Touch controls: floating joystick (left) + action buttons (right). */
     #touchui { position: absolute; inset: 0; pointer-events: none; display: none; }
     #touchui.on { display: block; }
@@ -93,48 +85,6 @@
       window.addEventListener('unhandledrejection', (e) => window.VAST_BootLog(`REJECTION ${e.reason?.stack || e.reason}`));
     })();
   </script>
-  <script>
-    // Static-host password gate. Skipped on localhost (e2e tests) and on the
-    // sandbox preview (*.e2b.app — protected server-side). On GitHub Pages the
-    // boot waits for the password; the check is client-side only, i.e. it
-    // keeps casual visitors out but is not real security.
-    (function () {
-      const h = location.hostname;
-      if (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.e2b.app') || sessionStorage.getItem('vastGate') === '1') return;
-      window.__VAST_WAIT_GATE__ = true;
-      const HASH = 'fc628e82b35bf3f1e1db24bfd08a6a5d4a2bef1d200098a4b1f3c983240f0fb5';
-      // This inline script runs BEFORE the #hud markup below is parsed, so all
-      // DOM lookups must wait for DOMContentLoaded (crashed here on Pages).
-      const init = () => {
-      const el = document.getElementById('gate');
-      const inp = document.getElementById('gpass');
-      const err = document.getElementById('gerr');
-      el.style.display = 'flex';
-      async function tryPass() {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(inp.value));
-        const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-        if (hex === HASH) {
-          sessionStorage.setItem('vastGate', '1');
-          el.style.display = 'none';
-          window.VAST_BootLog('gate: открыт');
-          // Dispatch on BOTH targets: the boot listener may be attached to
-          // document or window depending on script ordering.
-          document.dispatchEvent(new Event('vast-unlock'));
-          window.dispatchEvent(new Event('vast-unlock'));
-        } else {
-          err.style.display = 'block';
-          inp.value = '';
-          inp.focus();
-        }
-      }
-      document.getElementById('gbtn').addEventListener('click', tryPass);
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryPass(); });
-      window.VAST_BootLog('gate: требуется пароль');
-      };
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
-      else init();
-    })();
-  </script>
   <div id="hud">
     <div id="crosshair" class="hidden"><div class="l h1"></div><div class="l h2"></div><div class="l v1"></div><div class="l v2"></div><div class="dot"></div></div>
     <div id="ammo" class="hidden"><div class="count">30 / 90</div><div class="name">AK-47</div></div>
@@ -147,7 +97,6 @@
       <div class="tbtn" id="btnReload">R</div>
     </div>
     <div id="lock" class="hidden"><h1>VAST</h1><p>кликните, чтобы взять управление</p></div>
-    <div id="gate"><h1>VAST</h1><p>закрытый доступ · введите пароль</p><div id="gerr">Неверный пароль</div><input id="gpass" type="password" placeholder="Пароль" autocomplete="current-password"><button id="gbtn">Войти</button></div>
     <div id="loader"><h1>VAST</h1><div id="bar"><div class="fill"></div></div><div id="loadmsg">загрузка…</div></div>
   </div>
   <script type="module" src="/src/main.js"></script>
