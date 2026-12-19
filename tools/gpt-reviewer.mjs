@@ -180,45 +180,10 @@ async function callVisionProviderOn(p, model, messages) {
  * (CPU WASM). Candidates in priority order; first success wins. The images
  * array mirrors buildImages() order: reference first, then screenshots. */
 async function callVisionLocal(refPath, shotPaths, system, user) {
-  const { AutoModelForImageTextToText, AutoProcessor, AutoTokenizer, RawImage } =
-    await import('@huggingface/transformers');
-  const CANDIDATES = [
-    { id: 'onnx-community/gemma-3-4b-it-ONNX', dtype: 'q4f16' },
-    { id: 'HuggingFaceTB/SmolVLM2-500M-Instruct', dtype: 'q8' },
-  ];
-  let lastErr = null;
-  for (const cand of CANDIDATES) {
-    try {
-      const [model, processor, tokenizer] = await Promise.all([
-        AutoModelForImageTextToText.from_pretrained(cand.id, { dtype: cand.dtype }),
-        AutoProcessor.from_pretrained(cand.id),
-        AutoTokenizer.from_pretrained(cand.id),
-      ]);
-      const images = [await RawImage.read(refPath)];
-      for (const sp of shotPaths) images.push(await RawImage.read(sp));
-      const content = images.map((img) => ({ type: 'image', image: img }));
-      content.push({ type: 'text', text: user });
-      const messages = system
-        ? [{ role: 'system', content: system }, { role: 'user', content }]
-        : [{ role: 'user', content }];
-      const prompt = tokenizer.apply_chat_template(messages, {
-        add_generation_prompt: true, tokenize: false, // v4 defaults to tokenize:true!
-      });
-      const inputs = await processor(prompt, images);
-      const promptLen = inputs.input_ids.dims[1];
-      const ids = await model.generate({ ...inputs, max_new_tokens: 700, do_sample: false });
-      const text = tokenizer.batch_decode(ids.slice(null, [promptLen, null]), { skip_special_tokens: true })[0];
-      console.log(`[local ${cand.id}] output:\n${text.slice(0, 800)}`);
-      const start = text.indexOf('{');
-      const end = text.lastIndexOf('}');
-      if (start < 0 || end <= start) throw new Error(`no JSON in local VLM output: ${text.slice(0, 120)}`);
-      return { review: JSON.parse(text.slice(start, end + 1)), model: cand.id };
-    } catch (err) {
-      lastErr = err;
-      console.error(`[local ${cand.id}] failed: ${String(err?.message || err).slice(0, 160)}`);
-    }
-  }
-  throw lastErr ?? new Error('local VLM: no candidates');
+  const { runLocalVLM } = await import('./local_vlm.js');
+  const res = await runLocalVLM({ refPath, shotPaths, system, user, maxNewTokens: 700 });
+  console.log(`[local-vlm ${res.model}] metrics: ${JSON.stringify(res.metrics)}`);
+  return { review: res.review, model: res.model };
 }
 
 const SHOTS = [
@@ -359,8 +324,12 @@ try {
     // auto = Gemini free tier (when key present) → keyless local VLM on the
     // runner → TylerTokens → OpenAI. Local never fails on quota.
     const order = [];
-    if (PROVIDER_NAME !== 'auto') order.push(PROVIDER_NAME);
-    else {
+    if (PROVIDER_NAME !== 'auto') {
+      order.push(PROVIDER_NAME);
+      // Gemini free tier is the primary vision auditor now: even when a legacy
+      // repo variable pins the provider, try Gemini right after it.
+      if (process.env.GEMINI_API_KEY && PROVIDER_NAME !== 'gemini') order.push('gemini');
+    } else {
       if (process.env.GEMINI_API_KEY) order.push('gemini');
       order.push('local');
       if (process.env.TYLER_TOKENS_API_KEY) order.push('tyler');

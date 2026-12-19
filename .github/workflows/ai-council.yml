@@ -1,0 +1,119 @@
+name: VAST AI Council
+
+on:
+  push:
+    branches:
+      - arena/2563107b-vast-game
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'reviews/**'
+      - 'provider-tests/**'
+      - 'ai-council/**'
+  workflow_dispatch:
+    inputs:
+      auditors:
+        description: 'Visual auditors: auto | local | gemini | none'
+        default: 'auto'
+      force_no_gemini:
+        description: 'Simulate missing GEMINI_API_KEY (mode test)'
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vast-council-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build + Playwright screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run game smoke tests + screenshots
+        run: npm test
+
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: council-screenshots
+          path: screenshots/
+          retention-days: 30
+
+  council:
+    name: AI Council (4 text experts + 2 visual auditors)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache HF model weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-vlm-gemma-3-4b-q4f16
+
+      - name: Download screenshots artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: council-screenshots
+          path: screenshots/
+
+      - name: Run AI Council
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TYLER_TOKENS_API_KEY: ${{ secrets.TYLER_TOKENS_API_KEY }}
+          TYLER_TOKENS_BASE_URL: ${{ vars.TYLER_TOKENS_BASE_URL || 'https://tyler-tokens.life/v1' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          VAST_COUNCIL_AUDITORS: ${{ github.event.inputs.auditors || 'auto' }}
+          VAST_COUNCIL_NO_GEMINI: ${{ github.event.inputs.force_no_gemini == 'true' && '1' || '' }}
+        run: node tools/ai_council.mjs --dir screenshots --ref IMG_1563.jpeg --auditors "${VAST_COUNCIL_AUDITORS:-auto}"
+
+      - name: Publish reports to branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep $((RANDOM % 10))
+          files=$(ls LOCAL_VISUAL_REVIEW.md GEMINI_VISUAL_REVIEW.md COUNCIL_DECISION.md VISUAL_COUNCIL_DECISION.md ai-council/logs/*/* 2>/dev/null || true)
+          [ -n "$files" ] && bash tools/gh_publish.sh $files || true
+
+      - name: Upload council artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-council-reports
+          path: |
+            LOCAL_VISUAL_REVIEW.md
+            GEMINI_VISUAL_REVIEW.md
+            COUNCIL_DECISION.md
+            VISUAL_COUNCIL_DECISION.md
+            ai-council/logs/
+          retention-days: 90
