@@ -1,0 +1,24 @@
+{
+  "started": "2026-12-19T06:52:09.416Z",
+  "candidates": [
+    {
+      "model": "HuggingFaceTB/SmolVLM2-500M-Instruct",
+      "dtype": "q4f16",
+      "loadMs": 3388,
+      "error": "arr is not iterable"
+    },
+    {
+      "model": "HuggingFaceTB/SmolVLM2-500M-Instruct",
+      "dtype": "q8",
+      "loadMs": 3352,
+      "error": "arr is not iterable"
+    },
+    {
+      "model": "onnx-community/gemma-3-4b-it-ONNX",
+      "dtype": "q4f16",
+      "loadMs": 21230,
+      "error": "text.map is not a function"
+    }
+  ],
+  "success": false
+}
