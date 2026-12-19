@@ -72,7 +72,7 @@ for (const cand of CANDIDATES) {
     const tGen = Date.now();
     // NOTE: both Idefics3(SmolVLM) and Gemma3 processors tokenize internally —
     // they expect the RAW chat-template string (with <image> placeholders).
-    const prompt = tokenizer.apply_chat_template(messages, { add_generation_prompt: true });
+    const prompt = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, tokenize: false });
     const inputs = await processor(prompt, [ref, shot]);
     const promptLen = inputs.input_ids.dims[1];
     const ids = await model.generate({ ...inputs, max_new_tokens: 350, do_sample: false });
