@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { resolve } from 'node:path';
 
 // GLB assets live in the repository root (originals are never moved or renamed).
@@ -23,8 +23,32 @@ const copyModels = () => ({
   },
 });
 
+// Dev counterpart of copyModels(): the game loads `/models/<file>`, which only
+// exists in the built dist. In dev, Vite's SPA fallback would answer such
+// requests with index.html (200 OK) and break GLTFLoader — serve the root GLB
+// files under /models/ instead.
+const serveRootModels = () => ({
+  name: 'vast-dev-models',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const url = (req.url ?? '').split('?')[0];
+      if (!url.startsWith('/models/')) return next();
+      const file = decodeURIComponent(url.slice('/models/'.length));
+      const p = resolve(__dirname, file);
+      if (!existsSync(p)) {
+        res.statusCode = 404;
+        res.end('model not found');
+        return;
+      }
+      res.setHeader('Content-Type', file.endsWith('.glb') ? 'model/gltf-binary' : 'application/octet-stream');
+      res.setHeader('Content-Length', statSync(p).size);
+      createReadStream(p).pipe(res);
+    });
+  },
+});
+
 export default defineConfig({
-  plugins: [copyModels()],
+  plugins: [copyModels(), serveRootModels()],
   build: { chunkSizeWarningLimit: 1500 },
   server: { host: true, port: 5173, allowedHosts: true },
   preview: { host: true, port: 4173, allowedHosts: true },
