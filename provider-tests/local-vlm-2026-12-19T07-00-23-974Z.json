@@ -1,0 +1,22 @@
+{
+  "started": "2026-12-19T06:59:18.477Z",
+  "candidates": [
+    {
+      "model": "HuggingFaceTB/SmolVLM2-500M-Instruct",
+      "dtype": "q4f16",
+      "loadMs": 2768,
+      "error": "Non-zero status code returned while running Cast node. Name:'InsertedPrecisionFreeCast_/model/layers.1/attn/v_proj/repeat_kv/Reshape_4/output_0' Status Message: /onnxruntime_src/onnxruntime/core/framework/op_kernel.cc:83 virtual OrtValue* onnxruntime::OpKernelContext::OutputMLValue(int, const onnxruntime::TensorShape&) [ONNXRuntimeError] : 1 : FAIL : Shape mismatch attempting to re-use buffer. {1,1,960} != {1,2123,960}. Validate usage of dim_value (values should be > 0) and dim_param (all values"
+    },
+    {
+      "model": "HuggingFaceTB/SmolVLM2-500M-Instruct",
+      "dtype": "q8",
+      "loadMs": 2783,
+      "output": " A screenshot of a game shows a character holding a gun.",
+      "genMs": 27092,
+      "ok": true
+    }
+  ],
+  "success": true,
+  "model": "HuggingFaceTB/SmolVLM2-500M-Instruct",
+  "totalMs": 65497
+}
