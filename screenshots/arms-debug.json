@@ -1,0 +1,26 @@
+{
+  "meshes": [
+    {
+      "name": "Object_7",
+      "materialType": "MeshStandardMaterial",
+      "materialName": "FPS_Arm",
+      "hasMap": true,
+      "mapImage": 1024,
+      "color": "#ffffff",
+      "vertexColors": false,
+      "morphTargets": [],
+      "visible": true
+    },
+    {
+      "name": "Object_8",
+      "materialType": "MeshStandardMaterial",
+      "materialName": "FPS_Hand",
+      "hasMap": true,
+      "mapImage": 2048,
+      "color": "#ffffff",
+      "vertexColors": false,
+      "morphTargets": [],
+      "visible": true
+    }
+  ]
+}
