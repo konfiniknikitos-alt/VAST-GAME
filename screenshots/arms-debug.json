@@ -1,20 +1,20 @@
 {
   "renderStats": {
-    "frame": 50,
+    "frame": 41,
     "drawCalls": 5,
     "triangles": 22815,
-    "programs": 9,
+    "programs": 10,
     "geometries": 15,
-    "textures": 29,
+    "textures": 28,
     "weaponTris": 14663,
-    "armsTris": 8152
+    "armsTris": 16304
   },
   "meshes": [
     {
       "name": "ArmsMesh",
       "worldPos": [
         0.285,
-        -0.424,
+        -0.3,
         -0.449
       ],
       "camNear": 0.01,
@@ -28,33 +28,33 @@
       "materialType": "MeshStandardMaterial",
       "hasMap": true,
       "color": "#ffffff",
-      "visible": true,
+      "visible": false,
       "bones": 48,
       "bindMode": "attached",
       "groupScale": 0.56,
       "groupPos": [
         0.285,
-        -0.424,
+        -0.3,
         -0.449
       ],
       "palmDebug": {
         "name": "handR",
         "worldPos": [
-          0.195,
-          -0.209,
+          0.198,
+          -0.176,
           -0.439
         ],
         "worldQuat": [
-          0.749,
-          -0.11,
+          0.748,
+          -0.108,
           0.568,
-          -0.323
+          -0.324
         ],
         "localQuat": [
-          -0.637,
-          -0.125,
-          0.67,
-          -0.36
+          -0.821,
+          -0.23,
+          0.444,
+          -0.275
         ],
         "restLocalQuat": [
           -0.047,
@@ -159,16 +159,16 @@
         ],
         "palmWorld": [
           0.185,
-          -0.298,
+          -0.297,
           0.437,
           0,
-          0.114,
-          -0.43,
+          0.116,
+          -0.429,
           -0.341,
           0,
-          0.516,
-          0.201,
-          -0.081,
+          0.515,
+          0.203,
+          -0.08,
           0
         ],
         "palmInverse": [
@@ -186,17 +186,17 @@
           0
         ],
         "palmMatrix": [
-          0.116,
+          0.115,
           0.235,
           -0.495,
           0,
-          -0.257,
-          -0.424,
+          -0.254,
+          -0.425,
           -0.261,
           0,
-          -0.484,
-          0.281,
-          0.02,
+          -0.485,
+          0.279,
+          0.019,
           0
         ]
       },
@@ -211,11 +211,11 @@
         },
         {
           "name": "forearmR",
-          "sx": -0.308
+          "sx": -0.145
         },
         {
           "name": "upper_armR",
-          "sx": -0.451
+          "sx": -0.385
         },
         {
           "name": "deltoidR",
@@ -255,20 +255,79 @@
         0
       ],
       "skinnedBBoxMin": [
-        0.059,
-        -0.457,
-        -0.517
+        0.057,
+        -0.361,
+        -0.559
       ],
       "skinnedBBoxMax": [
-        0.418,
-        -0.161,
+        0.412,
+        -0.128,
         -0.174
       ],
       "ndcCenter": [
-        0.75,
-        -1.72,
+        0.69,
+        -1.28,
         0.95
       ]
+    },
+    {
+      "name": "ArmsMesh_CPU",
+      "worldPos": [
+        0,
+        0,
+        0
+      ],
+      "camNear": 0.01,
+      "camFar": 6,
+      "camFov": 55,
+      "camWorldPos": [
+        0,
+        0,
+        0
+      ],
+      "materialType": "MeshStandardMaterial",
+      "hasMap": true,
+      "color": "#ffffff",
+      "visible": true,
+      "bones": 0,
+      "groupScale": 0.56,
+      "groupPos": [
+        0.285,
+        -0.3,
+        -0.449
+      ],
+      "palmDebug": {
+        "name": "handR",
+        "worldPos": [
+          0.198,
+          -0.176,
+          -0.439
+        ],
+        "worldQuat": [
+          0.748,
+          -0.108,
+          0.568,
+          -0.324
+        ],
+        "localQuat": [
+          -0.821,
+          -0.23,
+          0.444,
+          -0.275
+        ],
+        "restLocalQuat": [
+          -0.047,
+          0.016,
+          -0.13,
+          0.99
+        ],
+        "targetDist": 0
+      },
+      "boneSampleNames": null,
+      "matrixDump": null,
+      "boneChain": null,
+      "bindMatrix": null,
+      "boneInverse0": null
     }
   ]
 }
