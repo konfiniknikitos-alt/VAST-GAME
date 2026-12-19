@@ -32,7 +32,7 @@ if (!globalThis.ProgressEvent) globalThis.ProgressEvent = class { constructor(t,
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url) => {
   const u = url instanceof Request ? url.url : String(url);
-  const f = u.includes('psx_arms_rig') ? 'psx_arms_rig.glb'
+  const f = u.includes('fps_arms_rigged') ? 'fps_arms_rigged.glb'
     : u.includes('free_fps_arms') ? 'free_fps_arms_gameready_-_rigged.glb'
     : u.includes('ak.glb') ? 'ak47_biohazard.glb'
     : u.includes('.glb') ? '/tmp/arms_notex.glb' : null;
@@ -80,12 +80,18 @@ if (rotOv) {
   grip.vmOffset.hip.rotDeg = [r[0], r[1] ?? grip.vmOffset.hip.rotDeg[1], grip.vmOffset.hip.rotDeg[2]];
 }
 const armsOff = arg('armsoff');
+const armsScaleArg = arg('armsscale');
+if (armsScaleArg) grip.armsScale = parseFloat(armsScaleArg);
+const curlAxisArg = arg('curlaxis');
+if (curlAxisArg) grip.curlAxis = curlAxisArg;
+const armsOffAim = arg('armsoffaim');
+if (armsOffAim && POSE === 'aim') grip.armsOffset = armsOffAim.split(',').map(Number);
 if (armsOff) grip.armsOffset = armsOff.split(',').map(Number);
 
 // ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
 const vmScene = new THREE.Scene();
 const arms = new ArmsController(vmScene, grip);
-await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///psx_arms_rig.glb'); } });
+await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/fps_arms_rigged.glb'); } });
 
 const weaponRoot = new THREE.Group();
 vmScene.add(weaponRoot);
@@ -163,6 +169,7 @@ const PALETTE = {
   ak: [0.85, 0.85, 0.85],        // AK static parts: light gray
   arms_mesh0: [0.9, 0.25, 0.25], // skinned mesh 0: red
   arms_mesh1: [0.25, 0.4, 0.9],  // skinned mesh 1: blue
+  arms_mesh2: [0.3, 0.9, 0.3],   // skinned mesh 2: green
 };
 let meshIdx = 0;
 const akTris = []; collectTriangles(akRoot, PALETTE.ak, akTris);
@@ -269,6 +276,7 @@ function clipNear(P) {
 const rotY = new THREE.Matrix4().makeRotationY(YAW);
 const rotX = new THREE.Matrix4().makeRotationX(PITCH);
 for (const { P, color } of tris) {
+  const col = color || [1, 0, 1];
   const Pw = P.map((v) => v.clone().applyMatrix4(rotY).applyMatrix4(rotX));
   const Pc = clipNear(Pw);
   if (Pc.length < 3) continue;
@@ -302,7 +310,7 @@ for (const { P, color } of tris) {
       const bi = y * W + x;
       if (z < zbuf[bi]) {
         zbuf[bi] = z;
-        buf[bi * 3] = color[0] * shade; buf[bi * 3 + 1] = color[1] * shade; buf[bi * 3 + 2] = color[2] * shade;
+        buf[bi * 3] = col[0] * shade; buf[bi * 3 + 1] = col[1] * shade; buf[bi * 3 + 2] = col[2] * shade;
       }
     }
   }

@@ -75,8 +75,7 @@ class Game {
     // --- arms + weapon models ---
     const bootLog0 = (msg) => window.VAST_BootLog?.(msg);
     bootLog0('модели рук/оружия…');
-    const [armsGltf, weaponGltf] = await Promise.all([
-      this.loader.loadGLB('free_fps_arms_gameready_-_rigged.glb'),
+    const [weaponGltf] = await Promise.all([
       this.loader.loadGLB('ak47_biohazard.glb'),
     ]);
     bootLog0('модель оружия подключена');
@@ -416,6 +415,15 @@ class Game {
 
     this.vm.root.position.copy(pos);
     this.vm.root.rotation.copy(rot);
+
+    // Arms root follows the same hip↔aim blend so both hands stay in IK
+    // reach in every pose (measured reach optima, see grip.json).
+    const aHip = new THREE.Vector3().fromArray(gripConfig.armsOffset);
+    if (gripConfig.armsOffsetAim) {
+      aHip.lerp(new THREE.Vector3().fromArray(gripConfig.armsOffsetAim), k);
+    }
+    this.arms.group.position.copy(aHip);
+
     this.arms.markTargetsDirty();
     this.arms.pose();
     this.vm.setAspect(innerWidth, innerHeight);

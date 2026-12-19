@@ -14,23 +14,23 @@ import * as THREE from 'three';
 
 const CHAINS = {
   L: {
-    shoulder: 'shoulder.L', elbow: 'forearm.L', wrist: 'hand.L', palm: 'palm.01.L',
+    shoulder: 'Bicep.L', elbow: 'Forearm.L', wrist: 'Palm.L', palm: null,
     fingers: {
-      thumb: ['thumb.01.L', 'thumb.02.L', 'thumb.03.L'],
-      index: ['f_index.01.L', 'f_index.02.L', 'f_index.03.L'],
-      middle: ['f_middle.01.L', 'f_middle.02.L', 'f_middle.03.L'],
-      ring: ['f_ring.01.L', 'f_ring.02.L', 'f_ring.03.L'],
-      pinky: ['f_pinky.01.L', 'f_pinky.02.L', 'f_pinky.03.L'],
+      thumb: ['Thumb1.L', 'Thumb2.L', 'Thumb3.L'],
+      index: ['Index1.L', 'Index2.L', 'Index3.L'],
+      middle: ['Middle1.L', 'Middle2.L', 'Middle3.L'],
+      ring: ['Ring1.L', 'Ring2.L', 'Ring3.L'],
+      pinky: ['Pinky1.L', 'Pinky2.L', 'Pinky3.L'],
     },
   },
   R: {
-    shoulder: 'shoulder.R', elbow: 'forearm.R', wrist: 'hand.R', palm: 'palm.01.R',
+    shoulder: 'Bicep.R', elbow: 'Forearm.R', wrist: 'Palm.R', palm: null,
     fingers: {
-      thumb: ['thumb.01.R', 'thumb.02.R', 'thumb.03.R'],
-      index: ['f_index.01.R', 'f_index.02.R', 'f_index.03.R'],
-      middle: ['f_middle.01.R', 'f_middle.02.R', 'f_middle.03.R'],
-      ring: ['f_ring.01.R', 'f_ring.02.R', 'f_ring.03.R'],
-      pinky: ['f_pinky.01.R', 'f_pinky.02.R', 'f_pinky.03.R'],
+      thumb: ['Thumb1.R', 'Thumb2.R', 'Thumb3.R'],
+      index: ['Index1.R', 'Index2.R', 'Index3.R'],
+      middle: ['Middle1.R', 'Middle2.R', 'Middle3.R'],
+      ring: ['Ring1.R', 'Ring2.R', 'Ring3.R'],
+      pinky: ['Pinky1.R', 'Pinky2.R', 'Pinky3.R'],
     },
   },
 };
@@ -102,12 +102,12 @@ export class ArmsController {
   }
 
   async build(loader) {
-    const gltf = await loader.loadGLB('psx_arms_rig.glb');
+    const gltf = await loader.loadGLB('fps_arms_rigged.glb');
     const src = gltf.scene;
-    // NOTE: no stripToMeshes for this asset — the GLB contains only the arms
-    // mesh + its skeleton (+ an inert camera helper). Re-parenting bones into
-    // a new hierarchy desynchronizes the load-time boneInverses and was one
-    // of the suspected causes of invisible GPU-skinned vertices.
+    // Asset: "FPS arms (rigged only)" by para (opengameart.org, CC0), repacked
+    // from the original .blend: rest T-pose, single mesh, 37-bone skeleton
+    // (Bicep/Forearm/Palm + 15 finger bones per side), baked skin/fabric
+    // textures. Standard glTF layout: mesh node + bone nodes under one root.
 
     const s = this.grip.armsScale;
     this.group.scale.setScalar(s);
@@ -149,7 +149,7 @@ export class ArmsController {
     this.group.traverse((o) => {
       if (o.name) nameMap.set(o.name.replace(/[.\s]/g, ''), o);
     });
-    const byName = (n) => nameMap.get(n.replace(/[.\s]/g, ''));
+    const byName = (n) => (n ? nameMap.get(n.replace(/[.\s]/g, '')) : null);
     this.bones = {};
     for (const side of ['L', 'R']) {
       const c = CHAINS[side];
@@ -159,10 +159,13 @@ export class ArmsController {
         fingers: Object.fromEntries(Object.entries(c.fingers).map(
           ([k, names]) => [k, names.map(byName)])),
       };
-      // No placeholder caps: the PSX rig mesh is closed (sleeved), open-cut
-      // spheres would poke through the hand-painted texture.
-      // IK segment lengths from the rest pose (world space, includes armsScale).
+      // Missing-bone guard: fail loudly if a chain bone is not found instead
+      // of running IK into undefined bones (Council review recommendation).
       const S = this.bones[side].shoulder, E = this.bones[side].elbow, W = this.bones[side].wrist;
+      for (const [role, b] of [['shoulder', S], ['elbow', E], ['wrist', W]]) {
+        if (!b) throw new Error(`fps_arms_rigged.glb: ${role} bone not found for side ${side}`);
+      }
+      // IK segment lengths from the rest pose (world space, includes armsScale).
       S.updateWorldMatrix(true, true);
       const sp = new THREE.Vector3().setFromMatrixPosition(S.matrixWorld);
       const ep = new THREE.Vector3().setFromMatrixPosition(E.matrixWorld);
@@ -213,17 +216,36 @@ export class ArmsController {
       new THREE.Matrix4().makeBasis(x, y, z));
   }
 
-  /** Wrist orientation = rest(bind) world orientation × small tunable delta.
-   * The bind pose of this arms model already holds a rifle, so absolute
-   * basis frames over-rotate the wrist bones and LBS stretches hand vertices
-   * into "cones". Anchoring to the rest quat keeps skinning coherent; the
-   * delta (grip.json wristDeltaDeg, degrees) fine-tunes the wrap. */
+  /** Wrist orientation.
+   * 'basis' mode (preferred): the wrist world quat is built from explicit
+   * grip.json wristBasis[side] vectors given in WEAPON-LOCAL space:
+   *   fingers — direction the extended fingers leave the knuckles,
+   *   normal  — palm-facing direction (= finger curl side, maps to the
+   *             Palm bone local +Z for both hands of this rig),
+   *   third axis (bone local X) = fingers × normal (pinky side for R,
+   *   thumb side for L — measured on the rig rest pose in Blender).
+   * 'rest' mode: bind-pose world quat × small wristDeltaDeg tune. */
   _wristQuat(side) {
+    const wb = this.grip.wristBasis?.[side === 'R' ? 'right' : 'left'];
+    const extra = side === 'R' ? this.targetR.extra : this.targetL.extra;
+    if (wb && wb.fingers && wb.normal) {
+      const axes = this._weaponAxes();
+      const f = new THREE.Vector3().fromArray(wb.fingers).normalize();
+      const n = new THREE.Vector3().fromArray(wb.normal).normalize();
+      const x = new THREE.Vector3().crossVectors(f, n).normalize();
+      const n2 = new THREE.Vector3().crossVectors(x, f).normalize();
+      const qBasis = ArmsController._basisQuat(x, f, n2);
+      const delta = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+        THREE.MathUtils.degToRad(wb.deltaDeg?.[0] || 0),
+        THREE.MathUtils.degToRad(wb.deltaDeg?.[1] || 0),
+        THREE.MathUtils.degToRad(wb.deltaDeg?.[2] || 0), 'XYZ'));
+      return axes.q.clone().multiply(qBasis).multiply(delta)
+        .multiply(new THREE.Quaternion().fromArray(extra));
+    }
     const rest = this.restWorldQuat[side];
     const d = (this.grip.wristDeltaDeg?.[side.toLowerCase()]) || [0, 0, 0];
     const delta = new THREE.Quaternion().setFromEuler(new THREE.Euler(
       THREE.MathUtils.degToRad(d[0]), THREE.MathUtils.degToRad(d[1]), THREE.MathUtils.degToRad(d[2]), 'XYZ'));
-    const extra = side === 'R' ? this.targetR.extra : this.targetL.extra;
     return rest.clone().multiply(delta).multiply(new THREE.Quaternion().fromArray(extra));
   }
 
