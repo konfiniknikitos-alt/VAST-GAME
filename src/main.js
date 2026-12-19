@@ -21,7 +21,7 @@ class Game {
   }
 
   async init() {
-    window.VAST_BootLog?.('движок 19.12.4: модули загружены, старт');
+    window.VAST_BootLog?.('движок 19.12.5: модули загружены, старт');
     const app = document.getElementById('app');
     const bar = document.querySelector('#bar .fill');
     const loadmsg = document.getElementById('loadmsg');
