@@ -103,6 +103,9 @@
       if (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.e2b.app') || sessionStorage.getItem('vastGate') === '1') return;
       window.__VAST_WAIT_GATE__ = true;
       const HASH = 'fc628e82b35bf3f1e1db24bfd08a6a5d4a2bef1d200098a4b1f3c983240f0fb5';
+      // This inline script runs BEFORE the #hud markup below is parsed, so all
+      // DOM lookups must wait for DOMContentLoaded (crashed here on Pages).
+      const init = () => {
       const el = document.getElementById('gate');
       const inp = document.getElementById('gpass');
       const err = document.getElementById('gerr');
@@ -127,6 +130,9 @@
       document.getElementById('gbtn').addEventListener('click', tryPass);
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryPass(); });
       window.VAST_BootLog('gate: требуется пароль');
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+      else init();
     })();
   </script>
   <div id="hud">
