@@ -172,6 +172,40 @@ class Game {
         self.arms.setOpts(patch);
         return self.arms.opts;
       },
+      /** Visual debugging of the arms render path: replace skinned-mesh
+       * materials with flat colors to separate geometry vs material/texture
+       * defects in screenshots ('flat' = magenta arms, 'normal' = geometry
+       * shading, 'restore' = original materials). */
+      armDebug: (mode) => {
+        const meshes = [];
+        self.arms.group.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+        const out = { meshes: meshes.map((m) => ({
+          name: m.name,
+          materialType: m.material?.type,
+          materialName: m.material?.name ?? null,
+          hasMap: !!m.material?.map,
+          mapImage: m.material?.map?.image ? (m.material.map.image.width ?? 0) : null,
+          color: m.material?.color ? `#${m.material.color.getHexString()}` : null,
+          vertexColors: !!m.material?.vertexColors,
+          morphTargets: m.geometry?.morphAttributes ? Object.keys(m.geometry.morphAttributes) : [],
+          visible: m.visible,
+        })) };
+        if (mode === 'flat') {
+          for (const m of meshes) {
+            m.userData._origMat ??= m.material;
+            m.material = new THREE.MeshBasicMaterial({ color: 0x00ff00, side: THREE.DoubleSide });
+          }
+        } else if (mode === 'normal') {
+          for (const m of meshes) {
+            m.userData._origMat ??= m.material;
+            m.material = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+          }
+        } else if (mode === 'restore') {
+          for (const m of meshes) if (m.userData._origMat) m.material = m.userData._origMat;
+        }
+        return out;
+      },
+
       /** Runtime LBS verification: exact linear-blend-skinning evaluation of
        * the arm meshes (same math the GPU does) + bone chain report. */
       armsGripReport: () => {

@@ -84,6 +84,14 @@ test('viewmodel lab screenshot (arms + weapon)', async ({ page }) => {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/vm-diag-nocurl.png` });
   await page.evaluate(() => window.VAST.gripConfig({ fingerCurlScale: 1 }));
+
+  // Arms render-path diagnosis: flat green basic material reveals GEOMETRY
+  // as-is (no textures/lighting); report enumerates materials/textures.
+  const dbg = await page.evaluate(() => window.VAST.armDebug('flat'));
+  console.log('ARMS DEBUG:', JSON.stringify(dbg, null, 1));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/vm-diag-flat.png` });
+  await page.evaluate(() => window.VAST.armDebug('restore'));
 });
 
 test('viewmodel combat + aim screenshot', async ({ page }) => {
