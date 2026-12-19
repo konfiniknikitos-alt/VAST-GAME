@@ -64,7 +64,7 @@ function extractJson(text) {
   return JSON.parse(t.slice(a, b + 1));
 }
 
-async function tylerChat(model, system, user, { maxTokens = 4000, timeoutMs = 300000 } = {}) {
+async function tylerChat(model, system, user, { maxTokens = 8000, timeoutMs = 420000 } = {}) {
   // Reasoning models (gpt-6.3-astra, gemini-4-argon, claude-opus, grok) can burn
   // the whole budget with thinking → content:null. Guard: generous max_tokens,
   // content fallback to reasoning_content/text, retry once (with doubled budget)
@@ -90,13 +90,16 @@ async function tylerChat(model, system, user, { maxTokens = 4000, timeoutMs = 30
       }
       const j = await res.json();
       const msg = j.choices?.[0]?.message ?? {};
-      const text = String(msg.content ?? msg.reasoning_content ?? j.choices?.[0]?.text ?? '');
-      if (!text.trim()) {
-        const err = new Error(`empty content (finish=${j.choices?.[0]?.finish_reason}, usage=${JSON.stringify(j.usage ?? {})} model=${model})`);
-        err.status = 599; err.empty = true;
-        throw err;
-      }
-      return text;
+      const content = String(msg.content ?? j.choices?.[0]?.text ?? '');
+      const reasoning = String(msg.reasoning_content ?? '');
+      const hasJson = (t) => { try { extractJson(t); return true; } catch { return false; } };
+      if (hasJson(content)) return content;
+      // Reasoning models may exhaust the budget while thinking (finish=length,
+      // content null) — their reasoning text is NOT the answer: retry bigger.
+      if (hasJson(reasoning)) return reasoning; // rare: JSON inside reasoning
+      const err = new Error(`no JSON in answer (finish=${j.choices?.[0]?.finish_reason}, completion=${j.usage?.completion_tokens ?? '?'} tokens, model=${model})`);
+      err.status = 599; err.empty = true;
+      throw err;
     } finally { clearTimeout(t); }
   };
   try { return await call(maxTokens); }
@@ -105,7 +108,7 @@ async function tylerChat(model, system, user, { maxTokens = 4000, timeoutMs = 30
     if (!retriable) throw err;
     log(`${model} ${err.status ?? 'timeout'} → retry in 25s${err.empty ? ' (doubled budget)' : ''}`);
     await new Promise((r) => setTimeout(r, 25000));
-    return call(err.empty ? Math.min(maxTokens * 2, 8000) : maxTokens);
+    return call(err.empty ? Math.min(maxTokens * 2, 24000) : maxTokens);
   }
 }
 
