@@ -1,0 +1,282 @@
+{
+  "stamp": "2026-12-19T09:28:40.504Z",
+  "auditors": "auto",
+  "local": {
+    "ok": true,
+    "model": "onnx-community/gemma-3-4b-it-ONNX",
+    "score": 80,
+    "metrics": {
+      "images": 2,
+      "promptTokens": 987,
+      "loadMs": 17560,
+      "genMs": 466061,
+      "totalMs": 489788,
+      "peakRssMB": 6771,
+      "dtype": "q4f16",
+      "engine": "@huggingface/transformers (WASM ORT, CPU)"
+    }
+  },
+  "gemini": {
+    "ok": true,
+    "model": "gemini-3.5-flash-lite",
+    "score": 50
+  },
+  "experts": [
+    {
+      "role": "Chief Architect",
+      "fam": "openai",
+      "model": "gpt-6.3-astra",
+      "modelErrors": []
+    },
+    {
+      "role": "Adversarial Reviewer",
+      "fam": "google",
+      "model": "gemini-4-argon",
+      "modelErrors": []
+    },
+    {
+      "role": "Optimization Engineer",
+      "fam": "anthropic",
+      "model": "claude-opus-5.5",
+      "modelErrors": []
+    },
+    {
+      "role": "Independent Researcher",
+      "fam": "xai",
+      "model": "grok-4.7",
+      "modelErrors": []
+    }
+  ],
+  "limitations": [],
+  "verdicts": {
+    "architect": "FAIL",
+    "adversary": "FAIL",
+    "optimizer": "FAIL"
+  },
+  "fixes": [
+    {
+      "file": "weapon/grip.json",
+      "change": "Добавить armsYawDeg (значение 0 для начала) либо удалить его чтение из кода; синхронизировать схему grip.json с тем, что реально читает ArmsController.",
+      "priority": 1,
+      "confidence": 85,
+      "from": "adversary"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Чтение всех числовых полей grip.json через `?? 0` и валидация Number.isFinite перед записью в кватернион/матрицу; при NaN — явный throw или error-лог, а не тихое отравление world matrix.",
+      "priority": 1,
+      "confidence": 90,
+      "from": "adversary"
+    },
+    {
+      "file": "grip.json",
+      "change": "Добавить все поля, которые читает код (в первую очередь armsYawDeg, а также yaw/roll в rotDeg для hip/aim-поз), вместо отсутствующих значений; зафиксировать схему и версию конфига.",
+      "priority": 1,
+      "confidence": 92,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Валидация конфига при загрузке + guard на Number.isFinite для armsYawDeg и всех углов (дефолт вместо undefined); после каждого шага IK проверять quaternion/matrix на конечность и один раз логировать/бросать в dev-режиме — устраняет NaN-исчезновение руки.",
+      "priority": 1,
+      "confidence": 90,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Проверить и исправить место применения _wristQuat: либо возвращать локальный для кости кватернион (через inverse world quat родителя), либо явно конвертировать world→local; исключить двойной поворот.",
+      "priority": 1,
+      "confidence": 78,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Ориентация кисти: строить базис из forward = normalize(W − E) и осей weaponRoot (forward/up оружия), ортонормировать (Gram–Schmidt/Quaternion.setFromRotationMatrix), а не брать restWorldQuat bind-позы. Это лечит категорию grip архитектурно.",
+      "priority": 1,
+      "confidence": 82,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "_wristQuat: выводить ориентацию кисти из направления предплечья (E→W, dir2) и осей оружия (_weaponAxes()), а не из restWorldQuat bind-позы. restWorldQuat оставить только как базу для wristDeltaDeg/extraQuat поверх weapon-space.",
+      "priority": 2,
+      "confidence": 85,
+      "from": "adversary"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Проверить место применения _wristQuat: если мировой кватернион пишется в локальный quaternion кости — перевести в локальный через inverse(parentWorldQuat), иначе двойной поворот.",
+      "priority": 2,
+      "confidence": 80,
+      "from": "adversary"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Якоря хранить в weapon-local space; каждый кадр W = weaponRoot.matrixWorld × localAnchor. Убрать зависимость от _targetsDirty как контракта, оставить флаг только как debug-инвалидацию кеша.",
+      "priority": 2,
+      "confidence": 88,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "В setFromUnitVectors-пути добавить обработку антипараллельных векторов: при dot < -0.9999 использовать фиксированную ортогональную ось (например, перпендикуляр к d1Rest), исключить произвольный флип локтя/кисти.",
+      "priority": 2,
+      "confidence": 86,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Инструментировать reach: slack_i = |S→target_i| / ((l1+l2)*0.999) для каждого якоря, экспонировать в debug-HUD и CI-ассерт при slack > 1.0; при клампе явно писать предупреждение с именем якоря.",
+      "priority": 2,
+      "confidence": 92,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Зафиксировать порядок кадра в одном методе tick(): weaponRoot update (bob/sway/recoil/aim) → IK рук → updateMatrixWorld скелета → render; вынести вызов IK из произвольных мест сцены.",
+      "priority": 2,
+      "confidence": 82,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Капы (elbowCap/shoulderCap/wristCap): общий материал/геометрия или InstancedMesh, радиусы привязать к масштабу viewmodel; опционально отключать в финале.",
+      "priority": 3,
+      "confidence": 80,
+      "from": "architect"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Вторая фаза _solveArm: явно посчитать дугу локтя от уже повёрнутого направления (q1 * d2Rest) и добавить отладочную метрику |W_actual − targetPos|; при > допуска — лог.",
+      "priority": 3,
+      "confidence": 75,
+      "from": "adversary"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Хранить якоря хвата в weapon-local space и трансформировать их матрицей weaponRoot каждый кадр; убрать _targetsDirty как источник рассинхрона. Зафиксировать порядок: weapon update → IK → skeleton update → render.",
+      "priority": 3,
+      "confidence": 85,
+      "from": "adversary"
+    },
+    {
+      "file": "grip.json",
+      "change": "fingerCurl поднять до 0.85–0.95, thumb до 0.5–0.7 (или вычислять из расстояния якоря до поверхности цевья/рукоятки); отдельно задать curl для мизинца/безымянного, чтобы получить обхват, а не касание.",
+      "priority": 3,
+      "confidence": 72,
+      "from": "optimizer"
+    },
+    {
+      "file": "tools/ci/viewmodel_metrics",
+      "change": "Детерминированные метрики в CI: NDC-проекция муфты/дула/кистей, угол оси grip→muzzle в NDC относительно эталона, bbox оружия в долях кадра, доля пикселей экрана под руки; пороги калибровать по IMG_1563.jpeg вручную.",
+      "priority": 3,
+      "confidence": 86,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Метрика reach: slack = |S→target|/(l1+l2); при slack ≥ 0.999 логировать и/или компенсировать сдвигом ArmsGroup/плеча, а не молча клампить.",
+      "priority": 4,
+      "confidence": 80,
+      "from": "adversary"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Гард сингулярности в setFromUnitVectors: при dot ≈ -1 выбирать детерминированную перпендикулярную ось (например, по pole/up) вместо произвольной.",
+      "priority": 4,
+      "confidence": 75,
+      "from": "adversary"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Инструментировать NDC-проекцию оси grip→muzzle в hip и aim и калибровать yaw/roll/offset по метрике, а не по Euler-числам; порог — отклонение проекции от эталона в долях экрана.",
+      "priority": 4,
+      "confidence": 70,
+      "from": "adversary"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Пул временных объектов уровня модуля (Vector3/Quaternion/Matrix4/Euler) и замена new/clone/getWorldQuaternion(new Quaternion) в _computeTargets/_solveArm/_wristQuat/_weaponAxes на in-place операции; цель — 0 аллокаций на кадр в IK-пути.",
+      "priority": 4,
+      "confidence": 90,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Заменить shoulder.updateWorldMatrix(true, true) на точечное обновление только цепочки плечо→локоть→кисть (updateWorldMatrix(true,false) по нужным костям); пальцы обновлять отдельно и не каждый кадр, если они не меняются.",
+      "priority": 4,
+      "confidence": 85,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Сферы-заглушки: одна общая unit-SphereGeometry и один общий материал, радиус задавать как matrixWorld.getMaxScaleOnAxis() * localRadius; либо вынести маркеры под debug-флаг, чтобы не влиять на визуал и на 6 draw call в проде.",
+      "priority": 5,
+      "confidence": 86,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Курл пальцев: per-finger curlAxis/curlSign в конфиге (thumb отдельно), с проверкой локальных осей цепочек Finger_1_*/Finger_2_*/Finger_3_*; единый 'x' для всех заменить.",
+      "priority": 6,
+      "confidence": 72,
+      "from": "architect"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Проверить _solveArm: направление d2 должно считаться в базисе уже повёрнутого плеча, а не от rest-направления; при подтверждении — устранить двойной поворот локтя.",
+      "priority": 6,
+      "confidence": 62,
+      "from": "architect"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Ограниченная компенсация невязки: при выходе цели за [|l1−l2|, l1+l2] сдвигать корневую кость Root_01 в пределах лимита (≤0.04 м) с логированием overflow; в штатном режиме трансляция = 0.",
+      "priority": 7,
+      "confidence": 72,
+      "from": "architect"
+    },
+    {
+      "file": "grip.json",
+      "change": "Вывести дельту yaw/roll из проекции +Z оружия в NDC под целевой вектор (~30° вверх-влево к центру) с учётом weaponYawDeg=180 и rest-позы; зафиксировать числа в конфиге после замера, не подбирать диапазон.",
+      "priority": 7,
+      "confidence": 70,
+      "from": "architect"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Добавить валидацию при загрузке: assert left.z > right.z + 0.1, проекция обоих якорей в NDC внутри фрустума, и рантайм-лог невязки IK (|solvedWristWorld − target|); в dev-сборке fail-fast.",
+      "priority": 8,
+      "confidence": 88,
+      "from": "architect"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Удалить мёртвый WRIST_BASIS_FIX и убрать двойную аллокацию localToWorld(p.clone()) при уже созданном p — только читаемость и единичные аллокации, на сходство не влияет.",
+      "priority": 8,
+      "confidence": 95,
+      "from": "optimizer"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "Заменить _targetsDirty-схему: создать anchor-узлы Object3D детьми weaponRoot (gripR/gripL), читать их matrixWorld.elements в preallocated Vector3; _computeTargets() считать всегда, без флага.",
+      "priority": 9,
+      "confidence": 88,
+      "from": "architect"
+    },
+    {
+      "file": "ArmsController.js",
+      "change": "_wristQuat(): брать мировую ориентацию оружия (weaponRoot.getWorldQuaternion) × per-hand offset из grip.json (wristDeltaDeg), вместо restWorldQuat; синхронизировать кисть с рукоятью/цевьём в hip, aim и отдаче.",
+      "priority": 9,
+      "confidence": 86,
+      "from": "architect"
+    },
+    {
+      "file": "grip.json",
+      "change": "Исправить инверсию якорей: left.pos.z должен быть больше right.pos.z по +Z (дуло), ориентировочно right.z=+0.18, left.z=+0.44…0.50; пересчитать x/y под цевьё и рукоятку, сохранив соглашение +Z-дуло.",
+      "priority": 10,
+      "confidence": 92,
+      "from": "architect"
+    }
+  ]
+}
