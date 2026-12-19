@@ -198,6 +198,8 @@ class Game {
         self.arms.group.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
         // CPU-skinned static meshes live directly in the vm scene.
         self.vm.scene.traverse((o) => { if (o.name && o.name.endsWith('_CPU')) meshes.push(o); });
+        // Skeleton experiments in 'probe' need real skinned meshes only.
+        const skinnedOnly = meshes.filter((m) => m.isSkinnedMesh);
         // Renderer stats from the last frame: if the arms draw call happens,
         // triangles will exceed the weapon-only baseline (~35k); if the
         // program fails to compile the mesh is silently skipped.
@@ -373,7 +375,7 @@ class Game {
           res.skinned = countColor(green);
           // (b) static box at each skinned mesh world position
           const boxes = [];
-          for (const m of meshes) {
+          for (const m of skinnedOnly) {
             m.visible = false;
             const box = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2),
               new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
@@ -386,7 +388,7 @@ class Game {
           res.staticBoxAtMeshPos = countColor(green);
           for (const b of boxes) probeScene.remove(b);
           // (c) identity-skeleton skinning
-          for (const m of meshes) {
+          for (const m of skinnedOnly) {
             m.visible = true;
             m.userData._savedBind = { bm: m.bindMatrix.clone(), bmi: m.bindMatrixInverse.clone(), bi: m.skeleton.boneInverses.map((x) => x.clone()) };
             const meshWorldInv = m.matrixWorld.clone().invert();
@@ -399,7 +401,7 @@ class Game {
           res.identitySkeleton = countColor(green);
           // (d) bind-to-current: inverses = inverse(bone.matrixWorld) NOW.
           // GPU then renders the mesh exactly at its RAW (unskinned) place.
-          for (const m of meshes) {
+          for (const m of skinnedOnly) {
             m.skeleton.boneInverses = m.skeleton.bones.map((b) => b.matrixWorld.clone().invert());
           }
           probeScene.updateMatrixWorld(true);
@@ -411,7 +413,7 @@ class Game {
           r.render(probeScene, cam);
           res.restBindToCurrent = countColor(green);
           // restore skeleton + pose
-          for (const m of meshes) {
+          for (const m of skinnedOnly) {
             const s = m.userData._savedBind;
             m.bindMatrix.copy(s.bm);
             m.bindMatrixInverse.copy(s.bmi);
