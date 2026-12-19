@@ -1,0 +1,55 @@
+{
+  "weaponSector": "правый нижний сектор экрана",
+  "handsVisible": true,
+  "handsTouchWeapon": true,
+  "fingersReadable": true,
+  "barrelDirection": "стреляет вправо, слегка отклонено вправо",
+  "proportions": "пропорции рук и оружия примерно одинаковые",
+  "grip": "оценка хвата: чуть более свободный, чем на эталоне",
+  "artifacts": [
+    "Небольшой артефакт в виде текста 'WASD движение, SHIFT, SPACE, прицел, ЛКМ огонь, Н оружие' в левом нижнем углу экрана."
+  ],
+  "issues": [
+    {
+      "id": "V-01",
+      "priority": "medium",
+      "category": "angle",
+      "screenshot": "vm.png",
+      "expectation": "Оружие должно быть немного ближе к центру экрана, угол обзора чуть менее выражен.",
+      "reality": "Оружие немного смещено вправо, угол обзора более широкий.",
+      "howToFix": "Скорректировать позицию оружия в viewmodel, уменьшить угол обзора при отображении оружия."
+    },
+    {
+      "id": "V-02",
+      "priority": "low",
+      "category": "other",
+      "screenshot": "vm.png",
+      "expectation": "Текст в нижнем левом углу должен отсутствовать.",
+      "reality": "Текст 'WASD движение, SHIFT, SPACE, прицел, ЛКМ огонь, Н оружие' отображается в нижнем левом углу.",
+      "howToFix": "Удалить или перенести текст, чтобы он не мешал обзору."
+    }
+  ],
+  "positives": [
+    "Положение рук относительно оружия примерно одинаковое.",
+    "Оружие видно в поле зрения."
+  ],
+  "confidence": 85,
+  "score": 80,
+  "_meta": {
+    "model": "onnx-community/gemma-3-4b-it-ONNX",
+    "metrics": {
+      "images": 2,
+      "promptTokens": 987,
+      "loadMs": 18315,
+      "genMs": 285250,
+      "totalMs": 308677,
+      "peakRssMB": 6735,
+      "dtype": "q4f16",
+      "engine": "@huggingface/transformers (WASM ORT, CPU)"
+    },
+    "images": [
+      "IMG_1563.jpeg",
+      "vm.png"
+    ]
+  }
+}
