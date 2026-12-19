@@ -51,13 +51,21 @@
         line.textContent = `[${new Date().toISOString().slice(11, 23)}] ${msg}`;
         box.appendChild(line);
         while (box.childElementCount > 60) box.removeChild(box.firstChild);
-        // Mirror the current boot step into the big loader message so slow
-        // proxied transfers are visibly progressing (not a frozen "загрузка…").
-        if (!/^ERROR|^REJECTION/.test(msg)) {
-          const lm = document.getElementById('loadmsg');
-          if (lm) lm.textContent = msg;
-        }
+        // Mirror EVERY boot step (incl. errors) into the big loader message so
+        // slow proxied transfers / module failures are visible at a glance.
+        const lm = document.getElementById('loadmsg');
+        if (lm) lm.textContent = msg;
       };
+      // Fresh-HTML marker: if the big message never changes from this, the
+      // browser is running a cached copy of the old page.
+      const lm0 = document.getElementById('loadmsg');
+      if (lm0) lm0.textContent = 'движок 19.12.3 · загрузка…';
+      window.setTimeout(() => {
+        if (!window.VAST_BOOT_OK) {
+          const lm = document.getElementById('loadmsg');
+          if (lm) lm.textContent = 'застряло? обновите страницу (Ctrl+Shift+R)';
+        }
+      }, 15000);
       window.addEventListener('error', (e) => window.VAST_BootLog(`ERROR ${e.message} @ ${e.filename}:${e.lineno}`));
       window.addEventListener('unhandledrejection', (e) => window.VAST_BootLog(`REJECTION ${e.reason?.stack || e.reason}`));
     })();

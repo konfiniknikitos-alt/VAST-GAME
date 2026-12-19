@@ -21,6 +21,7 @@ class Game {
   }
 
   async init() {
+    window.VAST_BootLog?.('движок 19.12.3: модули загружены, старт');
     const app = document.getElementById('app');
     const bar = document.querySelector('#bar .fill');
     const loadmsg = document.getElementById('loadmsg');
@@ -121,6 +122,7 @@ class Game {
     renderer.compile(this.vm.scene, this.vm.camera);
     bootLog('шейдеры готовы, запуск…');
     loaderEl.classList.add('hidden');
+    window.VAST_BOOT_OK = true; // watchdog in index.html stops firing
     this.ui.ammoBox.classList.remove('hidden');
     this.ui.hint.classList.remove('hidden');
     this.ui.crosshair.classList.remove('hidden');

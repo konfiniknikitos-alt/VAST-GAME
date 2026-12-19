@@ -32,6 +32,11 @@ const serveRootModels = () => ({
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
       const url = (req.url ?? '').split('?')[0];
+      // Console log of key requests: visible in the dev-server process output
+      // so remote preview sessions can be diagnosed without browser access.
+      if (url === '/' || url.startsWith('/models/') || url.startsWith('/src/')) {
+        console.log(`[req] ${req.method} ${url}`);
+      }
       if (!url.startsWith('/models/')) return next();
       const file = decodeURIComponent(url.slice('/models/'.length));
       const p = resolve(__dirname, file);
