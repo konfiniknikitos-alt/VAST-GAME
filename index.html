@@ -51,6 +51,12 @@
         line.textContent = `[${new Date().toISOString().slice(11, 23)}] ${msg}`;
         box.appendChild(line);
         while (box.childElementCount > 60) box.removeChild(box.firstChild);
+        // Mirror the current boot step into the big loader message so slow
+        // proxied transfers are visibly progressing (not a frozen "загрузка…").
+        if (!/^ERROR|^REJECTION/.test(msg)) {
+          const lm = document.getElementById('loadmsg');
+          if (lm) lm.textContent = msg;
+        }
       };
       window.addEventListener('error', (e) => window.VAST_BootLog(`ERROR ${e.message} @ ${e.filename}:${e.lineno}`));
       window.addEventListener('unhandledrejection', (e) => window.VAST_BootLog(`REJECTION ${e.reason?.stack || e.reason}`));

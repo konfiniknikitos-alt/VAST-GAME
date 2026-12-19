@@ -28,7 +28,11 @@ class Game {
 
     const onProgress = (url, loaded, total) => {
       if (total) bar.style.width = `${Math.round((loaded / total) * 100)}%`;
-      if (url) window.VAST_BootLog?.(`progress ${Math.round(loaded / 1024)}KB ${url.split('/').pop().replace(/%20/g, ' ')}`);
+      const name = url ? url.split('/').pop().replace(/%20/g, ' ') : '';
+      const pct = total ? ` ${Math.round((loaded / total) * 100)}%` : ` ${Math.round(loaded / 1024)}KB`;
+      const lm = document.getElementById('loadmsg');
+      if (lm && name) lm.textContent = `загрузка ${name}${pct}`;
+      if (url) window.VAST_BootLog?.(`progress ${Math.round(loaded / 1024)}KB ${name}`);
     };
 
     const manager = new THREE.LoadingManager();
