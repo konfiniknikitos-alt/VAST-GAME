@@ -208,11 +208,16 @@ class Game {
           programs: info.programs.length,
           geometries: info.memory.geometries,
           textures: info.memory.textures,
+          weaponTris: (() => { let t = 0; self.vm.weaponRoot.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) t += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3; }); return Math.round(t); })(),
+          armsTris: (() => { let t = 0; meshes.forEach((o) => { t += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3; }); return Math.round(t); })(),
         };
         const cam = self.vm.camera;
         const out = { renderStats: stats, meshes: meshes.map((m) => {
           const info = {
             name: m.name,
+            worldPos: m.matrixWorld ? [+m.matrixWorld.elements[12].toFixed(3), +m.matrixWorld.elements[13].toFixed(3), +m.matrixWorld.elements[14].toFixed(3)] : null,
+            camNear: cam.near, camFar: cam.far, camFov: +cam.fov.toFixed(1),
+            camWorldPos: (() => { const p = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld); return [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)]; })(),
             materialType: m.material?.type,
             hasMap: !!m.material?.map,
             color: m.material?.color ? `#${m.material.color.getHexString()}` : null,
