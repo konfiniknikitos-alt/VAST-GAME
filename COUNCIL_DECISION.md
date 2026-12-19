@@ -1,4 +1,4 @@
-# COUNCIL_DECISION — 2026-12-19T17:16:55.663Z
+# COUNCIL_DECISION — 2026-12-19T18:02:45.682Z
 **Эксперты:** Chief Architect=NONE (openai) · Adversarial Reviewer=NONE (google) · Optimization Engineer=NONE (anthropic) · Independent Researcher=NONE (xai)
 **Ограничения:** ни одна модель экспертов недоступна
 
@@ -33,4 +33,4 @@
 
 ## Визуальная проверка (участие)
 - Local VLM: OK (onnx-community/gemma-3-4b-it-ONNX)
-- Gemini: PENDING/НЕДОСТУПЕН (No number after minus sign in JSON at position 1561)
+- Gemini: OK (gemini-3.5-flash-lite)
