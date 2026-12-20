@@ -16,15 +16,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download reference video from Dropbox
+      - name: Download reference video from Dropbox (multi-form fallback)
         run: |
-          curl -fL --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
-            -o /tmp/ref_video.mov \
-            "https://www.dropbox.com/scl/fi/0mtpv4tvj5p3mua1vv624/ScreenRecording_12-20-2026-03-32-52_1.mov?rlkey=56pgz6pfb57sjzo0wq47lans8&st=czpllswl&dl=1"
+          set -x
+          BASE_PATH="scl/fi/0mtpv4tvj5p3mua1vv624/ScreenRecording_12-20-2026-03-32-52_1.mov"
+          RLKEY="56pgz6pfb57sjzo0wq47lans8"
+          declare -a URLS=(
+            "https://www.dropbox.com/${BASE_PATH}?rlkey=${RLKEY}&st=czpllswl&dl=1"
+            "https://www.dropbox.com/${BASE_PATH}?rlkey=${RLKEY}&dl=1"
+            "https://dl.dropboxusercontent.com/${BASE_PATH}?rlkey=${RLKEY}&dl=1"
+            "https://www.dropbox.com/${BASE_PATH}?rlkey=${RLKEY}&dl=0"
+          )
+          OK=""
+          for i in "${!URLS[@]}"; do
+            u="${URLS[$i]}"
+            code=$(curl -sL -A "Mozilla/5.0" -o /tmp/cand.mov -w "%{http_code}" --max-time 120 "$u" || echo "curl_fail")
+            size=$(stat -c%s /tmp/cand.mov 2>/dev/null || echo 0)
+            kind=$(head -c 16 /tmp/cand.mov 2>/dev/null | od -An -tx1 | head -1)
+            echo "variant $i: code=$code size=$size head=$kind"
+            if [ "$code" = "200" ] && [ "$size" -gt 1000000 ] && ! head -c 300 /tmp/cand.mov | grep -qi "html"; then
+              cp /tmp/cand.mov /tmp/ref_video.mov; OK="variant $i"; break
+            fi
+          done
+          if [ -z "$OK" ]; then
+            echo "::error::All Dropbox variants failed"
+            ls -la /tmp/cand.mov 2>/dev/null; head -c 500 /tmp/cand.mov 2>/dev/null
+            exit 1
+          fi
+          echo "SUCCESS via $OK"
           ls -lh /tmp/ref_video.mov
-          file /tmp/ref_video.mov || true
-          # sanity: not an HTML error page (Dropbox sometimes returns those)
-          head -c 200 /tmp/ref_video.mov | grep -qi "html" && { echo "::error::Got HTML instead of video"; head -c 300 /tmp/ref_video.mov; exit 1; }
 
       - name: Commit video to the repo (sandbox pulls via api.github.com)
         run: |
