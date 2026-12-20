@@ -1,5 +1,5 @@
-# VAST Visual Review — 2026-12-20T19:21:06.770Z
-**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50668015083 · **Вердикт:** `needs_work` · **Оценка:** 75/100
+# VAST Visual Review — 2026-12-20T19:31:31.637Z
+**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50669468857 · **Вердикт:** `needs_work` · **Оценка:** 75/100
 
 
 ## Провайдеры (попытки)
@@ -9,35 +9,29 @@
 
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
-- Композиция: Weapon is positioned in the lower right quadrant, pointing towards the center, closely matching the reference composition.
-- Хват: Right hand is gripping the handle properly, but the left hand on the handguard needs minor adjustments to match the contact angle and finger positioning of the reference.
-- Пропорции: Weapon scale and hand proportions relative to the screen space are well-balanced and close to the Rust standard.
-- Перспектива: Viewmodel FOV and barrel angle (~30 degrees up-left) align well with the reference.
+- Композиция: Оружие расположено в правом нижнем секторе кадра, направление ствола вверх-влево близко к эталону.
+- Хват: Правая рука удерживает рукоятку, левая рука касается цевья снизу, но пальцы левой руки выходят за габариты цевья и слегка парят в воздухе.
+- Пропорции: Масштаб оружия и предплечий близок к эталону, но угол обзора (FOV) viewmodel требует небольшой корректировки для более плотной компоновки.
+- Перспектива: Перспектива корректна, однако ракурс кисти левой руки выглядит менее естественным по сравнению с эталоном.
 
 ## Найденные ошибки (по приоритету)
-### [MEDIUM] V-001: Left hand contact with handguard
-- **Скриншот:** vm.png · **Категория:** grip
-- **Ожидание:** Fingers firmly wrap around and touch the handguard without gaps
-- **Факт:** Fingers appear slightly detached or floating above the left side of the handguard
-- **Как исправить:** Adjust left hand position offset in grip.json: anchors.left.pos by shifting Z -0.02 and increasing fingerCurl intensity
-### [LOW] V-002: Unwanted crosshair overlay in lab mode
-- **Скриншот:** vm.png · **Категория:** other
-- **Ожидание:** Clean viewmodel presentation without gameplay UI elements in lab mode
-- **Факт:** Center crosshair reticle is visible
-- **Как исправить:** Toggle off crosshair rendering in ViewmodelLab.js when inspecting pure viewmodels
+### [HIGH] V-001: Пальцы левой руки не плотно обхватывают цевье
+- **Скриншот:** vm.png · **Категория:** fingers
+- **Ожидание:** Пальцы левой руки плотно охватывают цевье снизу и сбоку, как в референсе IMG_1563.jpeg
+- **Факт:** Пальцы левой руки вытянуты и частично парят под цевьем
+- **Как исправить:** src/client/viewmodel/hands.js -> fingerCurl: leftHand.fingers.setValues({index: 0.7, middle: 0.8, ring: 0.8, pinky: 0.9})
 
 ## Положительные моменты
-- Right hand grip on the handle matches the reference angle and positioning accurately
-- Weapon scale and 30-degree barrel tilt are correctly aligned with the Rust aesthetic
-- Lighting and material shaders on the weapon body look clean and high quality
+- Отличная базовая композиция и положение оружия в правом нижнем секторе экрана.
+- Корректное отображение текстур и отсутствие артефактов на черном фоне в lab mode.
+- Правильное направление ствола в сторону центра экрана.
 
 ## Скриншоты
-- **vm.png**: ❌ Left hand fingers slightly float off the handguard; crosshair overlay is present in the lab mode view.
+- **vm.png**: ❌ Позиционирование оружия хорошее, но пальцы левой руки на цевье требуют доработки (исправление обхвата).
 
 ## Следующие шаги
-1. Fine-tune left hand anchor offsets and finger curl parameters in grip.json to ensure full contact with the handguard
-2. Disable UI elements (crosshair) in the clean viewmodel lab mode renderer
-3. Proceed to integrate world lighting tests once viewmodel grip is perfected
+1. Скорректировать анимацию пальцев левой руки в src/client/viewmodel/hands.js для плотного контакта с цевьем
+2. Проверить углы вращения запястья левой руки для полного соответствия референсу IMG_1563.jpeg
 
 ## Оставшиеся проблемы
 См. «Найденные ошибки» выше. Прогресс относительно прошлой проверки отражён в «Соответствие референсу» и «Следующие шаги».
