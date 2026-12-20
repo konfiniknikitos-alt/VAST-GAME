@@ -9,4 +9,10 @@ class H(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
     def log_message(self, *a): pass
 if __name__ == '__main__':
-    http.server.ThreadingHTTPServer(('0.0.0.0', 4177), H).serve_forever()
+    import sys
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 4177
+    directory = sys.argv[2] if len(sys.argv) > 2 else DIR
+    DIR2 = os.path.abspath(directory)
+    class H2(H):
+        def __init__(self, *a, **kw): super().__init__(*a, directory=DIR2, **kw)
+    http.server.ThreadingHTTPServer(('0.0.0.0', port), H2).serve_forever()
