@@ -86,6 +86,7 @@ globalThis.fetch = async (url) => {
   const f = u.includes('fps_arms_para') ? 'fps_arms_para.glb'
     : u.includes('fps_arms_rigged') ? 'fps_arms_rigged.glb'
     : u.includes('free_fps_arms') ? 'free_fps_arms_gameready_-_rigged.glb'
+    : u.includes('vast_hands') ? 'vast_hands.glb'
     : u.includes('ak.glb') ? 'ak47_biohazard.glb'
     : u.includes('.glb') ? '/tmp/arms_notex.glb' : null;
   if (f) {
@@ -282,7 +283,21 @@ const akTris = []; collectTriangles(akRoot, PALETTE.ak, akTris);
 if (typeof ghostTrisRef !== 'undefined') collectTriangles(ghostTrisRef.root, ghostTrisRef.color, tris);
 const armTris = [];
 let mi2 = 0;
-arms.group.traverse((o) => {
+// --myhands 1: render the NEW procedural hands (vast_hands.glb, IT-12) instead
+// of the freefps fit — user directive: old arms removed, hands built from
+// scratch already gripping the current AK.
+if (arg('myhands') === '1') {
+  const myh = await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/vast_hands.glb');
+  myh.scene.updateMatrixWorld(true);
+  vmScene.add(myh.scene);
+  myh.scene.traverse((o) => {
+    if (!o.isSkinnedMesh && !o.isMesh) return;
+    const isSleeve = /sleeve/i.test(o.material && o.material.name || '');
+    collectTrianglesOn(o, isSleeve ? [0.36, 0.34, 0.22] : [0.76, 0.58, 0.45], armTris);
+  });
+  console.log('myhands: vast_hands.glb collected');
+}
+if (arg('myhands') !== '1') arms.group.traverse((o) => {
   if (o.isSkinnedMesh) {
     // --nosleeves 1: hide the forearm tubes (user decision: sleeves are not
     // visible from first person anyway, and the raw tube cut reads as "broken")
@@ -325,7 +340,7 @@ console.log(`triangles: ak=${akTris.length} arms=${armTris.length}`);
   console.log('DUMP palmMatrix=' + JSON.stringify(f(m.skeleton.boneMatrices.slice(pidx*16, pidx*16+12))));
 }
 // IK targets + wrist positions readback (targets exist only when IK is active; rest pose has none)
-for (const side of ['L', 'R']) {
+for (const side of (arg('myhands') === '1' ? [] : ['L', 'R'])) {
   const hasTarget = !!(side === 'R' ? arms.targetR : arms.targetL);
   const t = hasTarget ? (side === 'R' ? arms.targetR.pos : arms.targetL.pos) : null;
   const w = arms.bones[side].wrist;
