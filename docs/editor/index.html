@@ -83,7 +83,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
   border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:12px;color:var(--dim);text-align:center;
   transition:opacity .8s ease, transform .8s ease}
 #hint.bye{opacity:0;transform:translateX(-50%) translateY(14px);pointer-events:none}
-#err{position:fixed;top:136px;left:10px;right:10px;z-index:35;color:#ffb4b4;background:rgba(80,10,10,.85);
+#err{position:fixed;top:14px;left:10px;right:10px;z-index:300;color:#ffb4b4;background:rgba(80,10,10,.85);
   border:1px solid rgba(255,80,80,.4);border-radius:12px;padding:8px 12px;font-size:12px;display:none;white-space:pre-wrap}
 #sheet{position:fixed;inset:0;z-index:200;display:none;background:rgba(0,0,0,.45)}
 #sheet .cardS{position:absolute;left:10px;right:10px;bottom:10px;max-height:82vh;overflow:auto;
@@ -145,8 +145,8 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
   </div>
   <div id="hint">1 палец — камера · 2 пальца — зум/сдвиг · «🦴 Кости» — двигать части модели (пальцы и т.п.)</div>
   <script>setTimeout(function(){var h=document.getElementById("hint"); if(h) h.classList.add("bye");}, 3600);</script>
-  <div id="err"></div>
 </div>
+<div id="err"></div>
 
 <div id="sheet"><div class="cardS" id="cardS"></div></div>
 
@@ -267,9 +267,9 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       const c = bb2.getCenter(new THREE.Vector3());
       obj.position.sub(c); // center at origin
       obj.updateMatrixWorld(true);
-      // grid under the model
+      // grid under the model (editor may not be initialized yet — menu path)
       const y = bb2.min.y;
-      grid.position.y = Math.min(grid.position.y, y - 0.02);
+      if (grid) grid.position.y = Math.min(grid.position.y, y - 0.02);
       // material fix: force double side + basic env so untextured/lit-only models are visible
       obj.traverse((o) => {
         if (!o.isMesh) return;
@@ -457,6 +457,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
     };
     // frame the camera on a world box of the given objects
     const frameBox = (objs) => {
+      if (!camera || !orbit) return;
       const bb = new THREE.Box3();
       for (const o of objs) { o.updateMatrixWorld(true); bb.expandByObject(o); }
       if (bb.isEmpty()) return;
