@@ -1,26 +1,25 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>3D ПРЕВЬЮ · ИТ-20 (тач)</title>
+<title>3D ПРЕВЬЮ v4 · ИТ-20 (мобильный)</title>
 <style>body{margin:0;background:#0a0a0a;color:#eee;font:13px/1.35 system-ui;overflow:hidden;touch-action:none}
 #ui{position:fixed;top:8px;left:8px;right:8px;z-index:10;background:rgba(0,0,0,.55);padding:8px 10px;border-radius:8px}
 button{margin:2px;padding:7px 11px;background:#234;color:#fff;border:1px solid #456;border-radius:6px;cursor:pointer}
 button.on{background:#2a6}.stamp{color:#ff0}#err{color:#f66;display:none;white-space:pre}
 a{color:#6cf}</style>
-<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 </head><body>
 <div id="ui">
-  <b class="stamp">3D ПРЕВЬЮ · ИТ-20 (мобильное)</b><br>
-  1 палец — вращение · 2 пальца — зум/панорама<br>
+  <b class="stamp">3D ПРЕВЬЮ v4 · без import-map · ИТ-20</b><br>
+  1 палец вращение · 2 пальца зум/панорама<br>
   <button id="bAK" class="on">АК</button>
   <button id="bH" class="on">Руки</button>
   <button id="bSpin" class="on">Авто</button>
   <button id="bReset">Сброс</button>
-  <a href="turntable.html">Не крутится? Откройте 2D-турнтейбл (работает всегда)</a>
+  <a href="turntable.html">Турнтейбл (работает всегда)</a>
   <div id="err"></div>
 </div>
 <script type="module">
 try {
-  const THREE = await import('three');
+  const THREE = await import('./three.module.js');
   const { GLTFLoader } = await import('./gltf.js');
   const { OrbitControls } = await import('./orbit.js');
   const renderer = new THREE.WebGLRenderer({ antialias: true });
