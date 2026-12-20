@@ -1,0 +1,60 @@
+name: Import Claude scene models (arms + ak)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/import-claude-models.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Claude arms model from Dropbox
+        run: |
+          curl -fL --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
+            -o /tmp/free_fps_arms_gameready_-_rigged.glb \
+            "https://www.dropbox.com/scl/fi/4tln4arc8uaq9txp34lk1/free_fps_arms_gameready_-_rigged.glb?rlkey=njva6cuudmrxy04otpuikm20s&st=f95ukhhh&dl=1"
+          ls -lh /tmp/free_fps_arms_gameready_-_rigged.glb
+          head -c 4 /tmp/free_fps_arms_gameready_-_rigged.glb | grep -q "glTF" || { echo "::error::Not GLB"; head -c 300 /tmp/free_fps_arms_gameready_-_rigged.glb; exit 1; }
+          md5sum /tmp/free_fps_arms_gameready_-_rigged.glb
+
+      - name: Download Claude ak model from Dropbox
+        run: |
+          curl -fL --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
+            -o /tmp/corrupted_ak.glb \
+            "https://www.dropbox.com/scl/fi/emuior0mevrwsf7i5a4mb/corrupted_ak.glb?rlkey=fvkf2wgz31kjy77wsozofxcr2&st=v93divjv&dl=1"
+          ls -lh /tmp/corrupted_ak.glb
+          head -c 4 /tmp/corrupted_ak.glb | grep -q "glTF" || { echo "::error::Not GLB"; head -c 300 /tmp/corrupted_ak.glb; exit 1; }
+          md5sum /tmp/corrupted_ak.glb
+
+      - name: Commit models to the repo (sandbox pulls via api.github.com)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp /tmp/free_fps_arms_gameready_-_rigged.glb ./free_fps_arms_gameready_-_rigged.glb
+          cp /tmp/corrupted_ak.glb ./corrupted_ak.glb
+          git add free_fps_arms_gameready_-_rigged.glb corrupted_ak.glb
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+          else
+            git commit -m "Claude scene models: free_fps_arms_gameready + corrupted_ak [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+
+      - name: Also upload to release as backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=claude-scene-models
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Claude scene source models" --notes "Модели, с которыми собиралась эталонная сцена ak47_arms_scene.glb"
+          gh release upload "$TAG" /tmp/free_fps_arms_gameready_-_rigged.glb /tmp/corrupted_ak.glb --clobber
