@@ -15,11 +15,21 @@ workflows:
       - name: Generate Xcode project
         script: |
           set -e
-          export HOMEBREW_NO_INSTALL_CLEANUP=1
-          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
-          echo "xcodegen version: $(xcodegen --version)"
-          xcodegen -spec ios/App/project.yml --project ios
-          ls -d ios/BlendeOS.xcodeproj
+          if command -v xcodegen >/dev/null 2>&1; then
+            XCG="$(command -v xcodegen)"
+          else
+            echo "xcodegen not preinstalled — downloading release binary (no brew)..."
+            mkdir -p "$HOME/xcg"
+            curl -fsSL --retry 3 -o "$HOME/xcg/xcodegen.zip" \
+              https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q -o "$HOME/xcg/xcodegen.zip" -d "$HOME/xcg/unz"
+            XCG="$(find "$HOME/xcg/unz" -type f -name xcodegen | head -1)"
+            [ -n "$XCG" ] || { echo "xcodegen binary not found in zip:"; unzip -l "$HOME/xcg/xcodegen.zip" | head -20; exit 1; }
+            chmod +x "$XCG"
+          fi
+          echo "Using xcodegen: $XCG ($("$XCG" --version))"
+          "$XCG" -spec ios/App/project.yml --project ios
+          test -d ios/BlendeOS.xcodeproj && echo "project generated OK"
       - name: Build app (no signing)
         script: |
           set -e
@@ -57,11 +67,21 @@ workflows:
       - name: Generate Xcode project
         script: |
           set -e
-          export HOMEBREW_NO_INSTALL_CLEANUP=1
-          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
-          echo "xcodegen version: $(xcodegen --version)"
-          xcodegen -spec ios/App/project.yml --project ios
-          ls -d ios/BlendeOS.xcodeproj
+          if command -v xcodegen >/dev/null 2>&1; then
+            XCG="$(command -v xcodegen)"
+          else
+            echo "xcodegen not preinstalled — downloading release binary (no brew)..."
+            mkdir -p "$HOME/xcg"
+            curl -fsSL --retry 3 -o "$HOME/xcg/xcodegen.zip" \
+              https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q -o "$HOME/xcg/xcodegen.zip" -d "$HOME/xcg/unz"
+            XCG="$(find "$HOME/xcg/unz" -type f -name xcodegen | head -1)"
+            [ -n "$XCG" ] || { echo "xcodegen binary not found in zip:"; unzip -l "$HOME/xcg/xcodegen.zip" | head -20; exit 1; }
+            chmod +x "$XCG"
+          fi
+          echo "Using xcodegen: $XCG ($("$XCG" --version))"
+          "$XCG" -spec ios/App/project.yml --project ios
+          test -d ios/BlendeOS.xcodeproj && echo "project generated OK"
       - name: Build signed IPA
         script: |
           set -e
