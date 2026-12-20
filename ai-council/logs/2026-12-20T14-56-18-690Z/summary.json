@@ -1,0 +1,92 @@
+{
+  "stamp": "2026-12-20T14:56:18.690Z",
+  "auditors": "auto",
+  "local": {
+    "ok": true,
+    "model": "onnx-community/gemma-3-4b-it-ONNX",
+    "score": 90,
+    "metrics": {
+      "images": 2,
+      "promptTokens": 987,
+      "loadMs": 13713,
+      "genMs": 334622,
+      "totalMs": 352414,
+      "peakRssMB": 6885,
+      "dtype": "q4f16",
+      "engine": "@huggingface/transformers (WASM ORT, CPU)"
+    }
+  },
+  "gemini": {
+    "ok": true,
+    "model": "gemini-3.5-flash-lite",
+    "score": 90
+  },
+  "experts": [
+    {
+      "role": "Chief Architect",
+      "fam": "openai",
+      "model": "gpt-6-astra",
+      "modelErrors": [
+        "gpt-6.3-astra: no JSON in answer (finish=stop, completion=39 tokens, model=gpt-6.3-astra)"
+      ]
+    },
+    {
+      "role": "Adversarial Reviewer",
+      "fam": "google",
+      "model": null,
+      "modelErrors": [
+        "gemini-4-argon: no JSON in answer (finish=stop, completion=34 tokens, model=gemini-4-argon)"
+      ]
+    },
+    {
+      "role": "Optimization Engineer",
+      "fam": "anthropic",
+      "model": null,
+      "modelErrors": [
+        "claude-opus-5.5: no JSON in answer (finish=length, completion=40 tokens, model=claude-opus-5.5)",
+        "claude-opus-4.7: no JSON in answer (finish=stop, completion=35 tokens, model=claude-opus-4.7)",
+        "claude-opus-4.8: no JSON in answer (finish=length, completion=40 tokens, model=claude-opus-4.8)",
+        "claude-opus-5: no JSON in answer (finish=length, completion=1 tokens, model=claude-opus-5)",
+        "claude-opus-5-thinking: no JSON in answer (finish=stop, completion=35 tokens, model=claude-opus-5-thinking)",
+        "claude-fable-5: no JSON in answer (finish=length, completion=40 tokens, model=claude-fable-5)",
+        "claude-fable-5.1: no JSON in answer (finish=length, completion=40 tokens, model=claude-fable-5.1)",
+        "claude-fable-5.2: no JSON in answer (finish=length, completion=40 tokens, model=claude-fable-5.2)"
+      ]
+    },
+    {
+      "role": "Independent Researcher",
+      "fam": "xai",
+      "model": null,
+      "modelErrors": [
+        "grok-4.7: no JSON in answer (finish=length, completion=40 tokens, model=grok-4.7)"
+      ]
+    }
+  ],
+  "limitations": [],
+  "verdicts": {
+    "architect": "FAIL"
+  },
+  "fixes": [
+    {
+      "file": "src/viewmodel/grip.json",
+      "change": "Не менять vmOffset.hip.rotDeg, vmOffset.aim.rotDeg или anchors по текстовым описаниям. На актуальном изображении измерить экранный вектор от приклада к дульному срезу, сравнить с эталоном и затем при необходимости внести отдельную малую поправку вращения.",
+      "priority": 4,
+      "confidence": 90,
+      "from": "architect"
+    },
+    {
+      "file": "src/viewmodel/ArmsController.js",
+      "change": "Добавить диагностический режим для отображения IK-целей и wrist bones, а также измерения расстояния контрольных точек пальцев до поверхности оружия. Использовать его перед изменением anchors или fingerCurl.",
+      "priority": 5,
+      "confidence": 72,
+      "from": "architect"
+    },
+    {
+      "file": "src/viewmodel/grip.json",
+      "change": "Проверить все места чтения weaponScale и сопоставить итоговую трансформацию оружия с преобразованием weapon-local anchors. Если оба значения реально применяются, оставить один источник истины; не менять численное значение до проверки.",
+      "priority": 8,
+      "confidence": 78,
+      "from": "architect"
+    }
+  ]
+}
