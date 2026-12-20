@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>3D ПРЕВЬЮ v4 · ИТ-20 (мобильный)</title>
+<title>3D ПРЕВЬЮ v5 · ИТ-20 (мобильный)</title>
 <style>body{margin:0;background:#0a0a0a;color:#eee;font:13px/1.35 system-ui;overflow:hidden;touch-action:none}
 #ui{position:fixed;top:8px;left:8px;right:8px;z-index:10;background:rgba(0,0,0,.55);padding:8px 10px;border-radius:8px}
 button{margin:2px;padding:7px 11px;background:#234;color:#fff;border:1px solid #456;border-radius:6px;cursor:pointer}
@@ -8,7 +8,7 @@ button.on{background:#2a6}.stamp{color:#ff0}#err{color:#f66;display:none;white-s
 a{color:#6cf}</style>
 </head><body>
 <div id="ui">
-  <b class="stamp">3D ПРЕВЬЮ v4 · без import-map · ИТ-20</b><br>
+  <b class="stamp">3D ПРЕВЬЮ v5 · ИТ-20</b><br>
   1 палец вращение · 2 пальца зум/панорама<br>
   <button id="bAK" class="on">АК</button>
   <button id="bH" class="on">Руки</button>
@@ -18,43 +18,51 @@ a{color:#6cf}</style>
   <div id="err"></div>
 </div>
 <script type="module">
-try {
-  const THREE = await import('./three.module.js');
-  const { GLTFLoader } = await import('./gltf.js');
-  const { OrbitControls } = await import('./orbit.js');
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  document.body.appendChild(renderer.domElement);
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0a0a);
-  const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 20);
-  const HOME = new THREE.Vector3(0.10, -0.28, 0.30);
-  const TARGET = new THREE.Vector3(0.10, -0.26, -0.42);
-  camera.position.copy(HOME);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.copy(TARGET);
-  controls.enableDamping = true;
-  controls.autoRotate = true;
-  controls.autoRotateSpeed = 1.4;
-  controls.update();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 1.2));
-  const d1 = new THREE.DirectionalLight(0xffffff, 1.6); d1.position.set(0.5, 0.6, 0.8); scene.add(d1);
-  const d2 = new THREE.DirectionalLight(0x8899ff, 0.7); d2.position.set(-0.6, -0.2, -0.5); scene.add(d2);
-  let ak = null, hands = null, akOn = true, hOn = true;
-  new GLTFLoader().load('./ak.glb', (g) => { ak = g.scene; ak.visible = akOn; scene.add(ak); });
-  new GLTFLoader().load('./hands.glb', (g) => { hands = g.scene; hands.visible = hOn; scene.add(hands); });
-  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-  const toggle = (id, get, set) => { const b = document.getElementById(id); b.onclick = () => { set(!get()); b.classList.toggle('on', get()); }; };
-  toggle('bAK', () => akOn, (v) => { akOn = v; if (ak) ak.visible = v; });
-  toggle('bH', () => hOn, (v) => { hOn = v; if (hands) hands.visible = v; });
-  let spin = true;
-  toggle('bSpin', () => spin, (v) => { spin = v; controls.autoRotate = v; });
-  document.getElementById('bReset').onclick = () => { camera.position.copy(HOME); controls.target.copy(TARGET); };
-  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
-} catch (e) {
-  const el = document.getElementById('err');
-  el.style.display = 'block';
-  el.textContent = 'ОШИБКА 3D: ' + (e && e.message || e);
-}
+(async function main() {
+  try {
+    const THREE = await import('./three.module.js');
+    const { GLTFLoader } = await import('./gltf.js');
+    const { OrbitControls } = await import('./orbit.js');
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a0a);
+    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 20);
+    const HOME = new THREE.Vector3(0.10, -0.28, 0.30);
+    const TARGET = new THREE.Vector3(0.10, -0.26, -0.42);
+    camera.position.copy(HOME);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(TARGET);
+    controls.enableDamping = true;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.4;
+    controls.update();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 1.2));
+    const d1 = new THREE.DirectionalLight(0xffffff, 1.6); d1.position.set(0.5, 0.6, 0.8); scene.add(d1);
+    const d2 = new THREE.DirectionalLight(0x8899ff, 0.7); d2.position.set(-0.6, -0.2, -0.5); scene.add(d2);
+    let ak = null, hands = null, akOn = true, hOn = true;
+    new GLTFLoader().load('./ak.glb', function (g) { ak = g.scene; ak.visible = akOn; scene.add(ak); }, undefined, function (e) {
+      const el = document.getElementById('err'); el.style.display = 'block';
+      el.textContent = 'ak.glb не загрузился: ' + (e && e.message || e);
+    });
+    new GLTFLoader().load('./hands.glb', function (g) { hands = g.scene; hands.visible = hOn; scene.add(hands); }, undefined, function (e) {
+      const el = document.getElementById('err'); el.style.display = 'block';
+      el.textContent = 'hands.glb не загрузился: ' + (e && e.message || e);
+    });
+    addEventListener('resize', function () { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+    const toggle = function (id, get, set) { const b = document.getElementById(id); b.onclick = function () { set(!get()); b.classList.toggle('on', get()); }; };
+    toggle('bAK', function () { return akOn; }, function (v) { akOn = v; if (ak) ak.visible = v; });
+    toggle('bH', function () { return hOn; }, function (v) { hOn = v; if (hands) hands.visible = v; });
+    let spin = true;
+    toggle('bSpin', function () { return spin; }, function (v) { spin = v; controls.autoRotate = v; });
+    document.getElementById('bReset').onclick = function () { camera.position.copy(HOME); controls.target.copy(TARGET); };
+    renderer.setAnimationLoop(function () { controls.update(); renderer.render(scene, camera); });
+  } catch (e) {
+    const el = document.getElementById('err');
+    el.style.display = 'block';
+    el.textContent = 'ОШИБКА 3D: ' + (e && e.message || e);
+  }
+})();
 </script></body></html>
