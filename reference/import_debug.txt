@@ -1,2 +1,10 @@
 variant 0: code=200 size=115458854 head=00000014667479707174202000000000
 SUCCESS=variant 0
+duration=35.141667
+size=115458854
+frames=71 size=1.5M
+total 1500
+drwxr-xr-x 2 runner runner  4096 Dec 20 02:47 .
+drwxr-xr-x 3 runner runner  4096 Dec 20 02:46 ..
+-rw-r--r-- 1 runner runner 18188 Dec 20 02:46 frame_0001.jpg
+-rw-r--r-- 1 runner runner 17470 Dec 20 02:46 frame_0002.jpg
