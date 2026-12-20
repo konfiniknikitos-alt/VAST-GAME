@@ -1,9 +1,9 @@
 {
-  "skinned": 275,
-  "staticBoxAtMeshPos": 275,
-  "identitySkeleton": 465,
-  "bindToCurrent": 275,
-  "restBindToCurrent": 745,
-  "boneBoxes": 275,
-  "realMaterialSkinPixels": 5912
+  "skinned": 256,
+  "staticBoxAtMeshPos": 256,
+  "identitySkeleton": 448,
+  "bindToCurrent": 256,
+  "restBindToCurrent": 703,
+  "boneBoxes": 256,
+  "realMaterialSkinPixels": 5955
 }
