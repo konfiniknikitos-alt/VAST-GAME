@@ -1,0 +1,55 @@
+{
+  "weaponSector": "правая половина экрана",
+  "handsVisible": true,
+  "handsTouchWeapon": true,
+  "fingersReadable": true,
+  "barrelDirection": "стреляет вправо, слегка отклонено от центра",
+  "proportions": "пропорции рук и оружия примерно одинаковые",
+  "grip": "оценка хвата: чуть более расслабленный, чем на эталоне",
+  "artifacts": [
+    "Небольшой артефакт в виде блика на рукоятке (в скриншоте 2) отсутствует на эталоне."
+  ],
+  "issues": [
+    {
+      "id": "V-01",
+      "priority": "medium",
+      "category": "angle",
+      "screenshot": "vm.png",
+      "expectation": "Оружие должно быть более точно направлено в центр экрана, с небольшим углом отклонения вправо.",
+      "reality": "Оружие немного отклонено вправо, угол примерно 15 градусов.",
+      "howToFix": "Скорректировать позицию оружия в viewmodel, чтобы оно было более точно направлено в центр экрана."
+    },
+    {
+      "id": "V-02",
+      "priority": "low",
+      "category": "other",
+      "screenshot": "vm.png",
+      "expectation": "На скриншоте 2 отсутствует визуальный элемент, который был на эталоне (логотип 'JUST PULL DOWN').",
+      "reality": "На скриншоте 2 отсутствует логотип 'JUST PULL DOWN'.",
+      "howToFix": "Убедиться, что логотип отображается корректно в viewmodel."
+    }
+  ],
+  "positives": [
+    "Положение рук относительно оружия примерно одинаковое.",
+    "Форма оружия на обоих скриншотах схожа."
+  ],
+  "confidence": 85,
+  "score": 80,
+  "_meta": {
+    "model": "onnx-community/gemma-3-4b-it-ONNX",
+    "metrics": {
+      "images": 2,
+      "promptTokens": 987,
+      "loadMs": 18103,
+      "genMs": 432442,
+      "totalMs": 457235,
+      "peakRssMB": 6082,
+      "dtype": "q4f16",
+      "engine": "@huggingface/transformers (WASM ORT, CPU)"
+    },
+    "images": [
+      "IMG_1563.jpeg",
+      "vm.png"
+    ]
+  }
+}
