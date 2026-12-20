@@ -28,7 +28,7 @@ workflows:
             chmod +x "$XCG"
           fi
           echo "Using xcodegen: $XCG ($("$XCG" --version))"
-          "$XCG" -spec ios/App/project.yml --project ios
+          "$XCG" generate --spec ios/App/project.yml --project ios
           test -d ios/BlendeOS.xcodeproj && echo "project generated OK"
       - name: Build app (no signing)
         script: |
@@ -80,7 +80,7 @@ workflows:
             chmod +x "$XCG"
           fi
           echo "Using xcodegen: $XCG ($("$XCG" --version))"
-          "$XCG" -spec ios/App/project.yml --project ios
+          "$XCG" generate --spec ios/App/project.yml --project ios
           test -d ios/BlendeOS.xcodeproj && echo "project generated OK"
       - name: Build signed IPA
         script: |
