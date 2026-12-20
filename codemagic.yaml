@@ -41,7 +41,7 @@ workflows:
             && BUILD_OK=1 || BUILD_OK=0
           if [ "$BUILD_OK" != "1" ]; then
             echo "=================== BUILD ERRORS ==================="
-            grep -E "error:|fatal error|** BUILD FAILED" xcb.log | head -40
+            grep -E "error:|fatal error|BUILD FAILED" xcb.log | head -40
             echo "------------------- last log lines -------------------"
             tail -25 xcb.log
             exit 1

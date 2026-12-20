@@ -1,0 +1,1051 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BlendeOS">
+<meta name="theme-color" content="#1a1d24">
+<title>BlendeOS</title>
+<style>
+:root{ --bg:#20242d; --bg2:#1a1d24; --panel:rgba(30,34,43,.8); --panel2:rgba(24,28,35,.94); --line:rgba(255,255,255,.10);
+  --txt:#eef0f4; --dim:#9aa3b2; --acc:#0a84ff; --acc2:#5e5ce6; --ok:#30d158; --chip:rgba(255,255,255,.08); }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;overflow:hidden;touch-action:none}
+canvas{display:block;touch-action:none}
+.hidden{display:none!important}
+button{font-family:inherit;font-size:14px;color:var(--txt);background:var(--chip);border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;cursor:pointer;white-space:nowrap}
+button:active{transform:scale(.96)}
+button.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.danger{background:rgba(255,69,58,.16);border-color:rgba(255,69,58,.4);color:#ff9a94}
+button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
+
+/* ================= splash ================= */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+  background:radial-gradient(1100px 700px at 50% 28%, #2c3140, var(--bg2) 72%);transition:opacity .5s ease}
+#splash.out{opacity:0;pointer-events:none}
+/* typed-in-code brand animation (monochrome, refined) */
+.brand{font-size:min(10vw,46px);font-weight:700;letter-spacing:.16em;color:#f4f6fa;margin-left:.16em;min-height:1.3em}
+.brand .kw{color:#7d8698}
+.brand .cls{color:#f4f6fa}
+.brand .name{color:#e8ecf3;border-bottom:2px solid rgba(10,132,255,.85);padding-bottom:2px}
+.brand .caret{display:inline-block;width:.42ch;color:rgba(255,255,255,.5);transform:translateY(-3px);animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:.12}}
+.typeLn{font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:#6f7a8c;min-height:1.4em;letter-spacing:.02em}
+.typeLn .ln{opacity:.4}
+#splash{background:
+  radial-gradient(1000px 640px at 50% 30%, #272c36, var(--bg2) 74%)}
+#splash::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+                   linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(700px 480px at 50% 42%, #000 30%, transparent 78%);
+          mask-image:radial-gradient(700px 480px at 50% 42%, #000 30%, transparent 78%)}
+.brandGlow{background:radial-gradient(circle,rgba(10,132,255,.10),transparent 62%)}
+.brandGlow{position:fixed;top:50%;left:50%;width:70vw;height:70vw;max-width:520px;max-height:520px;transform:translate(-50%,-62%);
+  background:radial-gradient(circle,rgba(10,132,255,.18),transparent 60%);border-radius:50%;pointer-events:none;
+  opacity:0;animation:glow 1.6s ease .3s forwards}
+@keyframes glow{to{opacity:1}}
+#bar{width:min(60vw,300px);height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .4s ease}
+#barF{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#cfd6e2,#8fa3c7 60%,#0a84ff);
+  transition:width .45s cubic-bezier(.3,.7,.3,1);box-shadow:0 0 10px rgba(143,163,199,.45)}
+#splashSub{color:var(--dim);font-size:12px;letter-spacing:.04em;opacity:0;transition:opacity .4s ease;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ================= menu ================= */
+#menu{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:64px 18px 44px;
+  background:radial-gradient(1100px 700px at 50% -8%, #2c3140, var(--bg) 60%)}
+#menu h1{font-size:34px;font-weight:800;letter-spacing:.1em;margin:0 0 4px;color:#fff;opacity:0;animation:fadeUp .5s ease .05s forwards}
+#menu h1 span{background:linear-gradient(92deg,#6ea8ff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+#menu .sub{color:var(--dim);font-size:13px;margin-bottom:26px;opacity:0;animation:fadeUp .5s ease .15s forwards}
+#menu .cards{width:100%;max-width:430px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px 16px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 6px 24px rgba(0,0,0,.32);opacity:0;transform:translateY(16px);animation:cardIn .5s cubic-bezier(.2,.75,.25,1) forwards;
+  animation-delay:calc(var(--i) * 55ms + .2s);transition:transform .15s ease, border-color .15s ease}
+@keyframes cardIn{to{opacity:1;transform:none}}
+.card:active{transform:scale(.98);border-color:rgba(10,132,255,.5)}
+.card .ttl{font-size:16px;font-weight:650}
+.card .meta{font-size:11px;color:var(--dim);margin-top:2px}
+.card .acts{margin-left:auto;display:flex;gap:6px}
+#menu .foot{width:100%;max-width:430px;margin-top:18px;display:flex;flex-direction:column;gap:10px;opacity:0;animation:fadeUp .5s ease .5s forwards}
+
+/* ================= editor UI ================= */
+#topbar{position:fixed;top:10px;left:10px;right:10px;z-index:22;display:flex;align-items:flex-start;gap:8px;pointer-events:none}
+#toolPanel{flex:0 1 auto;min-width:0;max-width:calc(100vw - 64px)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.fab{pointer-events:auto;width:40px;height:40px;flex:0 0 auto;padding:0;font-size:16px;border-radius:13px;
+  background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;
+  transition:background .2s ease,border-color .2s ease}
+.slidable{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s ease;will-change:transform,opacity}
+.up.off{opacity:0;transform:translateY(-160%);pointer-events:none}
+.down.off{opacity:0;transform:translateY(160%);pointer-events:none}
+#bModels{position:fixed;left:10px;bottom:10px;z-index:24}
+#sideModels{position:fixed;left:10px;bottom:58px;z-index:22;width:max-content;min-width:150px;max-width:62vw;max-height:min(42vh,360px);display:flex;flex-direction:column}
+.smHead{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:2px 4px 8px}
+.smHead b{margin-left:auto;font-weight:500;color:var(--txt);font-size:11px}
+#smList{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+#smList .chip{width:100%;justify-content:flex-start}
+#smList .chip .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#smList .chip .x{margin-left:auto}
+.smEmpty{font-size:12px;color:var(--dim);padding:2px 4px}
+#toast{position:fixed;top:62px;left:50%;transform:translateX(-50%) translateY(-10px);z-index:50;opacity:0;
+  pointer-events:none;max-width:88vw;text-align:center;background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:14px;padding:9px 16px;font-size:13px;color:var(--txt);
+  transition:opacity .32s ease,transform .32s cubic-bezier(.22,1,.36,1);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.panel{pointer-events:auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.seg{display:flex;background:var(--chip);border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:0 0 auto}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--acc)}
+.chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:8px 11px;border-radius:11px;background:var(--chip);
+  border:1px solid var(--line);font-size:13px;cursor:pointer}
+.chip.sel{border-color:var(--acc);background:rgba(10,132,255,.22)}
+.chip .x{color:var(--dim);padding:0 2px}
+.chip.bone.sel{border-color:#bf5af2;background:rgba(191,90,242,.2)}
+#hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:20;max-width:94vw;
+  background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:12px;color:var(--dim);text-align:center;
+  transition:opacity .8s ease, transform .8s ease}
+#hint.bye{opacity:0;transform:translateX(-50%) translateY(14px);pointer-events:none}
+#err{position:fixed;top:14px;left:10px;right:10px;z-index:300;color:#ffb4b4;background:rgba(80,10,10,.85);
+  border:1px solid rgba(255,80,80,.4);border-radius:12px;padding:8px 12px;font-size:12px;display:none;white-space:pre-wrap}
+#sheet{position:fixed;inset:0;z-index:200;display:none;background:rgba(0,0,0,.45)}
+#sheet .cardS{position:absolute;left:10px;right:10px;bottom:10px;max-height:82vh;overflow:auto;
+  background:var(--panel2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 -10px 40px rgba(0,0,0,.5);
+  transform:translateY(20px);opacity:0;animation:sheetIn .3s cubic-bezier(.2,.75,.25,1) forwards}
+@keyframes sheetIn{to{transform:none;opacity:1}}
+#sheet h3{margin:2px 0 10px;font-size:16px}
+#sheet textarea{width:100%;height:34vh;background:#0c0e12;color:#8fd8a0;border:1px solid var(--line);border-radius:12px;font:12px/1.4 ui-monospace,monospace;padding:10px}
+#boneList{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:42vh;overflow:auto}
+#boneSearch{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--txt);font-size:14px;outline:none}
+.sheetrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head><body>
+
+<div id="splash">
+  <div class="brandGlow"></div>
+  <div class="typeLn" id="typeKw"></div>
+  <div class="brand" id="brandLine"></div>
+  <div class="typeLn" id="typeAfter"></div>
+  <div id="bar" style="margin-top:6px"><i id="barF"></i></div>
+  <div id="splashSub">v7.10</div>
+</div>
+
+<div id="menu" class="hidden">
+  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.10</span></h1>
+  
+  <div class="cards" id="projCards"></div>
+  <div class="foot">
+    <button class="acc" id="bAddMenu">＋ Добавить модель (.glb)</button>
+    <input id="fileMenu" type="file" accept=".glb" style="display:none">
+  </div>
+</div>
+
+<div id="editor" class="hidden">
+  <div id="topbar">
+    <div class="panel slidable up" id="toolPanel">
+      <div class="row" id="r1">
+        <button id="bMenu" class="mini">☰</button>
+        <button id="bAdd" class="mini acc">＋ Модель</button>
+        <input id="fileIn" type="file" accept=".glb" style="display:none">
+        <div class="seg">
+          <button id="mT" class="on">Переместить</button>
+          <button id="mR">Повернуть</button>
+          <button id="mS">Масштаб</button>
+        </div>
+        <button id="bBones" class="mini">🦴 Кости</button>
+        <button id="bUndo" class="mini">↩︎</button>
+        <button id="bRedo" class="mini">↪︎</button>
+        <button id="bSnap" class="mini">Магнит</button>
+        <button id="bVis" class="mini">👁</button>
+        <button id="bSplit" class="mini">✂️ Разбор</button>
+        <button id="bDots" class="mini" style="display:none">📍</button>
+        <button id="bSave" class="mini acc">💾 Экспорт</button>
+        <button id="bGLB" class="mini acc">🧊 GLB</button>
+        <button id="bImport" class="mini">📂 JSON</button>
+        <button id="bCam" class="mini">📷</button>
+      </div>
+    </div>
+    <button id="bTools" class="fab on">⚙</button>
+  </div>
+  <div id="sideModels" class="panel slidable down">
+    <div class="smHead">Модели <b id="smCount">0</b></div>
+    <div id="smList"></div>
+    <div class="smEmpty" id="smEmpty">Пока нет моделей</div>
+  </div>
+  <button id="bModels" class="fab on">🗂</button>
+  <div id="toast"></div>
+  <div id="hint">1 палец — камера · 2 пальца — зум/сдвиг · «🦴 Кости» — двигать части модели (пальцы и т.п.)</div>
+  <script>setTimeout(function(){var h=document.getElementById("hint"); if(h) h.classList.add("bye");}, 3600);</script>
+</div>
+<div id="err"></div>
+
+<div id="sheet"><div class="cardS" id="cardS"></div></div>
+
+<script type="module">
+(async function main() {
+  const $ = (id) => document.getElementById(id);
+  const bar = $('barF'), sSub = $('splashSub');
+  const setBar = (p, msg) => { bar.style.width = p + '%'; if (msg) sSub.textContent = msg; };
+  setBar(8, 'инициализация…');
+  const fail = (m) => { const el = $('err'); el.style.display = 'block'; el.textContent = m; clearTimeout(fail.t); fail.t = setTimeout(() => { el.style.display = 'none'; }, 7000); };
+  const failSplash = (m) => { setBar(100, m); };
+
+  try {
+    const THREE = await import('./three.module.js');
+    const { GLTFLoader } = await import('./gltf.js');
+    const { OrbitControls } = await import('./orbit.js');
+    const { TransformControls } = await import('./transform.js');
+    const { GLTFExporter } = await import('./exporter.js');
+    setBar(42, 'хранилище…');
+
+    // ================= storage =================
+    const idb = {
+      db: null,
+      open() { return new Promise((res, rej) => { const r = indexedDB.open('blendeos-editor', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('models');
+        r.onsuccess = () => { idb.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
+      put(name, blob) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
+        tx.objectStore('models').put(blob, name); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+      all() { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readonly');
+        const a = tx.objectStore('models').getAll(), k = tx.objectStore('models').getAllKeys();
+        tx.oncomplete = () => res({ blobs: a.result, keys: k.result }); tx.onerror = () => rej(tx.error); }); },
+      del(name) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
+        tx.objectStore('models').delete(name); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+    };
+    await idb.open();
+    const userBlobs = {};
+    try { const { blobs, keys } = await idb.all(); for (let i = 0; i < keys.length; i++) userBlobs[keys[i]] = blobs[i]; } catch (e) {}
+
+    const PKEYS = 'antheryx_projects';
+    const projList = () => { try { return JSON.parse(localStorage.getItem(PKEYS) || '[]'); } catch (e) { return []; } };
+    const saveProjList = (l) => localStorage.setItem(PKEYS, JSON.stringify(l));
+    const projState = (id) => { try { return JSON.parse(localStorage.getItem('antheryx_proj_' + id) || 'null'); } catch (e) { return null; } };
+    const putProjState = (id, st) => localStorage.setItem('antheryx_proj_' + id, JSON.stringify(st));
+    const delProjState = (id) => localStorage.removeItem('antheryx_proj_' + id);
+
+    const loader = new GLTFLoader();
+
+    // ================= confirm sheet =================
+    const sheetPre = $('sheet'), cardPre = $('cardS');
+    const confirmSheet = (title, sub, onYes) => {
+      cardPre.innerHTML = `<h3>${title}</h3>
+        <div style="color:var(--dim);font-size:12px">${sub}</div>
+        <div class="sheetrow">
+          <button class="mini danger" id="cYes">Удалить</button>
+          <button class="mini" id="cNo" style="margin-left:auto">Отмена</button>
+        </div>`;
+      $('cYes').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = ''; onYes(); };
+      $('cNo').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = ''; };
+      sheetPre.style.display = 'block';
+    };
+
+    // ================= toast + slide panels =================
+    const toastT = { t: null };
+    const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show');
+      clearTimeout(toastT.t); toastT.t = setTimeout(() => t.classList.remove('show'), 1900); };
+    const uiState = (() => { try { return JSON.parse(localStorage.getItem('antheryx_ui') || '{}'); } catch (e) { return {}; } })();
+    const saveUI = () => localStorage.setItem('antheryx_ui', JSON.stringify(uiState));
+    const initPanel = (panel, btn) => {
+      const show = uiState[btn.id] !== false;
+      panel.classList.toggle('off', !show); btn.classList.toggle('on', show);
+      btn.onclick = () => { const next = panel.classList.contains('off');
+        panel.classList.toggle('off', !next); btn.classList.toggle('on', next);
+        uiState[btn.id] = next; saveUI(); };
+    };
+    initPanel($('toolPanel'), $('bTools'));
+    initPanel($('sideModels'), $('bModels'));
+
+    const fmtDate = (ts) => {
+      const d = new Date(ts);
+      const P = (x) => String(x).padStart(2, '0');
+      return `${P(d.getDate())}.${P(d.getMonth() + 1)}.${d.getFullYear()} ${P(d.getHours())}:${P(d.getMinutes())}`;
+    };
+
+    // ================= menu =================
+    const renderMenu = () => {
+      const cards = $('projCards');
+      cards.innerHTML = '';
+      const list = projList().sort((a, b) => b.ts - a.ts);
+      if (!list.length) {
+        cards.innerHTML = `<div class="card" style="--i:0"><div><div class="ttl">Пока пусто</div>
+          <div class="meta">Нажмите «＋ Добавить модель» и выберите .glb — проект создастся сам</div></div></div>`;
+        return;
+      }
+      list.forEach((p, i) => {
+        const c = document.createElement('div');
+        c.className = 'card'; c.style.setProperty('--i', i);
+        c.innerHTML = `<div><div class="ttl">${p.name}</div><div class="meta">${fmtDate(p.ts)} · ${p.n || 0} мод.</div></div>`;
+        const acts = document.createElement('div'); acts.className = 'acts';
+        const bOpen = document.createElement('button'); bOpen.className = 'mini acc'; bOpen.textContent = 'Открыть';
+        bOpen.onclick = (ev) => { ev.stopPropagation(); openProject(p.id); };
+        const bMore = document.createElement('button'); bMore.className = 'mini'; bMore.textContent = '⋮';
+        bMore.onclick = (ev) => { ev.stopPropagation();
+          cardPre.innerHTML = `<h3>${p.name}</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button id="mRen">✎ Переименовать</button>
+              <button class="danger" id="mDel">🗑 Удалить проект</button>
+              <button id="mClose" style="margin-left:auto">Отмена</button>
+            </div>`;
+          $('mRen').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = '';
+            const nn = prompt('Новое имя проекта:', p.name); if (nn && nn.trim()) { p.name = nn.trim(); saveProjList(projList()); renderMenu(); } };
+          $('mDel').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = '';
+            confirmSheet(`Удалить проект «${p.name}»?`, 'После удаления этого проекта, вы не сможете восстановить весь прогресс!', () => {
+              saveProjList(projList().filter((x) => x.id !== p.id)); delProjState(p.id); renderMenu();
+            }); };
+          $('mClose').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = ''; };
+          sheetPre.style.display = 'block';
+        };
+        acts.appendChild(bOpen); acts.appendChild(bMore);
+        c.appendChild(acts);
+        cards.appendChild(c);
+      });
+    };
+
+    const normalizeModel = (obj) => {
+      obj.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(obj);
+      if (bb.isEmpty()) { fail('В модели не найдено геометрии (пустая сцена?)'); return; }
+      const size = bb.getSize(new THREE.Vector3());
+      const maxAxis = Math.max(size.x, size.y, size.z) || 1;
+      const k = 1.0 / maxAxis; // scale to ~1 unit
+      obj.scale.multiplyScalar(k);
+      obj.updateMatrixWorld(true);
+      const bb2 = new THREE.Box3().setFromObject(obj);
+      const c = bb2.getCenter(new THREE.Vector3());
+      obj.position.sub(c); // center at origin
+      obj.updateMatrixWorld(true);
+      // grid under the model (editor may not be initialized yet — menu path)
+      const y = bb2.min.y;
+      if (grid) grid.position.y = Math.min(grid.position.y, y - 0.02);
+      // material fix: force double side + basic env so untextured/lit-only models are visible
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.frustumCulled = false;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const mt of mats) { if (mt) { mt.side = THREE.DoubleSide; mt.needsUpdate = true; } }
+      });
+    };
+    const createProjectFromModel = async (file) => {
+      setBar(30, 'загрузка модели…'); $('splash').classList.remove('out'); $('splash').style.display = 'flex';
+      const buf = await file.arrayBuffer();
+      const gltf = await new Promise((res, rej) => loader.parse(buf, '', res, rej));
+      // normalize HERE (menu path does NOT go through the editor's fileIn handler)
+      normalizeModel(gltf.scene);
+      const id = 'p' + Date.now();
+      const name = file.name.replace(/\.glb$/i, '');
+      saveProjList([...projList(), { id, name, ts: Date.now(), n: 1 }]);
+      userBlobs[name] = file; idb.put(name, file).catch(() => {});
+      pendingAdd = { name, gltf };
+      openProject(id);
+    };
+
+    const fileMenu = $('fileMenu');
+    $('bAddMenu').onclick = () => fileMenu.click();
+    fileMenu.onchange = async () => {
+      const f = fileMenu.files[0]; fileMenu.value = '';
+      if (!f) return;
+      try { await createProjectFromModel(f); }
+      catch (e) { $('splash').classList.add('out'); setTimeout(() => { $('splash').style.display = 'none'; }, 500);
+        fail('Не удалось прочитать ' + f.name + ' (нужен .glb): ' + (e && e.message || e)); }
+    };
+
+    // ================= editor core =================
+    let renderer, scene, camera, orbit, tc, grid;
+    let models = [], active = null, activeBone = null, activeProj = null;
+    let hist = [], hp = -1, undoing = false, pendingAdd = null;
+    let loadEpoch = 0, loading = false; // guard: no persist while a project load is in flight (v7.10 wipe fix)
+
+    const initGL = () => {
+      renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      $('editor').appendChild(renderer.domElement);
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x20242d);
+      camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 8000);
+      camera.position.set(0.6, 0.5, 1.6);
+      orbit = new OrbitControls(camera, renderer.domElement);
+      orbit.target.set(0, 0, 0);
+      orbit.enableDamping = true; orbit.update();
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3f4a, 1.3));
+      const d1 = new THREE.DirectionalLight(0xffffff, 1.8); d1.position.set(1.2, 1.6, 1.8); scene.add(d1);
+      const d2 = new THREE.DirectionalLight(0x9aa7ff, 0.8); d2.position.set(-1.4, -0.4, -1.2); scene.add(d2);
+      grid = new THREE.GridHelper(4, 80, 0x3a4150, 0x2e3440);
+      scene.add(grid);
+      tc = new TransformControls(camera, renderer.domElement);
+      tc.setSize(1.0);
+      scene.add(tc.getHelper());
+      tc.addEventListener('dragging-changed', (e) => { orbit.enabled = !e.value; if (!e.value) { pushHistory(); persistNow(); } });
+      tc.addEventListener('objectChange', () => persistSoon());
+      orbit.addEventListener('end', () => persistSoon());
+      addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+      renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
+    };
+
+    const chipsRow = $('smList');
+    const renderChips = () => {
+      chipsRow.innerHTML = '';
+      $('smCount').textContent = models.length;
+      $('smEmpty').style.display = models.length ? 'none' : 'block';
+      for (const m of models) {
+        const c = document.createElement('div');
+        c.className = 'chip' + (m === active ? ' sel' : '');
+        c.innerHTML = `<span class="nm">${m.name}</span>` + `<span class="x" data-x="${m.name}">✕</span>`;
+        c.onclick = (ev) => {
+          if (ev.target.dataset.x) {
+            confirmSheet('Вы точно хотите удалить модель?', `«${ev.target.dataset.x}» — из текущей сцены и хранилища.`, () => removeModel(ev.target.dataset.x));
+            return;
+          }
+          selectObj(m, null);
+        };
+        chipsRow.appendChild(c);
+      }
+    };
+
+    const selectObj = (m, bone) => {
+      active = m; activeBone = bone || null;
+      if (m) tc.attach(bone || m.group); else tc.detach();
+      if (splitState.on && !splitState.busy && m !== splitState.rec) exitSplit(); // left disassembly target
+      renderChips(); updateBonesBtn();
+      const bV = $('bVis'); if (m) bV.textContent = m.group.visible ? '👁' : '🚫';
+    };
+    const updateBonesBtn = () => {
+      const has = active && active.bones && active.bones.length;
+      $('bBones').style.display = has ? '' : 'none';
+      if (has) $('bBones').textContent = activeBone ? '🦴 ' + activeBone.name : '🦴 Кости';
+    };
+
+    const grabBones = (obj) => { const b = []; obj.traverse((o) => { if (o.isBone) b.push(o); }); return b; };
+    const addLoaded = (name, obj3d, st) => {
+      const g = new THREE.Group(); g.add(obj3d);
+      if (st && st.p) { g.position.fromArray(st.p); g.quaternion.fromArray(st.q); g.scale.fromArray(st.s); g.visible = st.vis !== false; }
+      const bones = grabBones(obj3d);
+      const orig = bones.map((b) => ({ b, p: b.position.clone(), q: b.quaternion.clone(), s: b.scale.clone() }));
+      const rec = { name, group: g, user: true, bones, orig };
+      if (st && st.bones) for (const [bn, bs] of Object.entries(st.bones)) {
+        const bo = bones.find((x) => x.name === bn);
+        if (bo) { if (bs.p) bo.position.fromArray(bs.p); if (bs.q) bo.quaternion.fromArray(bs.q); if (bs.s) bo.scale.fromArray(bs.s); }
+      }
+      models.push(rec); scene.add(g);
+      return rec;
+    };
+    const removeModel = (name) => {
+      const i = models.findIndex((m) => m.name === name); if (i < 0) return;
+      if (splitState.on) exitSplit();
+      const m = models[i]; pushHistory(); scene.remove(m.group); models.splice(i, 1);
+      idb.del(name).catch(() => {}); delete userBlobs[name];
+      if (active === m || activeBone) selectObj(models[0] || null, null);
+      renderChips(); persistNow();
+    };
+
+    const clearModels = () => { for (const m of models) scene.remove(m.group); models = []; active = null; activeBone = null; tc.detach(); };
+
+    const openProject = async (id) => {
+      const my = ++loadEpoch; loading = true;
+      if (splitState.on) exitSplit(); // stale dots/gizmo from previous project
+      $('menu').classList.add('hidden'); $('editor').classList.remove('hidden');
+      setBar(90, 'открытие сцены…');
+      if (!renderer) initGL();
+      activeProj = id;
+      clearModels();
+      const st = projState(id) || {};
+      try {
+        // user models stored in this project
+        const pieceQ = [];
+        for (const [name, s] of Object.entries(st.models || {})) {
+          if (pendingAdd && pendingAdd.name === name) continue; // added below
+          if (s.piece) { pieceQ.push({ name, s }); continue; } // extracted parts resolve after their source
+          let gltf = null;
+          if (userBlobs[name]) { const buf = await userBlobs[name].arrayBuffer();
+            gltf = await new Promise((res) => loader.parse(buf, '', res, () => res())); }
+          if (my !== loadEpoch) return; // superseded by a newer open — stale run must not touch state
+          if (gltf) {
+            // the blob is always the ORIGINAL file: re-normalize on EVERY load —
+            // saved transforms live in normalized space (v7.10 reopen fix)
+            normalizeModel(gltf.scene);
+            addLoaded(name, gltf.scene, s);
+          } else fail('Модель «' + name + '» не найдена в хранилище — добавьте её заново');
+        }
+        if (my !== loadEpoch) return;
+        // resolve extracted pieces (v7.10): node cut from source blob, islands re-split deterministically
+        let pg = 0;
+        while (pieceQ.length && pg++ < 60) {
+          let moved = false;
+          for (let i = 0; i < pieceQ.length; i++) {
+            const { name, s } = pieceQ[i];
+            if (my !== loadEpoch) return;
+            const srcRec = models.find((m) => m.name === s.piece.src);
+            if (!srcRec || !srcRec.group.children[0]) continue;
+            pieceQ.splice(i, 1); i--; moved = true;
+            const root = srcRec.group.children[0];
+            const node = nodeByPath(root, s.piece.path);
+            if (!node) { fail('Часть «' + name + '»: узел не найден в источнике'); continue; }
+            srcRec.group.updateMatrixWorld(true);
+            let obj = node, target = null;
+            if (s.piece.at || s.piece.island !== undefined) {
+              const isl = islandSplit(node) || [];
+              if (s.piece.at) { const av = new THREE.Vector3().fromArray(s.piece.at);
+                for (const o of isl) if (o.cL.distanceTo(av) < 1e-4) { target = o; break; } }
+              if (!target && s.piece.island !== undefined) target = isl[s.piece.island];
+              if (!target) { fail('Часть «' + name + '»: кусок не найден'); continue; }
+              obj = new THREE.Mesh(target.geo, node.material);
+              obj.position.copy(node.position); obj.quaternion.copy(node.quaternion); obj.scale.copy(node.scale);
+              obj.castShadow = node.castShadow; obj.receiveShadow = node.receiveShadow;
+              node.parent.add(obj);
+              node.parent.updateMatrixWorld(true);
+            }
+            const g = new THREE.Group();
+            scene.add(g);
+            g.attach(obj); // keep world transform (matrixWorld is fresh above)
+            if (obj !== node) stripTris(node, new Set(target.tris));
+            const r = { name, group: g, user: true, bones: [], orig: [], piece: s.piece };
+            models.push(r);
+          }
+          if (!moved) break;
+        }
+        if (pieceQ.length) fail('Части без источника не восстановлены: ' + pieceQ.map((x) => x.name).join(', '));
+        if (my !== loadEpoch) return;
+        // freshly added model (new project): apply unconditionally
+        if (pendingAdd) {
+          normalizeModel(pendingAdd.gltf.scene);
+          const rec = addLoaded(pendingAdd.name, pendingAdd.gltf.scene, null);
+          active = rec; tc.attach(rec.group);
+          pendingAdd = null;
+          frameBox([rec.group]);
+        }
+        if (my !== loadEpoch) return;
+        active = models.find((m) => m.name === st.active) || models[0] || null;
+        if (active) tc.attach(active.group);
+        if (st.camera) { camera.position.fromArray(st.camera.p); orbit.target.fromArray(st.camera.t); if (st.camera.fov) { camera.fov = st.camera.fov; camera.updateProjectionMatrix(); } }
+        else { camera.position.set(0.6, 0.5, 1.6); orbit.target.set(0, 0, 0); }
+        hist = []; hp = -1; pushHistory(); persistNow();
+        renderChips(); updateBonesBtn();
+        $('splash').classList.add('out');
+        setTimeout(() => { $('splash').style.display = 'none'; }, 500);
+      } finally { if (my === loadEpoch) loading = false; }
+    };
+
+    $('bMenu').onclick = () => { persistNow(); $('editor').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); };
+
+    // add model inside editor (files / built-ins)
+    const fileIn = $('fileIn');
+    $('bAdd').onclick = () => {
+      cardS.innerHTML = `<h3>Добавить модель</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="acc" id="bFromFile">Из Файлов (.glb)</button>
+          <button id="bAK">АК (игра) — встроенный</button>
+          <button id="bArms">Руки freefps — встроенные</button>
+          <button id="bSheetClose" style="margin-left:auto">Отмена</button>
+        </div>`;
+      $('bFromFile').onclick = () => { closeSheet(); fileIn.click(); };
+      $('bAK').onclick = async () => { closeSheet(); await loadBuiltin('АК (игра)', './ak.glb'); };
+      $('bArms').onclick = async () => { closeSheet(); await loadBuiltin('Руки freefps', './arms.glb'); };
+      $('bSheetClose').onclick = closeSheet;
+      sheet.style.display = 'block';
+    };
+    const loadBuiltin = async (name, url) => {
+      const gltf = await new Promise((res, rej) => loader.load(url, res, undefined, rej));
+      normalizeModel(gltf.scene); // fresh parse = raw file: always re-normalize (v7.10)
+      const st = ((projState(activeProj) || {}).models || {})[name];
+      const rec = addLoaded(name, gltf.scene, st);
+      pushHistory(); selectObj(rec, null);
+      if (!st) frameBox([rec.group]);
+      persistNow(); fail('Добавлено: ' + name);
+    };
+    // frame the camera on a world box of the given objects
+    const frameBox = (objs) => {
+      if (!camera || !orbit) return;
+      const bb = new THREE.Box3();
+      for (const o of objs) { o.updateMatrixWorld(true); bb.expandByObject(o); }
+      if (bb.isEmpty()) return;
+      const c = bb.getCenter(new THREE.Vector3());
+      const size = bb.getSize(new THREE.Vector3()).length() || 1;
+      camera.position.copy(c).add(new THREE.Vector3(1, 0.8, 1).normalize().multiplyScalar(size * 1.4));
+      orbit.target.copy(c); orbit.update();
+    };
+    fileIn.onchange = async () => {
+      const f = fileIn.files[0]; fileIn.value = ''; if (!f || !activeProj) return;
+      try {
+        const buf = await f.arrayBuffer();
+        const gltf = await new Promise((res, rej) => loader.parse(buf, '', res, rej));
+        let name = f.name.replace(/\.glb$/i, '');
+        while (models.some((m) => m.name === name)) name += '*';
+        normalizeModel(gltf.scene);
+        const rec = addLoaded(name, gltf.scene, null);
+        userBlobs[name] = f; idb.put(name, f).catch(() => {});
+        pushHistory(); selectObj(rec, null);
+        frameBox([rec.group]);
+        persistNow(); fail('Модель добавлена: ' + f.name + ' — камера наведена на неё');
+      } catch (e) { fail('Не удалось прочитать ' + f.name + ' (нужен .glb): ' + (e && e.message || e)); }
+    };
+
+    // modes / snap / visibility
+    const mT = $('mT'), mR = $('mR'), mS = $('mS');
+    const setMode = (mode) => { tc.setMode(mode);
+      mT.classList.toggle('on', mode === 'translate'); mR.classList.toggle('on', mode === 'rotate'); mS.classList.toggle('on', mode === 'scale'); };
+    mT.onclick = () => setMode('translate'); mR.onclick = () => setMode('rotate'); mS.onclick = () => setMode('scale');
+    let snap = false;
+    $('bSnap').onclick = () => { snap = !snap;
+      tc.setTranslationSnap(snap ? 0.01 : null); tc.setRotationSnap(snap ? 5 * Math.PI / 180 : null); tc.setScaleSnap(snap ? 0.05 : null);
+      $('bSnap').classList.toggle('on', snap);
+      toast(snap ? 'Магнит: привязка включена — шаг 1 см · поворот 5°' : 'Магнит: привязка выключена'); };
+    $('bVis').onclick = () => { if (!active) return; active.group.visible = !active.group.visible; pushHistory(); persistNow();
+      $('bVis').textContent = active.group.visible ? '👁' : '🚫'; };
+    $('bCam').onclick = () => { camera.position.set(0.6, 0.5, 1.6); orbit.target.set(0, 0, 0); persistNow(); };
+
+    // ================= bones sheet =================
+    const sheet = $('sheet'), cardS = $('cardS');
+    const closeSheet = () => { sheet.style.display = 'none'; cardS.innerHTML = ''; };
+    sheet.onclick = (e) => { if (e.target === sheet) { closeSheet(); if (splitState.box) clearBox(); } };
+
+    $('bBones').onclick = () => {
+      if (!active || !active.bones || !active.bones.length) return;
+      cardS.innerHTML = `<h3>Кости: ${active.name}</h3>
+        <input id="boneSearch" placeholder="Поиск кости…">
+        <div id="boneList"></div>
+        <div class="sheetrow">
+          <button class="mini" id="bBoneReset">Сбросить кости модели</button>
+          <button class="mini" id="bBoneClose" style="margin-left:auto">Готово</button>
+        </div>`;
+      const list = $('boneList');
+      const renderList = (flt) => {
+        list.innerHTML = '';
+        for (const b of active.bones) {
+          if (flt && !b.name.toLowerCase().includes(flt.toLowerCase())) continue;
+          const o = active.orig.find((x) => x.b === b);
+          const edited = o ? !b.quaternion.equals(o.q) || !b.position.equals(o.p) : false;
+          const c = document.createElement('div');
+          c.className = 'chip bone' + (activeBone === b ? ' sel' : '');
+          c.innerHTML = `<span>${b.name}</span>` + (edited ? '<span style="color:#bf5af2">·</span>' : '');
+          c.onclick = () => { selectObj(active, b); closeSheet(); fail('Гизмо на кости: ' + b.name); };
+          list.appendChild(c);
+        }
+      };
+      renderList('');
+      $('boneSearch').oninput = (e) => renderList(e.target.value);
+      $('bBoneReset').onclick = () => { for (const o of active.orig) { o.b.position.copy(o.p); o.b.quaternion.copy(o.q); o.b.scale.copy(o.s); }
+        selectObj(active, null); pushHistory(); persistNow(); closeSheet(); fail('Кости сброшены'); };
+      $('bBoneClose').onclick = closeSheet;
+      sheet.style.display = 'block';
+    };
+
+    // ================= history =================
+    const snapAll = () => models.map((m) => ({
+      name: m.name, p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible,
+      bones: m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {}),
+    }));
+    const applyAll = (arr) => {
+      for (const s of arr) {
+        const m = models.find((x) => x.name === s.name); if (!m) continue;
+        m.group.position.fromArray(s.p); m.group.quaternion.fromArray(s.q); m.group.scale.fromArray(s.s); m.group.visible = s.vis;
+        for (const [bn, bs] of Object.entries(s.bones || {})) { const b = m.bones.find((x) => x.name === bn); if (b) { b.position.fromArray(bs.p); b.quaternion.fromArray(bs.q); b.scale.fromArray(bs.s); } }
+      }
+      if (activeBone && active && !active.bones.includes(activeBone)) selectObj(active, null);
+      persistNow();
+    };
+    const pushHistory = () => { if (undoing) return; hist = hist.slice(0, hp + 1); hist.push(snapAll()); if (hist.length > 60) hist.shift(); hp = hist.length - 1; updUR(); };
+    const updUR = () => { $('bUndo').style.opacity = hp > 0 ? 1 : .35; $('bRedo').style.opacity = hp < hist.length - 1 ? 1 : .35; };
+    $('bUndo').onclick = () => { if (hp > 0) { hp--; undoing = true; applyAll(hist[hp]); undoing = false; updUR(); } };
+    $('bRedo').onclick = () => { if (hp < hist.length - 1) { hp++; undoing = true; applyAll(hist[hp]); undoing = false; updUR(); } };
+
+    // ================= disassembly — «✂️ Разбор» (v7.10) =================
+    const splitState = { on: false, rec: null, dots: [], box: null, busy: false, bound: false };
+
+    const nodePathOf = (root, node) => {
+      const dfs = (o, acc) => {
+        if (o === node) return acc;
+        for (let i = 0; i < o.children.length; i++) { const r = dfs(o.children[i], acc.concat(i)); if (r) return r; }
+        return null;
+      };
+      return dfs(root, []);
+    };
+    const nodeByPath = (root, path) => { let o = root; for (const i of (path || [])) { o = o.children && o.children[i]; if (!o) return null; } return o; };
+
+    const hasSkinned = (o) => { let f = false; o.traverse((x) => { if (x.isSkinnedMesh) f = true; }); return f; };
+    const meshList = (rec) => { const out = []; if (rec) rec.group.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) out.push(o); }); return out; };
+    const trisOf = (o) => { let n = 0; o.traverse((x) => { if (x.isMesh && x.geometry) { const g = x.geometry; n += ((g.index ? g.index.count : g.attributes.position.count) / 3) | 0; } }); return n; };
+
+    // deterministic connected-component split of one mesh (no shared-vertex merges across islands)
+    const islandSplit = (mesh) => {
+      const g = mesh.geometry;
+      if (!g || !g.attributes || !g.attributes.position) return null;
+      if (g.groups && g.groups.length > 1) return null;
+      for (const key of Object.keys(g.attributes)) if (g.attributes[key].isInterleavedBufferAttribute) return null;
+      const n = g.attributes.position.count; if (!n) return null;
+      const idx = g.index;
+      const tri = (i) => (idx ? idx.getX(i) : i);
+      const triCount = ((idx ? idx.count : n) / 3) | 0;
+      const par = new Int32Array(n);
+      for (let i = 0; i < n; i++) par[i] = i;
+      const find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+      for (let t = 0; t < triCount; t++) {
+        const a = find(tri(t * 3)), b = find(tri(t * 3 + 1)), c = find(tri(t * 3 + 2));
+        if (a !== b) par[a] = b;
+        if (b !== c) par[b] = c;
+      }
+      const roots = new Map();
+      for (let t = 0; t < triCount; t++) {
+        const r = find(tri(t * 3));
+        let o = roots.get(r);
+        if (!o) { o = { verts: new Set(), tris: [] }; roots.set(r, o); }
+        o.tris.push(t);
+        o.verts.add(tri(t * 3)); o.verts.add(tri(t * 3 + 1)); o.verts.add(tri(t * 3 + 2));
+      }
+      const attrs = Object.keys(g.attributes);
+      const out = [];
+      for (const o of roots.values()) {
+        const remap = new Map();
+        const getNew = (v) => { let nv = remap.get(v); if (nv === undefined) { nv = remap.size; remap.set(v, nv); } return nv; };
+        const big = o.verts.size > 65535;
+        const indexArr = new (big ? Uint32Array : Uint16Array)(o.tris.length * 3);
+        let w = 0;
+        for (const t of o.tris) { indexArr[w++] = getNew(tri(t * 3)); indexArr[w++] = getNew(tri(t * 3 + 1)); indexArr[w++] = getNew(tri(t * 3 + 2)); }
+        const ng = new THREE.BufferGeometry();
+        ng.setIndex(new THREE.BufferAttribute(indexArr, 1));
+        for (const key of attrs) {
+          const a = g.attributes[key], src = a.array;
+          const narr = new src.constructor(remap.size * a.itemSize);
+          for (const [ov, nv] of remap) for (let c = 0; c < a.itemSize; c++) narr[nv * a.itemSize + c] = src[ov * a.itemSize + c];
+          ng.setAttribute(key, new THREE.BufferAttribute(narr, a.itemSize));
+        }
+        ng.computeBoundingBox();
+        out.push({ geo: ng, tris: o.tris, cL: ng.boundingBox.getCenter(new THREE.Vector3()) });
+      }
+      return out;
+    };
+
+    const stripTris = (mesh, kill) => {
+      const g = mesh.geometry;
+      const idx = g.index;
+      const tri = (i) => (idx ? idx.getX(i) : i);
+      const triCount = ((idx ? idx.count : g.attributes.position.count) / 3) | 0;
+      const keep = [];
+      for (let t = 0; t < triCount; t++) if (!kill.has(t)) keep.push(t);
+      if (!keep.length) { if (mesh.parent) mesh.parent.remove(mesh); return; }
+      const remap = new Map();
+      const getNew = (v) => { let nv = remap.get(v); if (nv === undefined) { nv = remap.size; remap.set(v, nv); } return nv; };
+      const indexArr = new Uint32Array(keep.length * 3);
+      let w = 0;
+      for (const t of keep) { indexArr[w++] = getNew(tri(t * 3)); indexArr[w++] = getNew(tri(t * 3 + 1)); indexArr[w++] = getNew(tri(t * 3 + 2)); }
+      const ng = new THREE.BufferGeometry();
+      ng.setIndex(new THREE.BufferAttribute(indexArr, 1));
+      for (const key of Object.keys(g.attributes)) {
+        const a = g.attributes[key], src = a.array;
+        const narr = new src.constructor(remap.size * a.itemSize);
+        for (const [ov, nv] of remap) for (let c = 0; c < a.itemSize; c++) narr[nv * a.itemSize + c] = src[ov * a.itemSize + c];
+        ng.setAttribute(key, new THREE.BufferAttribute(narr, a.itemSize));
+      }
+      mesh.geometry = ng;
+    };
+
+    const clearDots = () => { for (const d of splitState.dots) scene.remove(d); splitState.dots = []; };
+    const clearBox = () => { if (splitState.box) { scene.remove(splitState.box); splitState.box = null; } };
+
+    const addDot = (worldPos, radius, part) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0x0a84ff, depthTest: false, transparent: true, opacity: 0.92 }));
+      m.position.copy(worldPos); m.renderOrder = 999; m.userData.part = part;
+      scene.add(m); splitState.dots.push(m);
+    };
+
+    const uniqueName = (base) => { let nm = base, i = 2; while (models.some((m) => m.name === nm)) nm = base + ' ' + (i++); return nm; };
+
+    const buildParts = (rec) => {
+      clearDots();
+      if (!rec) { $('bDots').style.display = 'none'; return 0; }
+      rec.group.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(rec.group);
+      const diag = (bb.isEmpty() ? 1 : bb.getSize(new THREE.Vector3()).length()) || 1;
+      const r = Math.max(diag * 0.012, 0.004);
+      const meshes = meshList(rec).filter((m) => !hasSkinned(m));
+      if (!meshes.length) { toast('Нет разборных мешей (скелетная модель — используйте 🦴 Кости)'); return 0; }
+      if (meshes.length > 1) {
+        for (const mesh of meshes) {
+          const c = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3());
+          addDot(c, r, { kind: 'node', node: mesh });
+        }
+        toast('Разбор «' + rec.name + '»: ' + meshes.length + ' частей — тапайте точки или сами части');
+      } else {
+        const mesh = meshes[0];
+        const isl = islandSplit(mesh);
+        if (!isl) { toast('Меш слишком сложный для авторазбиения — выбирайте части тапом'); return 0; }
+        if (isl.length < 2) { toast('Модель цельная — отдельных кусков не найдено'); return 0; }
+        isl.forEach((part, k) => {
+          const cW = part.cL.clone().applyMatrix4(mesh.matrixWorld);
+          addDot(cW, r, { kind: 'island', node: mesh, geo: part.geo, tris: part.tris, cL: part.cL, k });
+        });
+        toast('Разбито на ' + isl.length + ' кусков — тапайте синие точки');
+      }
+      $('bDots').style.display = splitState.dots.length ? '' : 'none';
+      return splitState.dots.length;
+    };
+
+    const extractNode = (rec, node) => {
+      if (hasSkinned(node)) { toast('Внутри скелетные части — вырезка отключена'); return; }
+      const path = nodePathOf(rec.group.children[0], node);
+      if (!path) { toast('Не удалось вырезать часть'); return; }
+      rec.group.updateMatrixWorld(true);
+      const g = new THREE.Group();
+      scene.add(g);
+      g.attach(node); // re-parents, keeps world transform
+      const nm = uniqueName(rec.name + '·' + (node.name || 'часть').replace(/\s+/g, ' ').trim().slice(0, 18));
+      const r = { name: nm, group: g, user: true, bones: [], orig: [], piece: { src: rec.name, path } };
+      models.push(r);
+      splitState.busy = true; selectObj(r, null); splitState.busy = false;
+      frameBox([g]); pushHistory(); persistNow();
+      toast('Вырезано: ' + nm);
+      buildParts(rec);
+    };
+
+    const extractIsland = (rec, part) => {
+      const mesh = part.node;
+      if (!mesh.parent) return;
+      const nm = uniqueName(rec.name + '·кусок' + (part.k + 1));
+      const tmp = new THREE.Mesh(part.geo, mesh.material);
+      tmp.name = 'кусок' + (part.k + 1);
+      tmp.position.copy(mesh.position); tmp.quaternion.copy(mesh.quaternion); tmp.scale.copy(mesh.scale);
+      tmp.castShadow = mesh.castShadow; tmp.receiveShadow = mesh.receiveShadow;
+      mesh.parent.add(tmp);
+      const path = nodePathOf(rec.group.children[0], mesh);
+      rec.group.updateMatrixWorld(true);
+      const g = new THREE.Group();
+      scene.add(g);
+      g.attach(tmp);
+      stripTris(mesh, new Set(part.tris));
+      const r = { name: nm, group: g, user: true, bones: [], orig: [], piece: { src: rec.name, path, at: part.cL.toArray() } };
+      models.push(r);
+      splitState.busy = true; selectObj(r, null); splitState.busy = false;
+      frameBox([g]); pushHistory(); persistNow();
+      toast('Вырезано: ' + nm);
+      buildParts(rec);
+    };
+
+    const splitNodeToDots = (rec, node) => {
+      clearDots();
+      const isl = islandSplit(node);
+      if (!isl || isl.length < 2) { toast('Отдельные куски не найдены'); return; }
+      const bb = new THREE.Box3().setFromObject(rec.group);
+      const r = Math.max(((bb.isEmpty() ? 1 : bb.getSize(new THREE.Vector3()).length()) || 1) * 0.012, 0.004);
+      isl.forEach((part, k) => {
+        const cW = part.cL.clone().applyMatrix4(node.matrixWorld);
+        addDot(cW, r, { kind: 'island', node, geo: part.geo, tris: part.tris, cL: part.cL, k });
+      });
+      $('bDots').style.display = '';
+      toast(isl.length + ' кусков — тапайте точки, чтобы вырезать');
+    };
+
+    const showPartSheet = (rec, part) => {
+      clearBox();
+      let bb, label, tris, isNode = part.kind === 'node';
+      if (isNode) {
+        rec.group.updateMatrixWorld(true);
+        bb = new THREE.Box3().setFromObject(part.node);
+        label = (part.node.name || 'часть').replace(/\s+/g, ' ').trim().slice(0, 26) || 'часть';
+        tris = trisOf(part.node);
+      } else {
+        part.geo.computeBoundingBox();
+        bb = part.geo.boundingBox.clone().applyMatrix4(part.node.matrixWorld);
+        label = 'кусок ' + (part.k + 1);
+        tris = part.tris.length;
+      }
+      splitState.box = new THREE.Box3Helper(bb, 0x0a84ff);
+      scene.add(splitState.box);
+      const nIsl = isNode ? ((islandSplit(part.node) || []).length) : 0;
+      cardS.innerHTML = `<h3>${label}</h3>
+        <div style="color:var(--dim);font-size:12px">${tris} треуг.${isNode && nIsl > 1 ? ' · внутри ' + nIsl + ' отдельных кусков' : ''}</div>
+        <div class="sheetrow">
+          <button class="acc" id="pCut">✂️ Вырезать как объект</button>
+          ${isNode && nIsl > 1 ? `<button id="pIsl">🧩 Разбить на ${nIsl}</button>` : ''}
+          <button id="pCancel" style="margin-left:auto">Отмена</button>
+        </div>`;
+      $('pCut').onclick = () => { closeSheet(); clearBox(); if (isNode) extractNode(rec, part.node); else extractIsland(rec, part); };
+      if (isNode && nIsl > 1) $('pIsl').onclick = () => { closeSheet(); splitNodeToDots(rec, part.node); };
+      $('pCancel').onclick = () => { closeSheet(); clearBox(); };
+      sheet.style.display = 'block';
+    };
+
+    const exitSplit = () => {
+      splitState.on = false; splitState.rec = null;
+      $('bSplit').classList.remove('on');
+      clearDots(); clearBox();
+      $('bDots').style.display = 'none';
+      closeSheet();
+      if (active) tc.attach(activeBone || active.group);
+    };
+
+    const bindTap = () => {
+      if (splitState.bound || !renderer) return;
+      splitState.bound = true;
+      const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
+      let t0 = null;
+      renderer.domElement.addEventListener('pointerdown', (e) => { t0 = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (!splitState.on || !t0) return;
+        const dx = e.clientX - t0.x, dy = e.clientY - t0.y, dt = Date.now() - t0.t; t0 = null;
+        if (dx * dx + dy * dy > 64 || dt > 350) return; // it was a camera move, not a tap
+        if (!splitState.rec) return;
+        v2.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        ray.setFromCamera(v2, camera);
+        const hits = ray.intersectObjects(splitState.dots.filter((d) => d.visible).concat(meshList(splitState.rec)), false);
+        if (!hits.length) return;
+        const o = hits[0].object;
+        if (o.userData.part) showPartSheet(splitState.rec, o.userData.part);
+        else if (o.isMesh) showPartSheet(splitState.rec, { kind: 'node', node: o });
+      });
+    };
+
+    $('bSplit').onclick = () => {
+      if (!splitState.on) {
+        if (!active) { toast('Сначала выберите модель'); return; }
+        if (!renderer) { toast('Сцена ещё не готова'); return; }
+        if (activeBone) selectObj(active, null);
+        bindTap();
+        splitState.on = true; splitState.rec = active;
+        $('bSplit').classList.add('on');
+        tc.detach();
+        const cnt = buildParts(active);
+        if (!cnt) exitSplit();
+      } else exitSplit();
+    };
+
+    $('bDots').onclick = () => { for (const d of splitState.dots) d.visible = !d.visible; };
+
+    // ================= persistence =================
+    let pt = null;
+    const persistSoon = () => { clearTimeout(pt); pt = setTimeout(persistNow, 300); };
+    const persistNow = () => {
+      if (!activeProj || loading) return; // during load models[] is empty — writing would wipe the project
+      const st = { models: {}, active: active ? active.name : null,
+        camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
+      for (const m of models) {
+        const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
+        const ms = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, norm: true };
+        if (m.piece) ms.piece = m.piece; // extracted part marker (v7.10)
+        st.models[m.name] = ms;
+      }
+      putProjState(activeProj, st);
+      const l = projList(); const it = l.find((x) => x.id === activeProj);
+      if (it) { it.ts = Date.now(); it.n = models.length; saveProjList(l); }
+    };
+
+    // export / import
+    const exportJSON = () => {
+      const st = { version: 4, app: 'BlendeOS', savedAt: new Date().toISOString(), models: {},
+        camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
+      for (const m of models) {
+        const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
+        const ms = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, norm: true };
+        if (m.piece) ms.piece = m.piece;
+        st.models[m.name] = ms;
+      }
+      return JSON.stringify(st, null, 1);
+    };
+    // ---------- GLB export: bake the WHOLE edited model into a ready file ----------
+    const exporter = new GLTFExporter();
+    const exportGLB = (what) => new Promise((res, rej) => {
+      // IMPORTANT: export the LIVE subtrees (never .clone() — a clone would
+      // re-reference the ORIGINAL bones and lose finger/bone edits).
+      // onlyVisible:false — hidden in editor should still be in the file.
+      const input = what === 'scene'
+        ? models.map((m) => m.group)
+        : (active && active.group);
+      if (!input || (Array.isArray(input) && !input.length)) { rej(new Error('нет моделей')); return; }
+      exporter.parse(input, (buf) => res(new Blob([buf], { type: 'model/gltf-binary' })),
+        (e) => rej(e && e.error || e), { binary: true, onlyVisible: false });
+    });
+    const downloadBlob = (blob, name) => { const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name; a.click(); };
+    $('bGLB').onclick = () => {
+      persistNow();
+      cardS.innerHTML = `<h3>Готовая модель (.glb)</h3>
+        <div style="color:var(--dim);font-size:12px;margin-bottom:8px">Все изменения (позиции, повороты, кости, пальцы) запекаются в файл модели — её можно сразу отдать мне в игру.</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="acc" id="bGLBsel">⬇️ Выбранная модель: ${active ? active.name : '—'}</button>
+          <button id="bGLBall">⬇️ Вся сцена одним файлом (${models.length} мод.)</button>
+          <button id="bGLBclose" style="margin-left:auto">Отмена</button>
+        </div>`;
+      $('bGLBsel').onclick = async () => {
+        try { const blob = await exportGLB('model');
+          downloadBlob(blob, (active ? active.name.replace(/\s+/g, '_') : 'model') + '_edited.glb');
+          fail('GLB сохранён: ' + (active ? active.name : '')); closeSheet();
+        } catch (e) { fail('Ошибка GLB: ' + (e && e.message || e)); } };
+      $('bGLBall').onclick = async () => {
+        try { const blob = await exportGLB('scene');
+          downloadBlob(blob, 'scene_edited.glb'); fail('GLB сцены сохранён'); closeSheet();
+        } catch (e) { fail('Ошибка GLB: ' + (e && e.message || e)); } };
+      $('bGLBclose').onclick = closeSheet;
+      sheet.style.display = 'block';
+    };
+
+    $('bSave').onclick = () => {
+      persistNow();
+      cardS.innerHTML = `<h3>Сцена (JSON) — для переноса в другое устройство</h3>
+        <textarea id="sheetText" readonly></textarea>
+        <div class="sheetrow"><button class="mini" id="bCopy">📋 Копировать</button>
+        <button class="mini" id="bDownload">⬇️ Скачать .json</button>
+        <button class="mini" id="bClose" style="margin-left:auto">Готово</button></div>`;
+      $('sheetText').value = exportJSON();
+      $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText($('sheetText').value); } catch (e) { $('sheetText').select(); document.execCommand && document.execCommand('copy'); } };
+      $('bDownload').onclick = () => { const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([$('sheetText').value], { type: 'application/json' })); a.download = 'blendeos_scene.json'; a.click(); };
+      $('bClose').onclick = closeSheet;
+      sheet.style.display = 'block';
+    };
+    $('bImport').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = async () => { const f = inp.files[0]; if (!f) return;
+        try { const d = JSON.parse(await f.text());
+          for (const [name, s] of Object.entries(d.models || {})) {
+            const m = models.find((x) => x.name === name); if (!m) continue;
+            if (s.piece && !m.piece) m.piece = s.piece;
+            m.group.position.fromArray(s.p); m.group.quaternion.fromArray(s.q); m.group.scale.fromArray(s.s); m.group.visible = s.vis !== false;
+            for (const [bn, bs] of Object.entries(s.bones || {})) { const b = m.bones.find((x) => x.name === bn); if (b) { b.position.fromArray(bs.p); b.quaternion.fromArray(bs.q); b.scale.fromArray(bs.s); } }
+          }
+          if (d.camera) { camera.position.fromArray(d.camera.p); orbit.target.fromArray(d.camera.t); }
+          pushHistory(); persistNow(); fail('Сцена применена');
+        } catch (e) { fail('Ошибка JSON: ' + e.message); } };
+      inp.click();
+    };
+
+    // ================= boot: refined code-typing animation (~3.6s) =================
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const typeInto = async (el, html, cps) => {
+      const tokens = html.match(/<[^>]+>|[^<]/g) || [];
+      let out = '';
+      for (const t of tokens) {
+        out += t;
+        el.innerHTML = out + '<span class="caret">▍</span>';
+        await sleep(t.startsWith('<') ? 22 : cps);
+      }
+      el.innerHTML = out;
+    };
+    (async () => {
+      setBar(0, '');
+      await sleep(420);
+      $('bar').style.opacity = '1'; $('splashSub').style.opacity = '1';
+      // line 1
+      typeInto($('typeKw'), '<span class="kw">const</span> <span style="color:#9aa3b2">app</span> <span style="color:#6f7a8c">=</span> ', 40);
+      await sleep(700);
+      // line 2: new BlendeOS();
+      await typeInto($('brandLine'),
+        '<span class="cls">new</span> <span class="name">BlendeOS</span><span style="color:#9aa3b2">(</span><span style="color:#9aa3b2">)</span><span style="color:#6f7a8c">;</span>', 62);
+      $('typeAfter').innerHTML = '<span class="ln">// загрузка рабочей области</span>';
+      setBar(34, 'инициализация…'); await sleep(560);
+      setBar(70, 'подготовка редактора…'); await sleep(620);
+      setBar(95, 'почти готово…'); await sleep(430);
+      setBar(100, 'готово'); await sleep(340);
+      $('splash').classList.add('out');
+      setTimeout(() => { $('splash').style.display = 'none'; }, 520);
+      $('menu').classList.remove('hidden');
+      renderMenu();
+    })();
+  } catch (e) {
+    failSplash('ОШИБКА: ' + (e && e.message || e));
+  }
+})();
+</script></body></html>
