@@ -80,7 +80,9 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
 .chip.bone.sel{border-color:#bf5af2;background:rgba(191,90,242,.2)}
 #hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:20;max-width:94vw;
   background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:12px;color:var(--dim);text-align:center}
+  border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:12px;color:var(--dim);text-align:center;
+  transition:opacity .8s ease, transform .8s ease}
+#hint.bye{opacity:0;transform:translateX(-50%) translateY(14px);pointer-events:none}
 #err{position:fixed;top:136px;left:10px;right:10px;z-index:35;color:#ffb4b4;background:rgba(80,10,10,.85);
   border:1px solid rgba(255,80,80,.4);border-radius:12px;padding:8px 12px;font-size:12px;display:none;white-space:pre-wrap}
 #sheet{position:fixed;inset:0;z-index:200;display:none;background:rgba(0,0,0,.45)}
@@ -142,6 +144,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
     </div>
   </div>
   <div id="hint">1 палец — камера · 2 пальца — зум/сдвиг · «🦴 Кости» — двигать части модели (пальцы и т.п.)</div>
+  <script>setTimeout(function(){var h=document.getElementById("hint"); if(h) h.classList.add("bye");}, 3600);</script>
   <div id="err"></div>
 </div>
 
@@ -205,6 +208,12 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       sheetPre.style.display = 'block';
     };
 
+    const fmtDate = (ts) => {
+      const d = new Date(ts);
+      const P = (x) => String(x).padStart(2, '0');
+      return `${P(d.getDate())}.${P(d.getMonth() + 1)}.${d.getFullYear()} ${P(d.getHours())}:${P(d.getMinutes())}`;
+    };
+
     // ================= menu =================
     const renderMenu = () => {
       const cards = $('projCards');
@@ -218,18 +227,28 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       list.forEach((p, i) => {
         const c = document.createElement('div');
         c.className = 'card'; c.style.setProperty('--i', i);
-        c.innerHTML = `<div><div class="ttl">${p.name}</div><div class="meta">${new Date(p.ts).toLocaleString()} · ${p.n || 0} моделей</div></div>`;
+        c.innerHTML = `<div><div class="ttl">${p.name}</div><div class="meta">${fmtDate(p.ts)} · ${p.n || 0} мод.</div></div>`;
         const acts = document.createElement('div'); acts.className = 'acts';
         const bOpen = document.createElement('button'); bOpen.className = 'mini acc'; bOpen.textContent = 'Открыть';
         bOpen.onclick = (ev) => { ev.stopPropagation(); openProject(p.id); };
-        const bRen = document.createElement('button'); bRen.className = 'mini'; bRen.textContent = '✎';
-        bRen.onclick = (ev) => { ev.stopPropagation();
-          const nn = prompt('Новое имя проекта:', p.name); if (nn && nn.trim()) { p.name = nn.trim(); saveProjList(projList()); renderMenu(); } };
-        const bDel = document.createElement('button'); bDel.className = 'mini danger'; bDel.textContent = '✕';
-        bDel.onclick = (ev) => { ev.stopPropagation(); confirmSheet(`Удалить проект «${p.name}»?`, 'Действие нельзя отменить. Модель останется в хранилище и её можно добавить снова.', () => {
-          saveProjList(projList().filter((x) => x.id !== p.id)); delProjState(p.id); renderMenu();
-        }); };
-        acts.appendChild(bOpen); acts.appendChild(bRen); acts.appendChild(bDel);
+        const bMore = document.createElement('button'); bMore.className = 'mini'; bMore.textContent = '⋮';
+        bMore.onclick = (ev) => { ev.stopPropagation();
+          cardPre.innerHTML = `<h3>${p.name}</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button id="mRen">✎ Переименовать</button>
+              <button class="danger" id="mDel">🗑 Удалить проект</button>
+              <button id="mClose" style="margin-left:auto">Отмена</button>
+            </div>`;
+          $('mRen').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = '';
+            const nn = prompt('Новое имя проекта:', p.name); if (nn && nn.trim()) { p.name = nn.trim(); saveProjList(projList()); renderMenu(); } };
+          $('mDel').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = '';
+            confirmSheet(`Удалить проект «${p.name}»?`, 'После удаления этого проекта, вы не сможете восстановить весь прогресс!', () => {
+              saveProjList(projList().filter((x) => x.id !== p.id)); delProjState(p.id); renderMenu();
+            }); };
+          $('mClose').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = ''; };
+          sheetPre.style.display = 'block';
+        };
+        acts.appendChild(bOpen); acts.appendChild(bMore);
         c.appendChild(acts);
         cards.appendChild(c);
       });
@@ -239,6 +258,8 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       setBar(30, 'загрузка модели…'); $('splash').classList.remove('out'); $('splash').style.display = 'flex';
       const buf = await file.arrayBuffer();
       const gltf = await new Promise((res, rej) => loader.parse(buf, '', res, rej));
+      // normalize HERE (menu path does NOT go through the editor's fileIn handler)
+      normalizeModel(gltf.scene);
       const id = 'p' + Date.now();
       const name = file.name.replace(/\.glb$/i, '');
       saveProjList([...projList(), { id, name, ts: Date.now(), n: 1 }]);
@@ -263,13 +284,13 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
     let hist = [], hp = -1, undoing = false, pendingAdd = null;
 
     const initGL = () => {
-      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
       renderer.setSize(innerWidth, innerHeight);
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       $('editor').appendChild(renderer.domElement);
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x20242d);
-      camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.005, 40);
+      camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 8000);
       camera.position.set(0.6, 0.5, 1.6);
       orbit = new OrbitControls(camera, renderer.domElement);
       orbit.target.set(0, 0, 0);
@@ -356,13 +377,22 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
         let gltf = null;
         if (userBlobs[name]) { const buf = await userBlobs[name].arrayBuffer();
           gltf = await new Promise((res) => loader.parse(buf, '', res, () => res())); }
-        if (gltf) addLoaded(name, gltf.scene, s);
+        if (gltf) {
+          // legacy states saved before normalization: fix huge/odd scales once
+          gltf.scene.updateMatrixWorld(true);
+          const bb0 = new THREE.Box3().setFromObject(gltf.scene);
+          const dim = bb0.isEmpty() ? 0 : bb0.getSize(new THREE.Vector3()).length();
+          if (!s.norm && dim > 20) normalizeModel(gltf.scene);
+          addLoaded(name, gltf.scene, s);
+        }
       }
       // freshly added model (new project): apply unconditionally
       if (pendingAdd) {
+        normalizeModel(pendingAdd.gltf.scene);
         const rec = addLoaded(pendingAdd.name, pendingAdd.gltf.scene, null);
         active = rec; tc.attach(rec.group);
         pendingAdd = null;
+        frameBox([rec.group]);
       }
       active = models.find((m) => m.name === st.active) || models[0] || null;
       if (active) tc.attach(active.group);
@@ -528,7 +558,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
         camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
       for (const m of models) {
         const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
-        st.models[m.name] = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones };
+        st.models[m.name] = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, norm: true };
       }
       putProjState(activeProj, st);
       const l = projList(); const it = l.find((x) => x.id === activeProj);
@@ -541,7 +571,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
         camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
       for (const m of models) {
         const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
-        st.models[m.name] = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones };
+        st.models[m.name] = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, norm: true };
       }
       return JSON.stringify(st, null, 1);
     };
