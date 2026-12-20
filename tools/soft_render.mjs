@@ -293,7 +293,8 @@ if (arg('myhands') === '1') {
   myh.scene.traverse((o) => {
     if (!o.isSkinnedMesh && !o.isMesh) return;
     const isSleeve = /sleeve/i.test(o.material && o.material.name || '');
-    collectTrianglesOn(o, isSleeve ? [0.36, 0.34, 0.22] : [0.76, 0.58, 0.45], armTris);
+    // IT-16: reference palette — white mannequin arms (frame_0002/0045)
+    collectTrianglesOn(o, isSleeve ? [0.93, 0.93, 0.95] : [0.95, 0.95, 0.97], armTris);
   });
   console.log('myhands: vast_hands.glb collected');
 }
