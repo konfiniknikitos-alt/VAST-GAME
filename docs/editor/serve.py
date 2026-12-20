@@ -4,6 +4,8 @@ DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = DIR
 
 class H(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    request_queue_size = 64
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=ROOT, **kw)
     def end_headers(self):
