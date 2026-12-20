@@ -373,6 +373,100 @@ for (const side of (arg('myhands') === '1' ? [] : ['L', 'R'])) {
   const size = bb.getSize(new THREE.Vector3());
   console.log(`AK world bbox: min=${bb.min.toArray().map(x=>+x.toFixed(2)).join(',')} max=${bb.max.toArray().map(x=>+x.toFixed(2)).join(',')} size=${size.toArray().map(x=>+x.toFixed(2)).join(',')}`);
 }
+if (arg('markers') === '1') {
+  // decisive probes: yellow = FITTED R wrist (0.2575,-0.2821,-0.2641),
+  // magenta = IT-19c wrist (0.292,-0.315,-0.010), cyan = fitted knuckle row,
+  // green = fitted finger mid, white = fitted thumb start
+  const pts = [
+    [[0.2575, -0.2821, -0.2641], [1, 1, 0], 'fitted wrist'],
+    [[0.292, -0.315, -0.010], [1, 0, 1], 'it19c wrist'],
+    [[0.191, -0.290, -0.366], [0, 1, 1], 'fitted kn idx'],
+    [[0.183, -0.306, -0.384], [0, 1, 1], 'fitted kn mid'],
+    [[0.150, -0.310, -0.420], [0, 1, 0], 'fitted fingers mid'],
+    [[0.2517, -0.3076, -0.2972], [1, 1, 1], 'fitted thumb start'],
+  ];
+  for (const [q, col] of pts) {
+    const mg = new THREE.BoxGeometry(0.024, 0.024, 0.024);
+    const mm = new THREE.Mesh(mg);
+    mm.position.set(q[0], q[1], q[2]);
+    vmScene.add(mm); vmScene.updateMatrixWorld(true);
+    collectTriangles(mm, col, armTris);
+    vmScene.remove(mm);
+  }
+  console.log('markers: Y=fitted wrist, M=it19c wrist, C=fitted knuckles, G=fitted fingers mid, W=fitted thumb');
+}
+if (arg('markers') === '1') {
+  // debug grid v2: two x-layers (green x=0.19, blue x=0.27), z encodes shade
+  const zs = [-0.30, -0.20, -0.10, 0.00, 0.08];
+  const ys = [-0.36, -0.42];
+  for (const x of [0.19, 0.27]) for (const z of zs) for (const y of ys) {
+    const mg = new THREE.BoxGeometry(0.020, 0.020, 0.020);
+    const mm = new THREE.Mesh(mg);
+    mm.position.set(x, y, z);
+    vmScene.add(mm); vmScene.updateMatrixWorld(true);
+    const t = (z + 0.30) / 0.38;
+    collectTriangles(mm, x < 0.23 ? [0.2, 1 - t * 0.5, 0.2] : [0.25, 0.3, 1 - t * 0.6], armTris);
+    vmScene.remove(mm);
+  }
+  console.log('markers v2: GREEN=x0.19, BLUE=x0.27; z -0.30(bright)->0.08(dark); y -0.36/-0.42');
+}
+if (arg('meas') === '1') {
+  // slice-wise surface probe in world space (handguard region + grip region)
+  const verts = [];
+  akRoot.traverse((o) => {
+    if (!o.isMesh) return;
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) verts.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+  });
+  console.log('MEAS verts', verts.length);
+  for (let z = -0.55; z >= -0.82; z -= 0.03) {
+    const sl = verts.filter((v) => Math.abs(v.z - z) < 0.015 && v.x > -0.05 && v.x < 0.20 && v.y > -0.30 && v.y < 0.05);
+    if (sl.length < 5) { console.log(`z=${z.toFixed(2)} n=${sl.length}`); continue; }
+    const ys = sl.map((v) => v.y).sort((a, b) => a - b);
+    const xs = sl.map((v) => v.x).sort((a, b) => a - b);
+    const med = (a) => a[Math.floor(a.length / 2)];
+    console.log(`z=${z.toFixed(2)} n=${sl.length} x[med ${med(xs).toFixed(3)}] y[min ${ys[0].toFixed(3)} med ${med(ys).toFixed(3)} max ${ys[ys.length-1].toFixed(3)}]`);
+  }
+  const gP0 = new THREE.Vector3(0.1771, -0.2136, -0.3236);
+  const gAxis = new THREE.Vector3(0.173, 0.566, 0.806).normalize();
+  const gE1 = new THREE.Vector3(1, 0, 0).addScaledVector(gAxis, -gAxis.dot(new THREE.Vector3(1, 0, 0))).normalize();
+  const gE2 = new THREE.Vector3().crossVectors(gAxis, gE1).normalize();
+  for (let t = -0.18; t <= 0.02; t += 0.03) {
+    const c = gP0.clone().addScaledVector(gAxis, t);
+    const sl = verts.filter((v) => v.distanceTo(c) < 0.05);
+    if (sl.length < 5) { console.log(`gt=${t.toFixed(2)} n=${sl.length}`); continue; }
+    // actual section center = mean of near-surface verts (d in 0.025..0.055)
+    const near = sl.filter((v) => { const d = v.distanceTo(c); return d > 0.02 && d < 0.055; });
+    let cc = new THREE.Vector3();
+    near.forEach((v) => cc.add(v)); cc.multiplyScalar(1 / Math.max(1, near.length));
+    // recenter once (avoid outer-shell bias)
+    let cc2 = new THREE.Vector3();
+    const near2 = near.filter((v) => v.distanceTo(cc) < 0.045);
+    near2.forEach((v) => cc2.add(v)); cc2.multiplyScalar(1 / Math.max(1, near2.length));
+    const ds = near2.map((v) => v.distanceTo(cc2)).sort((a, b) => a - b);
+    const c1 = cc2.clone().sub(c).dot(gE1), c2 = cc2.clone().sub(c).dot(gE2);
+    console.log(`gt=${t.toFixed(2)} n=${sl.length} center(gE1,gE2)=(${c1.toFixed(3)},${c2.toFixed(3)}) surfaceR p50=${ds[Math.floor(ds.length/2)].toFixed(3)} p90=${ds[Math.floor(ds.length*0.9)].toFixed(3)}`);
+  }
+  // GRIP occupancy map: coarse 3D grid of the grip region
+  {
+    const gv = verts.filter((v) => v.x > 0.10 && v.x < 0.36 && v.y < -0.16 && v.y > -0.50 && v.z > -0.22 && v.z < 0.02);
+    console.log('GRIP box verts', gv.length);
+    // occupancy: y-bucket (0.04) x z-bucket (0.05) -> x-range
+    const cells = {};
+    for (const v of gv) {
+      const ky = Math.floor(v.y / 0.04) * 0.04, kz = Math.floor(v.z / 0.05) * 0.05;
+      const k = `${ky.toFixed(2)}|${kz.toFixed(2)}`;
+      (cells[k] = cells[k] || []).push(v.x);
+    }
+    const keys = Object.keys(cells).sort();
+    for (const k of keys) {
+      const xs = cells[k].sort((a, b) => a - b);
+      const [ky, kz] = k.split('|');
+      if (xs.length >= 6) console.log(`y=${ky} z=${kz} n=${xs.length} x[${xs[0].toFixed(3)}..${xs[xs.length-1].toFixed(3)}] med=${xs[Math.floor(xs.length/2)].toFixed(3)}`);
+      else if (xs.length >= 2) console.log(`~y=${ky} z=${kz} n=${xs.length} x[${xs[0].toFixed(3)}..${xs[xs.length-1].toFixed(3)}]`);
+    }
+  }
+}
 {
   const bb = new THREE.Box3();
   let mi = 0;
