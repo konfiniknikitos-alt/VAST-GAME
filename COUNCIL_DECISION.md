@@ -1,4 +1,4 @@
-# COUNCIL_DECISION — 2026-12-20T15:23:29.110Z
+# COUNCIL_DECISION — 2026-12-20T15:54:50.365Z
 **Эксперты:** Chief Architect=NONE (openai) · Adversarial Reviewer=NONE (google) · Optimization Engineer=NONE (anthropic) · Independent Researcher=NONE (xai)
 **Ограничения:** ни одна модель экспертов недоступна
 
@@ -33,11 +33,4 @@
 
 ## Визуальная проверка (участие)
 - Local VLM: OK (onnx-community/gemma-3-4b-it-ONNX)
-- Gemini: PENDING/НЕДОСТУПЕН (Gemini 503: [{
-  "error": {
-    "code": 503,
-    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-    "status": "UNAVAILABLE"
-  }
-}
-])
+- Gemini: OK (gemini-3.5-flash-lite)
