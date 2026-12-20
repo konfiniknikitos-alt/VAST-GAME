@@ -1,281 +1,436 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>РЕДАКТОР · Руки+АК</title>
+<title>VAST Editor</title>
 <style>
-:root{ --bg:#262b35; --panel:rgba(28,32,40,.82); --panel2:rgba(24,28,35,.9); --line:rgba(255,255,255,.10);
-  --txt:#e8eaf0; --dim:#9aa3b2; --acc:#0a84ff; --ok:#30d158; --warn:#ff453a; --chip:rgba(255,255,255,.08); }
-*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--txt);font:-apple-system-body;font-family:-apple-system,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;overflow:hidden;touch-action:none}
+:root{ --bg:#262b35; --panel:rgba(28,32,40,.82); --panel2:rgba(24,28,35,.94); --line:rgba(255,255,255,.10);
+  --txt:#e8eaf0; --dim:#9aa3b2; --acc:#0a84ff; --chip:rgba(255,255,255,.08); }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;overflow:hidden;touch-action:none}
 canvas{display:block;touch-action:none}
+.hidden{display:none!important}
+
+/* ---------- splash ---------- */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#splash .logo{font-size:34px;font-weight:700;letter-spacing:.06em;color:#fff}
+#splash .logo span{color:var(--acc)}
+#splash .sub{color:var(--dim);font-size:13px}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- menu ---------- */
+#menu{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;align-items:center;overflow:auto;padding:60px 16px 40px}
+#menu h1{font-size:30px;font-weight:700;margin:0 0 4px;color:#fff}
+#menu .sub{color:var(--dim);font-size:13px;margin-bottom:26px}
+#menu .cards{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.card .ttl{font-size:16px;font-weight:600}
+.card .meta{font-size:11px;color:var(--dim);margin-top:2px}
+.card button{margin-left:auto}
+#menu .new{width:100%;max-width:420px;margin-top:16px}
+button{font-family:inherit;font-size:14px;color:var(--txt);background:var(--chip);border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;cursor:pointer;white-space:nowrap}
+button:active{transform:scale(.96)}
+button.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.danger{background:rgba(255,69,58,.16);border-color:rgba(255,69,58,.4);color:#ff9a94}
+button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
+
+/* ---------- editor UI ---------- */
 #topbar{position:fixed;top:10px;left:10px;right:10px;z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .panel{pointer-events:auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .row::-webkit-scrollbar{display:none}
-button{flex:0 0 auto;font-family:inherit;font-size:13px;color:var(--txt);background:var(--chip);
-  border:1px solid var(--line);border-radius:11px;padding:9px 13px;cursor:pointer;white-space:nowrap}
-button:active{transform:scale(.96)}
-button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-button.icon{width:38px;text-align:center;padding:9px 0}
-button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
-.seg{display:flex;background:var(--chip);border:1px solid var(--line);border-radius:11px;overflow:hidden;flex:0 0 auto}
+.seg{display:flex;background:var(--chip);border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:0 0 auto}
 .seg button{border:0;border-radius:0;background:transparent}
 .seg button.on{background:var(--acc)}
-.chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:7px 10px;border-radius:11px;background:var(--chip);
+.chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:8px 11px;border-radius:11px;background:var(--chip);
   border:1px solid var(--line);font-size:13px;cursor:pointer}
 .chip.sel{border-color:var(--acc);background:rgba(10,132,255,.22)}
 .chip .x{color:var(--dim);padding:0 2px}
-.lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;padding:0 4px}
+.chip.bone.sel{border-color:#bf5af2;background:rgba(191,90,242,.2)}
 #hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:20;max-width:94vw;
   background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:12px;color:var(--dim);text-align:center}
-#err{position:fixed;top:130px;left:10px;right:10px;z-index:35;color:#ffb4b4;background:rgba(80,10,10,.85);
+#err{position:fixed;top:136px;left:10px;right:10px;z-index:35;color:#ffb4b4;background:rgba(80,10,10,.85);
   border:1px solid rgba(255,80,80,.4);border-radius:12px;padding:8px 12px;font-size:12px;display:none;white-space:pre-wrap}
 #sheet{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.45)}
-#sheet .card{position:absolute;left:10px;right:10px;bottom:10px;max-height:80vh;overflow:auto;
+#sheet .cardS{position:absolute;left:10px;right:10px;bottom:10px;max-height:82vh;overflow:auto;
   background:var(--panel2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
 #sheet h3{margin:2px 0 10px;font-size:16px}
-#sheet textarea{width:100%;height:38vh;background:#0c0e12;color:#8fd8a0;border:1px solid var(--line);
-  border-radius:12px;font:12px/1.4 ui-monospace,monospace;padding:10px}
-.sheetrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#sheet textarea{width:100%;height:34vh;background:#0c0e12;color:#8fd8a0;border:1px solid var(--line);border-radius:12px;font:12px/1.4 ui-monospace,monospace;padding:10px}
+#boneList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#boneSearch{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--txt);font-size:14px;outline:none}
+.sheetrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 </style>
 </head><body>
-<div id="topbar">
-  <div class="panel">
-    <div class="row" id="r1">
-      <button id="bAdd" class="acc">＋ Модель</button>
-      <input id="fileIn" type="file" accept=".glb" style="display:none">
-      <div class="seg">
-        <button id="mT" class="on">Переместить</button>
-        <button id="mR">Повернуть</button>
-        <button id="mS">Масштаб</button>
-      </div>
-      <button id="bUndo" class="icon" title="Отменить">↩︎</button>
-      <button id="bRedo" class="icon" title="Вернуть">↪︎</button>
-      <button id="bSnap">Снап: выкл</button>
-      <button id="bSave" class="acc">💾 Сохранить</button>
-      <button id="bExport">⬇︎ JSON</button>
-      <button id="bImport">📂 JSON</button>
-      <button id="bCam">📷 Сброс камеры</button>
-    </div>
-    <div class="row" id="r2"></div>
-  </div>
+
+<div id="splash">
+  <div class="logo">VAST <span>Editor</span></div>
+  <div class="spin"></div>
+  <div class="sub" id="splashMsg">Загрузка движка и моделей…</div>
 </div>
-<div id="hint">1 палец — камера · 2 пальца — зум/сдвиг · гизмо двигает выбранную модель · сцена сохраняется автоматически</div>
-<div id="err"></div>
-<div id="sheet"><div class="card">
-  <h3 id="sheetTitle">Сцена — пришлите мне этот файл/текст</h3>
-  <textarea id="sheetText" readonly></textarea>
-  <div class="sheetrow">
-    <button id="bCopy">📋 Копировать</button>
-    <button id="bDownload">⬇️ Скачать .json</button>
-    <button id="bClose" style="margin-left:auto">Готово</button>
+
+<div id="menu" class="hidden">
+  <h1>Проекты</h1>
+  <div class="sub">сцены рук и оружия — открой, чтобы продолжить</div>
+  <div class="cards" id="projCards"></div>
+  <button class="new acc" id="bNewProj">＋ Новый проект</button>
+</div>
+
+<div id="editor" class="hidden">
+  <div id="topbar">
+    <div class="panel">
+      <div class="row" id="r1">
+        <button id="bMenu" class="mini">☰</button>
+        <button id="bAdd" class="mini acc">＋ Модель</button>
+        <input id="fileIn" type="file" accept=".glb" style="display:none">
+        <div class="seg">
+          <button id="mT" class="on">Переместить</button>
+          <button id="mR">Повернуть</button>
+          <button id="mS">Масштаб</button>
+        </div>
+        <button id="bBones" class="mini">🦴 Кости</button>
+        <button id="bUndo" class="mini" title="Отменить">↩︎</button>
+        <button id="bRedo" class="mini" title="Вернуть">↪︎</button>
+        <button id="bSnap" class="mini">Снап</button>
+        <button id="bVis" class="mini">👁 Скрыть</button>
+        <button id="bSave" class="mini acc">💾 Экспорт</button>
+        <button id="bImport" class="mini">📂 JSON</button>
+        <button id="bCam" class="mini">📷</button>
+      </div>
+      <div class="row" id="r2"></div>
+    </div>
   </div>
-</div></div>
+  <div id="hint">1 палец — камера · 2 пальца — зум/сдвиг · «🦴 Кости» — двигать отдельные части (пальцы и т.д.)</div>
+  <div id="err"></div>
+</div>
+
+<div id="sheet"><div class="cardS" id="cardS"></div></div>
+
 <script type="module">
 (async function main() {
-  const errBox = document.getElementById('err');
-  const fail = (m) => { errBox.style.display = 'block'; errBox.textContent = m; setTimeout(() => { errBox.style.display = 'none'; }, 6000); };
-  try {
-    const THREE = await import('./three.module.js');
-    const { GLTFLoader } = await import('./gltf.js');
-    const { OrbitControls } = await import('./orbit.js');
-    const { TransformControls } = await import('./transform.js');
+  const $ = (id) => document.getElementById(id);
+  const errBox = $('err');
+  const fail = (m) => { errBox.style.display = 'block'; errBox.textContent = m; clearTimeout(fail.t); fail.t = setTimeout(() => { errBox.style.display = 'none'; }, 6000); };
+  const splashMsg = $('splashMsg');
+  const setMsg = (m) => { splashMsg.textContent = m; };
 
-    // ---------- renderer / scene ----------
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const THREE = await import('./three.module.js');
+  const { GLTFLoader } = await import('./gltf.js');
+  const { OrbitControls } = await import('./orbit.js');
+  const { TransformControls } = await import('./transform.js');
+
+  // ================= storage =================
+  const idb = {
+    db: null,
+    open() { return new Promise((res, rej) => { const r = indexedDB.open('vast-editor', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('models');
+      r.onsuccess = () => { idb.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
+    put(name, blob) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
+      tx.objectStore('models').put(blob, name); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+    all() { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readonly');
+      const a = tx.objectStore('models').getAll(), k = tx.objectStore('models').getAllKeys();
+      tx.oncomplete = () => res({ blobs: a.result, keys: k.result }); tx.onerror = () => rej(tx.error); }); },
+    del(name) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
+      tx.objectStore('models').delete(name); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+  };
+  const PKEYS = 'vast_projects';
+  const projList = () => { try { return JSON.parse(localStorage.getItem(PKEYS) || '[]'); } catch (e) { return []; } };
+  const saveProjList = (l) => localStorage.setItem(PKEYS, JSON.stringify(l));
+  const projState = (id) => { try { return JSON.parse(localStorage.getItem('vast_proj_' + id) || 'null'); } catch (e) { return null; } };
+  const putProjState = (id, st) => localStorage.setItem('vast_proj_' + id, JSON.stringify(st));
+  const delProjState = (id) => localStorage.removeItem('vast_proj_' + id);
+
+  // ================= loader =================
+  await idb.open();
+  const loader = new GLTFLoader();
+  const userBlobs = {};
+  try { const { blobs, keys } = await idb.all(); for (let i = 0; i < keys.length; i++) userBlobs[keys[i]] = blobs[i]; } catch (e) {}
+
+  // ================= menu =================
+  const renderMenu = () => {
+    const cards = $('projCards');
+    cards.innerHTML = '';
+    const list = projList().sort((a, b) => b.ts - a.ts);
+    if (!list.length) cards.innerHTML = '<div class="card"><div>Пока нет проектов.<br>Создайте первый — и начинайте собирать позу.</div></div>';
+    for (const p of list) {
+      const c = document.createElement('div');
+      c.className = 'card';
+      c.innerHTML = `<div><div class="ttl">${p.name}</div><div class="meta">${new Date(p.ts).toLocaleString()}</div></div>`;
+      const bOpen = document.createElement('button'); bOpen.className = 'mini acc'; bOpen.textContent = 'Открыть';
+      bOpen.onclick = () => openProject(p.id);
+      const bDel = document.createElement('button'); bDel.className = 'mini danger'; bDel.textContent = '✕';
+      bDel.onclick = (ev) => { ev.stopPropagation(); saveProjList(projList().filter((x) => x.id !== p.id)); delProjState(p.id); renderMenu(); };
+      c.appendChild(bOpen); c.appendChild(bDel);
+      cards.appendChild(c);
+    }
+  };
+  $('bNewProj').onclick = () => {
+    const id = 'p' + Date.now();
+    const name = 'Проект ' + (projList().length + 1);
+    saveProjList([...projList(), { id, name, ts: Date.now() }]);
+    openProject(id);
+  };
+  $('bMenu').onclick = () => { if (activeProj) persistNow(); $('editor').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); };
+
+  // ================= editor core =================
+  let renderer, scene, camera, orbit, tc, grid;
+  let models = [], active = null, activeBone = null, activeProj = null;
+  let hist = [], hp = -1, undoing = false;
+
+  const initGL = () => {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
-    const scene = new THREE.Scene();
+    $('editor').appendChild(renderer.domElement);
+    scene = new THREE.Scene();
     scene.background = new THREE.Color(0x262b35);
-    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 40);
-    const HOME = new THREE.Vector3(0.10, -0.12, 0.42);
-    const TARGET = new THREE.Vector3(0.10, -0.30, -0.42);
-    camera.position.copy(HOME);
-    const orbit = new OrbitControls(camera, renderer.domElement);
-    orbit.target.copy(TARGET);
-    orbit.enableDamping = true;
-    orbit.update();
+    camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.005, 40);
+    camera.position.set(0.10, -0.12, 0.42);
+    orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.target.set(0.10, -0.30, -0.42);
+    orbit.enableDamping = true; orbit.update();
     scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3f4a, 1.3));
     const d1 = new THREE.DirectionalLight(0xffffff, 1.8); d1.position.set(0.6, 0.8, 0.9); scene.add(d1);
     const d2 = new THREE.DirectionalLight(0x9aa7ff, 0.8); d2.position.set(-0.7, -0.2, -0.6); scene.add(d2);
-    const grid = new THREE.GridHelper(3, 60, 0x3a4150, 0x2e3440);
+    grid = new THREE.GridHelper(3, 60, 0x3a4150, 0x2e3440);
     grid.position.set(0, -0.66, -0.4); scene.add(grid);
-
-    // ---------- persistence ----------
-    const LS = 'vast_scene_v2';
-    const idb = {
-      db: null,
-      open() { return new Promise((res, rej) => { const r = indexedDB.open('vast-editor', 1);
-        r.onupgradeneeded = () => r.result.createObjectStore('models');
-        r.onsuccess = () => { idb.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
-      put(name, blob) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
-        tx.objectStore('models').put(blob, name); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
-      all() { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readonly');
-        const a = tx.objectStore('models').getAll(), k = tx.objectStore('models').getAllKeys();
-        tx.oncomplete = () => res({ blobs: a.result, keys: k.result }); tx.onerror = () => rej(tx.error); }); },
-      del(name) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
-        tx.objectStore('models').delete(name); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
-    };
-    let sceneState = {};
-    try { sceneState = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
-
-    // ---------- models ----------
-    const models = []; // { name, group, user:boolean, builtin:boolean }
-    let active = null;
-    const tc = new TransformControls(camera, renderer.domElement);
+    tc = new TransformControls(camera, renderer.domElement);
     tc.setSize(1.0);
-    scene.add(tc.getHelper()); // r180+: the controls object itself is NOT renderable
-    tc.addEventListener('dragging-changed', (e) => { orbit.enabled = !e.value; if (!e.value) { pushHistory(); persist(); } });
-
-    const chipsRow = document.getElementById('r2');
-    const renderChips = () => {
-      chipsRow.innerHTML = '';
-      for (const m of models) {
-        const c = document.createElement('div');
-        c.className = 'chip' + (m === active ? ' sel' : '');
-        c.innerHTML = `<span>${m.name}</span>` + (m.user ? `<span class="x" data-x="${m.name}">✕</span>` : '');
-        c.onclick = (ev) => {
-          if (ev.target.dataset.x) { removeModel(ev.target.dataset.x); return; }
-          select(m);
-        };
-        chipsRow.appendChild(c);
-      }
-      if (!models.length) chipsRow.innerHTML = '<div class="chip">нет моделей — нажмите ＋ Модель</div>';
-    };
-    const select = (m) => { active = m; tc.attach(m.group); renderChips(); };
-
-    const addLoaded = (name, obj3d, user, builtin) => {
-      const g = new THREE.Group();
-      g.add(obj3d);
-      const st = (sceneState.models || {})[name];
-      if (st) { g.position.fromArray(st.p); g.quaternion.fromArray(st.q); g.scale.fromArray(st.s); g.visible = !!st.vis || st.vis === undefined; }
-      const rec = { name, group: g, user, builtin };
-      models.push(rec);
-      scene.add(g);
-      return rec;
-    };
-    const removeModel = (name) => {
-      const i = models.findIndex((m) => m.name === name);
-      if (i < 0) return;
-      const m = models[i];
-      pushHistory();
-      scene.remove(m.group);
-      models.splice(i, 1);
-      if (m.user) idb.del(name).catch(() => {});
-      if (active === m) { active = models[0] || null; if (active) tc.attach(active.group); else tc.detach(); }
-      renderChips(); persist();
-    };
-
-    const loader = new GLTFLoader();
-    const loadURL = (name, url, builtin) => new Promise((res) => {
-      loader.load(url, (g) => { const rec = addLoaded(name, g.scene, false, builtin); res(rec); }, undefined, (e) => fail('Не загрузился ' + name + ': ' + (e && e.message || e)));
-    });
-    await idb.open();
-    await Promise.all([loadURL('АК (игра)', './ak.glb', true), loadURL('Руки freefps', './arms.glb', true)]);
-    // restore user models from IndexedDB
-    try {
-      const { blobs, keys } = await idb.all();
-      for (let i = 0; i < keys.length; i++) {
-        const buf = await blobs[i].arrayBuffer();
-        await new Promise((res) => loader.parse(buf, '', (g) => { addLoaded(keys[i], g.scene, true, false); res(); }, (e) => fail('Модель ' + keys[i] + ': ' + (e && e.message || e))));
-      }
-    } catch (e) {}
-    active = models.find((m) => (sceneState.active || 'Руки freefps') === m.name) || models[0] || null;
-    if (active) tc.attach(active.group);
-    renderChips();
-
-    // add user model
-    const fileIn = document.getElementById('fileIn');
-    document.getElementById('bAdd').onclick = () => fileIn.click();
-    fileIn.onchange = async () => {
-      const f = fileIn.files[0]; if (!f) return;
-      const buf = await f.arrayBuffer();
-      try {
-        await new Promise((res, rej) => loader.parse(buf, '', (g) => {
-          let name = f.name.replace(/\.glb$/i, '');
-          while (models.some((m) => m.name === name)) name += '*';
-          const rec = addLoaded(name, g.scene, true, false);
-          idb.put(name, f).catch(() => {});
-          pushHistory(); select(rec); persist(); res();
-        }, rej));
-        fail('Модель добавлена: ' + f.name);
-      } catch (e) { fail('Не удалось прочитать ' + f.name + ' (нужен .glb): ' + (e && e.message || e)); }
-      fileIn.value = '';
-    };
-
-    // ---------- modes / snap ----------
-    const mT = document.getElementById('mT'), mR = document.getElementById('mR'), mS = document.getElementById('mS');
-    const setMode = (mode) => { tc.setMode(mode);
-      mT.classList.toggle('on', mode === 'translate'); mR.classList.toggle('on', mode === 'rotate'); mS.classList.toggle('on', mode === 'scale'); };
-    mT.onclick = () => setMode('translate'); mR.onclick = () => setMode('rotate'); mS.onclick = () => setMode('scale');
-    let snap = false;
-    const bSnap = document.getElementById('bSnap');
-    bSnap.onclick = () => { snap = !snap;
-      tc.setTranslationSnap(snap ? 0.005 : null); tc.setRotationSnap(snap ? 5 * Math.PI / 180 : null); tc.setScaleSnap(snap ? 0.05 : null);
-      bSnap.textContent = 'Снап: ' + (snap ? 'вкл' : 'выкл'); bSnap.classList.toggle('on', snap); };
-
-    // ---------- history (undo/redo) ----------
-    const snapObj = (m) => ({ name: m.name, p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible });
-    const applySnap = (s) => { const m = models.find((x) => x.name === s.name); if (!m) return;
-      m.group.position.fromArray(s.p); m.group.quaternion.fromArray(s.q); m.group.scale.fromArray(s.s); m.group.visible = s.vis; persist(); renderChips(); };
-    let hist = [], hp = -1, undoing = false;
-    const pushHistory = () => { if (undoing) return; hist = hist.slice(0, hp + 1); hist.push(models.map(snapObj)); if (hist.length > 60) hist.shift(); hp = hist.length - 1; updUR(); };
-    const updUR = () => { document.getElementById('bUndo').style.opacity = hp > 0 ? 1 : .35; document.getElementById('bRedo').style.opacity = hp < hist.length - 1 ? 1 : .35; };
-    document.getElementById('bUndo').onclick = () => { if (hp > 0) { hp--; undoing = true; hist[hp].forEach(applySnap); undoing = false; updUR(); } };
-    document.getElementById('bRedo').onclick = () => { if (hp < hist.length - 1) { hp++; undoing = true; hist[hp].forEach(applySnap); undoing = false; updUR(); } };
-    pushHistory();
-
-    // ---------- persist ----------
-    let pt = null;
-    const persist = () => {
-      clearTimeout(pt);
-      pt = setTimeout(() => {
-        const st = { models: {}, active: active ? active.name : null,
-          camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
-        for (const m of models) st.models[m.name] = snapObj(m);
-        try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {}
-      }, 250);
-    };
-    tc.addEventListener('objectChange', persist);
-    orbit.addEventListener('end', persist);
-    if (sceneState.camera) { camera.position.fromArray(sceneState.camera.p); orbit.target.fromArray(sceneState.camera.t);
-      if (sceneState.camera.fov) { camera.fov = sceneState.camera.fov; camera.updateProjectionMatrix(); } }
-
-    // ---------- export / import ----------
-    const sheet = document.getElementById('sheet'), sheetText = document.getElementById('sheetText');
-    const exportJSON = () => {
-      const st = { version: 2, savedAt: new Date().toISOString(), models: {} };
-      for (const m of models) st.models[m.name] = Object.assign(snapObj(m), { user: m.user });
-      st.camera = { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov };
-      return JSON.stringify(st, null, 1);
-    };
-    document.getElementById('bSave').onclick = () => { persist(); sheetText.value = exportJSON(); sheet.style.display = 'block'; };
-    document.getElementById('bExport').onclick = () => { persist();
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));
-      a.download = 'vast_scene_edit.json'; a.click(); };
-    document.getElementById('bImport').onclick = () => {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-      inp.onchange = async () => { const f = inp.files[0]; if (!f) return;
-        try { const d = JSON.parse(await f.text());
-          for (const [name, s] of Object.entries(d.models || {})) { const m = models.find((x) => x.name === name); if (m) applySnap(s); }
-          if (d.camera) { camera.position.fromArray(d.camera.p); orbit.target.fromArray(d.camera.t); }
-          pushHistory(); fail('Сцена применена'); } catch (e) { fail('Ошибка JSON: ' + e.message); } };
-      inp.click(); };
-    document.getElementById('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(sheetText.value); } catch (e) { sheetText.select(); document.execCommand && document.execCommand('copy'); } };
-    document.getElementById('bDownload').onclick = () => { const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([sheetText.value], { type: 'application/json' })); a.download = 'vast_scene_edit.json'; a.click(); };
-    document.getElementById('bClose').onclick = () => { sheet.style.display = 'none'; };
-    document.getElementById('bCam').onclick = () => { camera.position.copy(HOME); orbit.target.copy(TARGET); persist(); };
-
+    scene.add(tc.getHelper());
+    tc.addEventListener('dragging-changed', (e) => { orbit.enabled = !e.value; if (!e.value) { pushHistory(); persistNow(); } });
+    tc.addEventListener('objectChange', () => persistSoon());
+    orbit.addEventListener('end', () => persistSoon());
     addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
     renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
-  } catch (e) {
-    const errBox = document.getElementById('err');
-    errBox.style.display = 'block';
-    errBox.textContent = 'ОШИБКА: ' + (e && e.message || e);
-  }
-})();
+  };
+
+  const chipsRow = $('r2');
+  const renderChips = () => {
+    chipsRow.innerHTML = '';
+    for (const m of models) {
+      const c = document.createElement('div');
+      c.className = 'chip' + (m === active ? ' sel' : '');
+      c.innerHTML = `<span>${m.name}</span>` + (m.user ? `<span class="x" data-x="${m.name}">✕</span>` : '');
+      c.onclick = (ev) => { if (ev.target.dataset.x) { removeModel(ev.target.dataset.x); return; } selectObj(m, null); };
+      chipsRow.appendChild(c);
+    }
+  };
+
+  const selectObj = (m, bone) => {
+    active = m; activeBone = bone || null;
+    if (m) tc.attach(bone || m.group);
+    renderChips(); updateBonesBtn();
+    const bV = $('bVis'); if (m) bV.textContent = m.group.visible ? '👁 Скрыть' : '👁 Показать';
+  };
+  const updateBonesBtn = () => {
+    const has = active && active.bones && active.bones.length;
+    $('bBones').style.display = has ? '' : 'none';
+    if (has) $('bBones').textContent = activeBone ? '🦴 Кость: ' + activeBone.name : '🦴 Кости';
+  };
+
+  const grabBones = (obj) => { const b = []; obj.traverse((o) => { if (o.isBone) b.push(o); }); return b; };
+  const addLoaded = (name, obj3d, user, st) => {
+    const g = new THREE.Group(); g.add(obj3d);
+    if (st && st.p) { g.position.fromArray(st.p); g.quaternion.fromArray(st.q); g.scale.fromArray(st.s); g.visible = st.vis !== false; }
+    const bones = grabBones(obj3d);
+    const orig = bones.map((b) => ({ b, p: b.position.clone(), q: b.quaternion.clone(), s: b.scale.clone() }));
+    const rec = { name, group: g, user, bones, orig };
+    if (st && st.bones) for (const [bn, bs] of Object.entries(st.bones)) {
+      const bo = bones.find((x) => x.name === bn);
+      if (bo) { if (bs.p) bo.position.fromArray(bs.p); if (bs.q) bo.quaternion.fromArray(bs.q); if (bs.s) bo.scale.fromArray(bs.s); }
+    }
+    models.push(rec); scene.add(g);
+    return rec;
+  };
+  const removeModel = (name) => {
+    const i = models.findIndex((m) => m.name === name); if (i < 0) return;
+    const m = models[i]; pushHistory(); scene.remove(m.group); models.splice(i, 1);
+    if (m.user) idb.del(name).catch(() => {});
+    if (active === m || activeBone) selectObj(models[0] || null, null);
+    if (!models.length) tc.detach();
+    renderChips(); persistNow();
+  };
+
+  const clearModels = () => { for (const m of models) scene.remove(m.group); models = []; active = null; activeBone = null; tc.detach(); };
+
+  const openProject = async (id) => {
+    $('menu').classList.add('hidden'); $('editor').classList.remove('hidden');
+    splashMsg.textContent = 'Загрузка сцены…';
+    if (!renderer) initGL();
+    activeProj = id;
+    clearModels();
+    const st = projState(id) || {};
+    // built-ins
+    await Promise.all([
+      new Promise((res) => loader.load('./ak.glb', (g) => { addLoaded('АК (игра)', g.scene, false, (st.models || {})['АК (игра)']); res(); }, undefined, () => fail('ak.glb не загрузился'))),
+      new Promise((res) => loader.load('./arms.glb', (g) => { addLoaded('Руки freefps', g.scene, false, (st.models || {})['Руки freefps']); res(); }, undefined, () => fail('arms.glb не загрузился'))),
+    ]);
+    // user models from IDB
+    for (const [name, blob] of Object.entries(userBlobs)) {
+      if (!(st.models && st.models[name])) continue;
+      const buf = await blob.arrayBuffer();
+      await new Promise((res) => loader.parse(buf, '', (g) => { addLoaded(name, g.scene, true, st.models[name]); res(); }, () => res()));
+    }
+    active = models.find((m) => m.name === st.active) || models[0] || null;
+    if (active) tc.attach(active.group);
+    if (st.camera) { camera.position.fromArray(st.camera.p); orbit.target.fromArray(st.camera.t); if (st.camera.fov) { camera.fov = st.camera.fov; camera.updateProjectionMatrix(); } }
+    else { camera.position.set(0.10, -0.12, 0.42); orbit.target.set(0.10, -0.30, -0.42); }
+    hist = []; hp = -1; pushHistory(); persistNow();
+    renderChips(); updateBonesBtn();
+  };
+
+  // add model
+  const fileIn = $('fileIn');
+  $('bAdd').onclick = () => fileIn.click();
+  fileIn.onchange = async () => {
+    const f = fileIn.files[0]; if (!f || !activeProj) return;
+    const buf = await f.arrayBuffer();
+    try {
+      await new Promise((res, rej) => loader.parse(buf, '', (g) => {
+        let name = f.name.replace(/\.glb$/i, '');
+        while (models.some((m) => m.name === name)) name += '*';
+        const rec = addLoaded(name, g.scene, true, null);
+        userBlobs[name] = f; idb.put(name, f).catch(() => {});
+        pushHistory(); selectObj(rec, null); persistNow(); res();
+      }, rej));
+      fail('Модель добавлена: ' + f.name);
+    } catch (e) { fail('Не удалось прочитать ' + f.name + ' (нужен .glb): ' + (e && e.message || e)); }
+    fileIn.value = '';
+  };
+
+  // modes / snap / visibility
+  const mT = $('mT'), mR = $('mR'), mS = $('mS');
+  const setMode = (mode) => { tc.setMode(mode);
+    mT.classList.toggle('on', mode === 'translate'); mR.classList.toggle('on', mode === 'rotate'); mS.classList.toggle('on', mode === 'scale'); };
+  mT.onclick = () => setMode('translate'); mR.onclick = () => setMode('rotate'); mS.onclick = () => setMode('scale');
+  let snap = false;
+  $('bSnap').onclick = () => { snap = !snap;
+    tc.setTranslationSnap(snap ? 0.005 : null); tc.setRotationSnap(snap ? 5 * Math.PI / 180 : null); tc.setScaleSnap(snap ? 0.05 : null);
+    $('bSnap').textContent = 'Снап'; $('bSnap').classList.toggle('on', snap); };
+  $('bVis').onclick = () => { if (!active) return; active.group.visible = !active.group.visible; pushHistory(); persistNow();
+    $('bVis').textContent = active.group.visible ? '👁 Скрыть' : '👁 Показать'; };
+  $('bCam').onclick = () => { camera.position.set(0.10, -0.12, 0.42); orbit.target.set(0.10, -0.30, -0.42); persistNow(); };
+
+  // ================= bones sheet =================
+  const sheet = $('sheet'), cardS = $('cardS');
+  const closeSheet = () => { sheet.style.display = 'none'; cardS.innerHTML = ''; };
+  sheet.onclick = (e) => { if (e.target === sheet) closeSheet(); };
+
+  $('bBones').onclick = () => {
+    if (!active || !active.bones || !active.bones.length) return;
+    cardS.innerHTML = `<h3>Кости: ${active.name}</h3>
+      <input id="boneSearch" placeholder="Поиск кости…">
+      <div id="boneList"></div>
+      <div class="sheetrow">
+        <button class="mini" id="bBoneReset">Сбросить кости модели</button>
+        <button class="mini" id="bBoneClose" style="margin-left:auto">Готово</button>
+      </div>`;
+    const list = $('boneList');
+    const renderList = (flt) => {
+      list.innerHTML = '';
+      for (const b of active.bones) {
+        if (flt && !b.name.toLowerCase().includes(flt.toLowerCase())) continue;
+        const c = document.createElement('div');
+        const edited = active.orig.find((o) => o.b === b) && !b.quaternion.equals(active.orig.find((o) => o.b === b).q);
+        c.className = 'chip bone' + (activeBone === b ? ' sel' : '');
+        c.innerHTML = `<span>${b.name}</span>` + (edited ? '<span style="color:#bf5af2">·</span>' : '');
+        c.onclick = () => { selectObj(active, b); closeSheet(); fail('Гизмо на кости: ' + b.name + ' — вращайте/двигайте как объект'); };
+        list.appendChild(c);
+      }
+    };
+    renderList('');
+    $('boneSearch').oninput = (e) => renderList(e.target.value);
+    $('bBoneReset').onclick = () => { for (const o of active.orig) { o.b.position.copy(o.p); o.b.quaternion.copy(o.q); o.b.scale.copy(o.s); }
+      selectObj(active, null); pushHistory(); persistNow(); closeSheet(); fail('Кости сброшены'); };
+    $('bBoneClose').onclick = closeSheet;
+    sheet.style.display = 'block';
+  };
+
+  // ================= history =================
+  const snapAll = () => models.map((m) => ({
+    name: m.name, p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible,
+    bones: m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {}),
+  }));
+  const applyAll = (arr) => {
+    for (const s of arr) {
+      const m = models.find((x) => x.name === s.name); if (!m) continue;
+      m.group.position.fromArray(s.p); m.group.quaternion.fromArray(s.q); m.group.scale.fromArray(s.s); m.group.visible = s.vis;
+      for (const [bn, bs] of Object.entries(s.bones || {})) { const b = m.bones.find((x) => x.name === bn); if (b) { b.position.fromArray(bs.p); b.quaternion.fromArray(bs.q); b.scale.fromArray(bs.s); } }
+    }
+    if (activeBone && active && !active.bones.includes(activeBone)) selectObj(active, null);
+    persistNow();
+  };
+  const pushHistory = () => { if (undoing) return; hist = hist.slice(0, hp + 1); hist.push(snapAll()); if (hist.length > 60) hist.shift(); hp = hist.length - 1; updUR(); };
+  const updUR = () => { $('bUndo').style.opacity = hp > 0 ? 1 : .35; $('bRedo').style.opacity = hp < hist.length - 1 ? 1 : .35; };
+  $('bUndo').onclick = () => { if (hp > 0) { hp--; undoing = true; applyAll(hist[hp]); undoing = false; updUR(); } };
+  $('bRedo').onclick = () => { if (hp < hist.length - 1) { hp++; undoing = true; applyAll(hist[hp]); undoing = false; updUR(); } };
+
+  // ================= persistence =================
+  let pt = null;
+  const persistSoon = () => { clearTimeout(pt); pt = setTimeout(persistNow, 300); };
+  const persistNow = () => {
+    if (!activeProj || !models.length) return;
+    const st = { models: {}, active: active ? active.name : null,
+      camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
+    for (const m of models) {
+      const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
+      st.models[m.name] = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones };
+    }
+    putProjState(activeProj, st);
+    const l = projList(); const it = l.find((x) => x.id === activeProj);
+    if (it) { it.ts = Date.now(); saveProjList(l); }
+  };
+
+  // export / import
+  const exportJSON = () => {
+    const st = { version: 3, savedAt: new Date().toISOString(), project: activeProj, models: {},
+      camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
+    for (const m of models) {
+      const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
+      st.models[m.name] = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, user: m.user };
+    }
+    return JSON.stringify(st, null, 1);
+  };
+  $('bSave').onclick = () => {
+    persistNow();
+    cardS.innerHTML = `<h3>Сцена — пришлите мне этот файл/текст</h3>
+      <textarea id="sheetText" readonly></textarea>
+      <div class="sheetrow"><button class="mini" id="bCopy">📋 Копировать</button>
+      <button class="mini" id="bDownload">⬇️ Скачать .json</button>
+      <button class="mini" id="bClose" style="margin-left:auto">Готово</button></div>`;
+    $('sheetText').value = exportJSON();
+    $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText($('sheetText').value); } catch (e) { $('sheetText').select(); document.execCommand && document.execCommand('copy'); } };
+    $('bDownload').onclick = () => { const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([$('sheetText').value], { type: 'application/json' })); a.download = 'vast_scene_edit.json'; a.click(); };
+    $('bClose').onclick = closeSheet;
+    sheet.style.display = 'block';
+  };
+  $('bImport').onclick = () => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = async () => { const f = inp.files[0]; if (!f) return;
+      try { const d = JSON.parse(await f.text());
+        for (const [name, s] of Object.entries(d.models || {})) {
+          const m = models.find((x) => x.name === name); if (!m) continue;
+          m.group.position.fromArray(s.p); m.group.quaternion.fromArray(s.q); m.group.scale.fromArray(s.s); m.group.visible = s.vis !== false;
+          for (const [bn, bs] of Object.entries(s.bones || {})) { const b = m.bones.find((x) => x.name === bn); if (b) { b.position.fromArray(bs.p); b.quaternion.fromArray(bs.q); b.scale.fromArray(bs.s); } }
+        }
+        if (d.camera) { camera.position.fromArray(d.camera.p); orbit.target.fromArray(d.camera.t); }
+        pushHistory(); persistNow(); fail('Сцена применена');
+      } catch (e) { fail('Ошибка JSON: ' + e.message); } };
+    inp.click();
+  };
+
+  // ================= boot =================
+  setMsg('Движок готов. Откройте проект.');
+  $('splash').classList.add('hidden');
+  $('menu').classList.remove('hidden');
+  renderMenu();
+})().catch((e) => {
+  const el = document.getElementById('splashMsg') || document.getElementById('err');
+  if (el) { el.textContent = 'ОШИБКА: ' + (e && e.message || e); }
+  const sp = document.getElementById('splash'); if (sp) sp.style.display = 'flex';
+});
 </script></body></html>
