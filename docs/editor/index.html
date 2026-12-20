@@ -1,0 +1,185 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>РЕДАКТОР · Руки+АК (Blender-lite)</title>
+<style>
+body{margin:0;background:#14161a;color:#eee;font:13px/1.35 system-ui;overflow:hidden;touch-action:none}
+#bar{position:fixed;top:0;left:0;right:0;z-index:20;background:rgba(10,12,16,.92);padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#bar b{color:#ffd24a}
+button{padding:8px 10px;background:#26303f;color:#fff;border:1px solid #3d4c61;border-radius:7px;cursor:pointer;font-size:13px}
+button.on{background:#1e7d43;border-color:#2aa858}
+button.warn{background:#7d1e1e;border-color:#a82a2a}
+#hint{position:fixed;bottom:0;left:0;right:0;z-index:20;background:rgba(10,12,16,.85);padding:6px 10px;font-size:12px;color:#9ab}
+#saveBox{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:40;display:none;padding:16px;overflow:auto}
+#saveBox textarea{width:100%;height:45vh;background:#0c0e12;color:#8f8;border:1px solid #345;font:12px monospace}
+#err{position:fixed;top:44px;left:8px;right:8px;z-index:30;color:#f66;display:none;white-space:pre;background:rgba(0,0,0,.7);padding:6px}
+.gizmo-note{color:#8fa}
+</style>
+</head><body>
+<div id="bar">
+  <b>РЕДАКТОР</b>
+  <button id="selArms" class="on">Объект: РУКИ</button>
+  <button id="selAK">Объект: АК</button>
+  <button id="mT" class="on">Переместить</button>
+  <button id="mR">Повернуть</button>
+  <button id="mS">Масштаб</button>
+  <button id="bSnap">Снап: выкл</button>
+  <button id="bHideAK">АК: виден</button>
+  <button id="bResetArms" class="warn">Руки: сброс</button>
+  <button id="bSave">💾 Сохранить</button>
+  <button id="bLoad">📂 Загрузить</button>
+  <input id="fileIn" type="file" accept=".json,application/json" style="display:none">
+</div>
+<div id="hint">1 палец — вращение камеры · 2 пальца — зум/сдвиг · ГИЗМО двигает выбранный объект (стрелки=перемещение, при выборе «Повернуть» — кольца) · Сохранить → скопируйте текст и пришлите мне</div>
+<div id="err"></div>
+<div id="saveBox">
+  <h3 style="margin:4px 0">Поза редактора — скопируйте и пришлите файлом или текстом</h3>
+  <textarea id="saveText" readonly></textarea>
+  <div style="margin-top:8px">
+    <button id="bCopy">📋 Копировать</button>
+    <button id="bDownload">⬇️ Скачать .json</button>
+    <button id="bClose">✖ Закрыть</button>
+  </div>
+</div>
+<script type="module">
+(async function main() {
+  const errBox = document.getElementById('err');
+  const fail = (m) => { errBox.style.display = 'block'; errBox.textContent += m + '\n'; };
+  try {
+    const THREE = await import('./three.module.js');
+    const { GLTFLoader } = await import('./gltf.js');
+    const { OrbitControls } = await import('./orbit.js');
+    const { TransformControls } = await import('./transform.js');
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x14161a);
+    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 30);
+    const HOME = new THREE.Vector3(0.10, -0.15, 0.35);
+    const TARGET = new THREE.Vector3(0.10, -0.28, -0.40);
+    camera.position.copy(HOME);
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.target.copy(TARGET);
+    orbit.enableDamping = true;
+    orbit.update();
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.25));
+    const d1 = new THREE.DirectionalLight(0xffffff, 1.7); d1.position.set(0.5, 0.6, 0.8); scene.add(d1);
+    const d2 = new THREE.DirectionalLight(0x8899ff, 0.8); d2.position.set(-0.6, -0.2, -0.5); scene.add(d2);
+    const grid = new THREE.GridHelper(2, 40, 0x334455, 0x222a33);
+    grid.position.set(0, -0.62, -0.4); scene.add(grid);
+
+    // ---- objects ----
+    const ak = new THREE.Group();
+    const arms = new THREE.Group();
+    let akLoaded = false, armsLoaded = false;
+    new GLTFLoader().load('./ak.glb', (g) => {
+      // in-game viewmodel transform (from src/viewmodel/grip.json: vmOffset.hip)
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+        11.45 * Math.PI / 180, 18.24 * Math.PI / 180, 1.16 * Math.PI / 180));
+      ak.quaternion.copy(q);
+      ak.position.set(0.0968, -0.2462, -0.5545);
+      ak.scale.setScalar(0.4835);
+      // the game applies scale to the asset, then yawDeg 180 inside; emulate:
+      ak.rotation.y += Math.PI;
+      ak.add(g.scene);
+      akLoaded = true;
+    }, undefined, (e) => fail('ak.glb: ' + (e && e.message || e)));
+    new GLTFLoader().load('./arms.glb', (g) => {
+      arms.add(g.scene);
+      armsLoaded = true;
+    }, undefined, (e) => fail('arms.glb: ' + (e && e.message || e)));
+    scene.add(ak); scene.add(arms);
+
+    // ---- selection + gizmo ----
+    let active = arms;
+    const tc = new TransformControls(camera, renderer.domElement);
+    tc.attach(arms);
+    tc.setSize(0.8);
+    scene.add(tc);
+    tc.addEventListener('dragging-changed', (e) => { orbit.enabled = !e.value; });
+
+    const selArms = document.getElementById('selArms'), selAK = document.getElementById('selAK');
+    const refreshSel = () => {
+      selArms.classList.toggle('on', active === arms);
+      selAK.classList.toggle('on', active === ak);
+    };
+    selArms.onclick = () => { active = arms; tc.attach(arms); refreshSel(); };
+    selAK.onclick = () => { active = ak; tc.attach(ak); refreshSel(); };
+    refreshSel();
+
+    const mT = document.getElementById('mT'), mR = document.getElementById('mR'), mS = document.getElementById('mS');
+    const setMode = (mode) => {
+      tc.setMode(mode);
+      mT.classList.toggle('on', mode === 'translate');
+      mR.classList.toggle('on', mode === 'rotate');
+      mS.classList.toggle('on', mode === 'scale');
+    };
+    mT.onclick = () => setMode('translate');
+    mR.onclick = () => setMode('rotate');
+    mS.onclick = () => setMode('scale');
+    setMode('translate');
+
+    let snap = false;
+    const bSnap = document.getElementById('bSnap');
+    bSnap.onclick = () => {
+      snap = !snap;
+      tc.setTranslationSnap(snap ? 0.005 : null);
+      tc.setRotationSnap(snap ? 5 * Math.PI / 180 : null);
+      tc.setScaleSnap(snap ? 0.05 : null);
+      bSnap.textContent = 'Снап: ' + (snap ? 'вкл' : 'выкл');
+      bSnap.classList.toggle('on', snap);
+    };
+    const bHideAK = document.getElementById('bHideAK');
+    let akVis = true;
+    bHideAK.onclick = () => { akVis = !akVis; ak.visible = akVis; bHideAK.textContent = 'АК: ' + (akVis ? 'виден' : 'скрыт'); bHideAK.classList.toggle('on', !akVis); };
+    document.getElementById('bResetArms').onclick = () => { arms.position.set(0, 0, 0); arms.quaternion.identity(); arms.scale.setScalar(1); };
+
+    // ---- save / load ----
+    const pack = () => ({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      arms: { p: arms.position.toArray(), q: arms.quaternion.toArray(), s: arms.scale.toArray() },
+      ak: { p: ak.position.toArray(), q: ak.quaternion.toArray(), s: ak.scale.toArray() },
+      camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov },
+    });
+    const apply = (d) => {
+      if (!d || !d.arms || !d.ak) throw new Error('в файле нет arms/ak');
+      arms.position.fromArray(d.arms.p); arms.quaternion.fromArray(d.arms.q); arms.scale.fromArray(d.arms.s);
+      ak.position.fromArray(d.ak.p); ak.quaternion.fromArray(d.ak.q); ak.scale.fromArray(d.ak.s);
+      if (d.camera) { camera.position.fromArray(d.camera.p); orbit.target.fromArray(d.camera.t); if (d.camera.fov) { camera.fov = d.camera.fov; camera.updateProjectionMatrix(); } }
+    };
+    const saveBox = document.getElementById('saveBox'), saveText = document.getElementById('saveText');
+    document.getElementById('bSave').onclick = () => {
+      saveText.value = JSON.stringify(pack(), null, 1);
+      try { localStorage.setItem('vast_pose', saveText.value); } catch (e) {}
+      saveBox.style.display = 'block';
+    };
+    document.getElementById('bCopy').onclick = async () => {
+      try { await navigator.clipboard.writeText(saveText.value); } catch (e) { saveText.select(); document.execCommand && document.execCommand('copy'); }
+    };
+    document.getElementById('bDownload').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([saveText.value], { type: 'application/json' }));
+      a.download = 'vast_pose_edit.json';
+      a.click();
+    };
+    document.getElementById('bClose').onclick = () => { saveBox.style.display = 'none'; };
+    document.getElementById('bLoad').onclick = () => document.getElementById('fileIn').click();
+    document.getElementById('fileIn').onchange = (ev) => {
+      const f = ev.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => { try { apply(JSON.parse(rd.result)); fail('поза загружена'); } catch (e) { fail('Ошибка файла: ' + e.message); } };
+      rd.readAsText(f);
+    };
+    try { const saved = localStorage.getItem('vast_pose'); if (saved) apply(JSON.parse(saved)); } catch (e) {}
+
+    addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+    renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
+  } catch (e) {
+    fail('ОШИБКА: ' + (e && e.message || e));
+  }
+})();
+</script></body></html>
