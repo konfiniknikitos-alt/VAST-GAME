@@ -475,6 +475,15 @@ if (FRAME_PRE) {
   const bb = new THREE.Box3();
   for (const t of tris) for (const v of t.P) bb.expandByPoint(v);
   const c = bb.getCenter(new THREE.Vector3());
+  // --focus x,y,z: frame around a world point (closeups of a hand/grip);
+  // the focus point gets the same view transforms as the geometry
+  if (arg('focus')) {
+    const fp = arg('focus').split(',').map(Number);
+    const fc = new THREE.Vector3(fp[0], fp[1], fp[2]);
+    if (VIEW_ROT !== null) fc.applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(VIEW_ROT));
+    fc.applyMatrix4(preY).applyMatrix4(preX);
+    c.copy(fc);
+  }
   const sz = bb.getSize(new THREE.Vector3()).length();
   const dist = arg('dist') ? Number(arg('dist')) : Math.max(0.5, sz * 1.1);
   const d = new THREE.Vector3(-c.x, -c.y, -dist - c.z);
