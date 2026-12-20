@@ -1,5 +1,5 @@
-# VAST Visual Review — 2026-12-20T21:34:38.516Z
-**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50682229202 · **Вердикт:** `needs_work` · **Оценка:** 75/100
+# VAST Visual Review — 2026-12-20T21:48:35.793Z
+**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50683955291 · **Вердикт:** `needs_work` · **Оценка:** 85/100
 
 
 ## Провайдеры (попытки)
@@ -9,35 +9,30 @@
 
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
-- Композиция: Weapon and hands are positioned in the lower-right sector, matching the reference framing.
-- Хват: Right hand is on the grip, left hand on the handguard. However, left fingers are partially clipping or not fully wrapping compared to the reference.
-- Пропорции: Scale and proportions of the weapon relative to the visible arm are reasonably close to the reference standard.
-- Перспектива: Barrel angle points up and left towards the center, but the perspective foreshortening lacks the depth present in the Rust reference.
+- Композиция: Оружие расположено в правом нижнем секторе кадра, ствол направлен вверх и к центру, что соответствует эталону.
+- Хват: Правая рука уверенно держит рукоятку, левая рука расположена на цевье, однако кончики пальцев левой руки слегка неестественно расставлены по сравнению с монолитным хватом на референсе.
+- Пропорции: Масштаб и пропорции оружия и видимой части правой руки близки к эталону Rust.
+- Перспектива: Перспектива viewmodel и угол наклона оружия выдержаны корректно.
 
 ## Найденные ошибки (по приоритету)
-### [HIGH] V-001: Left hand finger placement and grip contact
+### [MEDIUM] V-001: Неплотный хват левой руки на цевье
 - **Скриншот:** vm.png · **Категория:** fingers
-- **Ожидание:** Fingers should firmly wrap around the handguard without floating or clipping
-- **Факт:** Left fingers appear slightly stiff and not fully conforming to the handguard geometry
-- **Как исправить:** Adjust fingerCurl parameters or hand bone offsets in hands.json / viewmodel rig
-### [MEDIUM] V-002: Arm and weapon lighting flatness
-- **Скриншот:** vm.png · **Категория:** lighting
-- **Ожидание:** Dynamic shading and rim lighting highlighting forearm muscles and weapon metallic surface like the reference
-- **Факт:** The forearm cylinder lacks strong directional shading and depth
-- **Как исправить:** Adjust key light intensity or add a rim light source in the viewmodel scene setup (ViewmodelLights.js)
+- **Ожидание:** Пальцы левой руки плотно обхватывают цевье снизу и сбоку, как на референсе
+- **Факт:** Пальцы левой руки растопырены и недостаточно прижаты к цевью
+- **Как исправить:** grip.json: уменьшить параметры fingerCurl для мизинца и безымянного пальца левой руки, скорректировать position/rotation левой кисти на цевье
 
 ## Положительные моменты
-- Weapon placement in the lower right quadrant correctly follows the Rust reference composition
-- Correct UI elements and gun model proportions (AK-47 variant)
-- No critical artifacts or black screens present
+- Отличная композиция и позиционирование оружия в правом нижнем секторе
+- Правильный угол наклона ствола (~30 градусов вверх-влево)
+- Хорошие пропорции и качественные текстуры оружия
+- Правая рука корректно лежит на рукоятке
 
 ## Скриншоты
-- **vm.png**: ❌ Left hand fingers are slightly detached and stiff; lighting on the arm is too flat compared to the reference.
+- **vm.png**: ❌ Хват левой руки на цевье требует доработки: пальцы растопырены и слегка парят над цевьем вместо плотного обхвата.
 
 ## Следующие шаги
-1. Refine left hand bone rotations and finger curl in hands.json to ensure solid contact with the handguard
-2. Enhance viewmodel lighting with a dedicated rim light to match the contrast of the Rust reference
-3. Fine-tune camera FOV and weapon scale to match the exact perspective foreshortening
+1. Скорректировать анимацию/позицию пальцев левой руки на цевье в grip.json для более плотного обхвата
+2. Проверить отображение viewmodel в полноэкранном режиме с окружением
 
 ## Оставшиеся проблемы
 См. «Найденные ошибки» выше. Прогресс относительно прошлой проверки отражён в «Соответствие референсу» и «Следующие шаги».
