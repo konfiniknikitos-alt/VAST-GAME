@@ -65,7 +65,30 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
 #menu .foot{width:100%;max-width:430px;margin-top:18px;display:flex;flex-direction:column;gap:10px;opacity:0;animation:fadeUp .5s ease .5s forwards}
 
 /* ================= editor UI ================= */
-#topbar{position:fixed;top:10px;left:10px;right:10px;z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#topbar{position:fixed;top:10px;left:10px;right:10px;z-index:22;display:flex;align-items:flex-start;gap:8px;pointer-events:none}
+#toolPanel{flex:0 1 auto;min-width:0;max-width:calc(100vw - 64px)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.fab{pointer-events:auto;width:40px;height:40px;flex:0 0 auto;padding:0;font-size:16px;border-radius:13px;
+  background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;
+  transition:background .2s ease,border-color .2s ease}
+.slidable{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s ease;will-change:transform,opacity}
+.up.off{opacity:0;transform:translateY(-160%);pointer-events:none}
+.down.off{opacity:0;transform:translateY(160%);pointer-events:none}
+#bModels{position:fixed;left:10px;bottom:10px;z-index:24}
+#sideModels{position:fixed;left:10px;bottom:58px;z-index:22;width:max-content;min-width:150px;max-width:62vw;max-height:min(42vh,360px);display:flex;flex-direction:column}
+.smHead{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:2px 4px 8px}
+.smHead b{margin-left:auto;font-weight:500;color:var(--txt);font-size:11px}
+#smList{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+#smList .chip{width:100%;justify-content:flex-start}
+#smList .chip .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#smList .chip .x{margin-left:auto}
+.smEmpty{font-size:12px;color:var(--dim);padding:2px 4px}
+#toast{position:fixed;top:62px;left:50%;transform:translateX(-50%) translateY(-10px);z-index:50;opacity:0;
+  pointer-events:none;max-width:88vw;text-align:center;background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:14px;padding:9px 16px;font-size:13px;color:var(--txt);
+  transition:opacity .32s ease,transform .32s cubic-bezier(.22,1,.36,1);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .panel{pointer-events:auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -105,11 +128,11 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
   <div class="brand" id="brandLine"></div>
   <div class="typeLn" id="typeAfter"></div>
   <div id="bar" style="margin-top:6px"><i id="barF"></i></div>
-  <div id="splashSub">v7.6</div>
+  <div id="splashSub">v7.7</div>
 </div>
 
 <div id="menu" class="hidden">
-  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.6</span></h1>
+  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.7</span></h1>
   
   <div class="cards" id="projCards"></div>
   <div class="foot">
@@ -120,7 +143,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
 
 <div id="editor" class="hidden">
   <div id="topbar">
-    <div class="panel">
+    <div class="panel slidable up" id="toolPanel">
       <div class="row" id="r1">
         <button id="bMenu" class="mini">☰</button>
         <button id="bAdd" class="mini acc">＋ Модель</button>
@@ -133,16 +156,23 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
         <button id="bBones" class="mini">🦴 Кости</button>
         <button id="bUndo" class="mini">↩︎</button>
         <button id="bRedo" class="mini">↪︎</button>
-        <button id="bSnap" class="mini">Снап</button>
+        <button id="bSnap" class="mini">Магнит</button>
         <button id="bVis" class="mini">👁</button>
         <button id="bSave" class="mini acc">💾 Экспорт</button>
         <button id="bGLB" class="mini acc">🧊 GLB</button>
         <button id="bImport" class="mini">📂 JSON</button>
         <button id="bCam" class="mini">📷</button>
       </div>
-      <div class="row" id="r2"></div>
     </div>
+    <button id="bTools" class="fab on">⚙</button>
   </div>
+  <div id="sideModels" class="panel slidable down">
+    <div class="smHead">Модели <b id="smCount">0</b></div>
+    <div id="smList"></div>
+    <div class="smEmpty" id="smEmpty">Пока нет моделей</div>
+  </div>
+  <button id="bModels" class="fab on">🗂</button>
+  <div id="toast"></div>
   <div id="hint">1 палец — камера · 2 пальца — зум/сдвиг · «🦴 Кости» — двигать части модели (пальцы и т.п.)</div>
   <script>setTimeout(function(){var h=document.getElementById("hint"); if(h) h.classList.add("bye");}, 3600);</script>
 </div>
@@ -207,6 +237,22 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       $('cNo').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = ''; };
       sheetPre.style.display = 'block';
     };
+
+    // ================= toast + slide panels =================
+    const toastT = { t: null };
+    const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show');
+      clearTimeout(toastT.t); toastT.t = setTimeout(() => t.classList.remove('show'), 1900); };
+    const uiState = (() => { try { return JSON.parse(localStorage.getItem('antheryx_ui') || '{}'); } catch (e) { return {}; } })();
+    const saveUI = () => localStorage.setItem('antheryx_ui', JSON.stringify(uiState));
+    const initPanel = (panel, btn) => {
+      const show = uiState[btn.id] !== false;
+      panel.classList.toggle('off', !show); btn.classList.toggle('on', show);
+      btn.onclick = () => { const next = panel.classList.contains('off');
+        panel.classList.toggle('off', !next); btn.classList.toggle('on', next);
+        uiState[btn.id] = next; saveUI(); };
+    };
+    initPanel($('toolPanel'), $('bTools'));
+    initPanel($('sideModels'), $('bModels'));
 
     const fmtDate = (ts) => {
       const d = new Date(ts);
@@ -334,16 +380,18 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
     };
 
-    const chipsRow = $('r2');
+    const chipsRow = $('smList');
     const renderChips = () => {
       chipsRow.innerHTML = '';
+      $('smCount').textContent = models.length;
+      $('smEmpty').style.display = models.length ? 'none' : 'block';
       for (const m of models) {
         const c = document.createElement('div');
         c.className = 'chip' + (m === active ? ' sel' : '');
-        c.innerHTML = `<span>${m.name}</span>` + `<span class="x" data-x="${m.name}">✕</span>`;
+        c.innerHTML = `<span class="nm">${m.name}</span>` + `<span class="x" data-x="${m.name}">✕</span>`;
         c.onclick = (ev) => {
           if (ev.target.dataset.x) {
-            confirmSheet(`Удалить модель «${ev.target.dataset.x}» из проекта?`, 'Из текущей сцены и хранилища.', () => removeModel(ev.target.dataset.x));
+            confirmSheet('Вы точно хотите удалить модель?', `«${ev.target.dataset.x}» — из текущей сцены и хранилища.`, () => removeModel(ev.target.dataset.x));
             return;
           }
           selectObj(m, null);
@@ -489,8 +537,9 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
     mT.onclick = () => setMode('translate'); mR.onclick = () => setMode('rotate'); mS.onclick = () => setMode('scale');
     let snap = false;
     $('bSnap').onclick = () => { snap = !snap;
-      tc.setTranslationSnap(snap ? 0.005 : null); tc.setRotationSnap(snap ? 5 * Math.PI / 180 : null); tc.setScaleSnap(snap ? 0.05 : null);
-      $('bSnap').classList.toggle('on', snap); };
+      tc.setTranslationSnap(snap ? 0.01 : null); tc.setRotationSnap(snap ? 5 * Math.PI / 180 : null); tc.setScaleSnap(snap ? 0.05 : null);
+      $('bSnap').classList.toggle('on', snap);
+      toast(snap ? 'Магнит: привязка включена — шаг 1 см · поворот 5°' : 'Магнит: привязка выключена'); };
     $('bVis').onclick = () => { if (!active) return; active.group.visible = !active.group.visible; pushHistory(); persistNow();
       $('bVis').textContent = active.group.visible ? '👁' : '🚫'; };
     $('bCam').onclick = () => { camera.position.set(0.6, 0.5, 1.6); orbit.target.set(0, 0, 0); persistNow(); };
