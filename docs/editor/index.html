@@ -1,185 +1,281 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>РЕДАКТОР · Руки+АК (Blender-lite)</title>
+<title>РЕДАКТОР · Руки+АК</title>
 <style>
-body{margin:0;background:#14161a;color:#eee;font:13px/1.35 system-ui;overflow:hidden;touch-action:none}
-#bar{position:fixed;top:0;left:0;right:0;z-index:20;background:rgba(10,12,16,.92);padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-#bar b{color:#ffd24a}
-button{padding:8px 10px;background:#26303f;color:#fff;border:1px solid #3d4c61;border-radius:7px;cursor:pointer;font-size:13px}
-button.on{background:#1e7d43;border-color:#2aa858}
-button.warn{background:#7d1e1e;border-color:#a82a2a}
-#hint{position:fixed;bottom:0;left:0;right:0;z-index:20;background:rgba(10,12,16,.85);padding:6px 10px;font-size:12px;color:#9ab}
-#saveBox{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:40;display:none;padding:16px;overflow:auto}
-#saveBox textarea{width:100%;height:45vh;background:#0c0e12;color:#8f8;border:1px solid #345;font:12px monospace}
-#err{position:fixed;top:44px;left:8px;right:8px;z-index:30;color:#f66;display:none;white-space:pre;background:rgba(0,0,0,.7);padding:6px}
-.gizmo-note{color:#8fa}
+:root{ --bg:#262b35; --panel:rgba(28,32,40,.82); --panel2:rgba(24,28,35,.9); --line:rgba(255,255,255,.10);
+  --txt:#e8eaf0; --dim:#9aa3b2; --acc:#0a84ff; --ok:#30d158; --warn:#ff453a; --chip:rgba(255,255,255,.08); }
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:-apple-system-body;font-family:-apple-system,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;overflow:hidden;touch-action:none}
+canvas{display:block}
+#topbar{position:fixed;top:10px;left:10px;right:10px;z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.panel{pointer-events:auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+button{flex:0 0 auto;font-family:inherit;font-size:13px;color:var(--txt);background:var(--chip);
+  border:1px solid var(--line);border-radius:11px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+button:active{transform:scale(.96)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button.icon{width:38px;text-align:center;padding:9px 0}
+button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg{display:flex;background:var(--chip);border:1px solid var(--line);border-radius:11px;overflow:hidden;flex:0 0 auto}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--acc)}
+.chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:7px 10px;border-radius:11px;background:var(--chip);
+  border:1px solid var(--line);font-size:13px;cursor:pointer}
+.chip.sel{border-color:var(--acc);background:rgba(10,132,255,.22)}
+.chip .x{color:var(--dim);padding:0 2px}
+.lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;padding:0 4px}
+#hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:20;max-width:94vw;
+  background:var(--panel2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:12px;color:var(--dim);text-align:center}
+#err{position:fixed;top:130px;left:10px;right:10px;z-index:35;color:#ffb4b4;background:rgba(80,10,10,.85);
+  border:1px solid rgba(255,80,80,.4);border-radius:12px;padding:8px 12px;font-size:12px;display:none;white-space:pre-wrap}
+#sheet{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.45)}
+#sheet .card{position:absolute;left:10px;right:10px;bottom:10px;max-height:80vh;overflow:auto;
+  background:var(--panel2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#sheet h3{margin:2px 0 10px;font-size:16px}
+#sheet textarea{width:100%;height:38vh;background:#0c0e12;color:#8fd8a0;border:1px solid var(--line);
+  border-radius:12px;font:12px/1.4 ui-monospace,monospace;padding:10px}
+.sheetrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 </style>
 </head><body>
-<div id="bar">
-  <b>РЕДАКТОР</b>
-  <button id="selArms" class="on">Объект: РУКИ</button>
-  <button id="selAK">Объект: АК</button>
-  <button id="mT" class="on">Переместить</button>
-  <button id="mR">Повернуть</button>
-  <button id="mS">Масштаб</button>
-  <button id="bSnap">Снап: выкл</button>
-  <button id="bHideAK">АК: виден</button>
-  <button id="bResetArms" class="warn">Руки: сброс</button>
-  <button id="bSave">💾 Сохранить</button>
-  <button id="bLoad">📂 Загрузить</button>
-  <input id="fileIn" type="file" accept=".json,application/json" style="display:none">
-</div>
-<div id="hint">1 палец — вращение камеры · 2 пальца — зум/сдвиг · ГИЗМО двигает выбранный объект (стрелки=перемещение, при выборе «Повернуть» — кольца) · Сохранить → скопируйте текст и пришлите мне</div>
-<div id="err"></div>
-<div id="saveBox">
-  <h3 style="margin:4px 0">Поза редактора — скопируйте и пришлите файлом или текстом</h3>
-  <textarea id="saveText" readonly></textarea>
-  <div style="margin-top:8px">
-    <button id="bCopy">📋 Копировать</button>
-    <button id="bDownload">⬇️ Скачать .json</button>
-    <button id="bClose">✖ Закрыть</button>
+<div id="topbar">
+  <div class="panel">
+    <div class="row" id="r1">
+      <button id="bAdd" class="acc">＋ Модель</button>
+      <input id="fileIn" type="file" accept=".glb" style="display:none">
+      <div class="seg">
+        <button id="mT" class="on">Переместить</button>
+        <button id="mR">Повернуть</button>
+        <button id="mS">Масштаб</button>
+      </div>
+      <button id="bUndo" class="icon" title="Отменить">↩︎</button>
+      <button id="bRedo" class="icon" title="Вернуть">↪︎</button>
+      <button id="bSnap">Снап: выкл</button>
+      <button id="bSave" class="acc">💾 Сохранить</button>
+      <button id="bExport">⬇︎ JSON</button>
+      <button id="bImport">📂 JSON</button>
+      <button id="bCam">📷 Сброс камеры</button>
+    </div>
+    <div class="row" id="r2"></div>
   </div>
 </div>
+<div id="hint">1 палец — камера · 2 пальца — зум/сдвиг · гизмо двигает выбранную модель · сцена сохраняется автоматически</div>
+<div id="err"></div>
+<div id="sheet"><div class="card">
+  <h3 id="sheetTitle">Сцена — пришлите мне этот файл/текст</h3>
+  <textarea id="sheetText" readonly></textarea>
+  <div class="sheetrow">
+    <button id="bCopy">📋 Копировать</button>
+    <button id="bDownload">⬇️ Скачать .json</button>
+    <button id="bClose" style="margin-left:auto">Готово</button>
+  </div>
+</div></div>
 <script type="module">
 (async function main() {
   const errBox = document.getElementById('err');
-  const fail = (m) => { errBox.style.display = 'block'; errBox.textContent += m + '\n'; };
+  const fail = (m) => { errBox.style.display = 'block'; errBox.textContent = m; setTimeout(() => { errBox.style.display = 'none'; }, 6000); };
   try {
     const THREE = await import('./three.module.js');
     const { GLTFLoader } = await import('./gltf.js');
     const { OrbitControls } = await import('./orbit.js');
     const { TransformControls } = await import('./transform.js');
 
+    // ---------- renderer / scene ----------
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     document.body.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x14161a);
-    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 30);
-    const HOME = new THREE.Vector3(0.10, -0.15, 0.35);
-    const TARGET = new THREE.Vector3(0.10, -0.28, -0.40);
+    scene.background = new THREE.Color(0x262b35);
+    const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 40);
+    const HOME = new THREE.Vector3(0.10, -0.12, 0.42);
+    const TARGET = new THREE.Vector3(0.10, -0.30, -0.42);
     camera.position.copy(HOME);
     const orbit = new OrbitControls(camera, renderer.domElement);
     orbit.target.copy(TARGET);
     orbit.enableDamping = true;
     orbit.update();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3f4a, 1.3));
+    const d1 = new THREE.DirectionalLight(0xffffff, 1.8); d1.position.set(0.6, 0.8, 0.9); scene.add(d1);
+    const d2 = new THREE.DirectionalLight(0x9aa7ff, 0.8); d2.position.set(-0.7, -0.2, -0.6); scene.add(d2);
+    const grid = new THREE.GridHelper(3, 60, 0x3a4150, 0x2e3440);
+    grid.position.set(0, -0.66, -0.4); scene.add(grid);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.25));
-    const d1 = new THREE.DirectionalLight(0xffffff, 1.7); d1.position.set(0.5, 0.6, 0.8); scene.add(d1);
-    const d2 = new THREE.DirectionalLight(0x8899ff, 0.8); d2.position.set(-0.6, -0.2, -0.5); scene.add(d2);
-    const grid = new THREE.GridHelper(2, 40, 0x334455, 0x222a33);
-    grid.position.set(0, -0.62, -0.4); scene.add(grid);
+    // ---------- persistence ----------
+    const LS = 'vast_scene_v2';
+    const idb = {
+      db: null,
+      open() { return new Promise((res, rej) => { const r = indexedDB.open('vast-editor', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('models');
+        r.onsuccess = () => { idb.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
+      put(name, blob) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
+        tx.objectStore('models').put(blob, name); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+      all() { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readonly');
+        const a = tx.objectStore('models').getAll(), k = tx.objectStore('models').getAllKeys();
+        tx.oncomplete = () => res({ blobs: a.result, keys: k.result }); tx.onerror = () => rej(tx.error); }); },
+      del(name) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
+        tx.objectStore('models').delete(name); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+    };
+    let sceneState = {};
+    try { sceneState = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
 
-    // ---- objects ----
-    const ak = new THREE.Group();
-    const arms = new THREE.Group();
-    let akLoaded = false, armsLoaded = false;
-    new GLTFLoader().load('./ak.glb', (g) => {
-      // in-game viewmodel transform (from src/viewmodel/grip.json: vmOffset.hip)
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(
-        11.45 * Math.PI / 180, 18.24 * Math.PI / 180, 1.16 * Math.PI / 180));
-      ak.quaternion.copy(q);
-      ak.position.set(0.0968, -0.2462, -0.5545);
-      ak.scale.setScalar(0.4835);
-      // the game applies scale to the asset, then yawDeg 180 inside; emulate:
-      ak.rotation.y += Math.PI;
-      ak.add(g.scene);
-      akLoaded = true;
-    }, undefined, (e) => fail('ak.glb: ' + (e && e.message || e)));
-    new GLTFLoader().load('./arms.glb', (g) => {
-      arms.add(g.scene);
-      armsLoaded = true;
-    }, undefined, (e) => fail('arms.glb: ' + (e && e.message || e)));
-    scene.add(ak); scene.add(arms);
-
-    // ---- selection + gizmo ----
-    let active = arms;
+    // ---------- models ----------
+    const models = []; // { name, group, user:boolean, builtin:boolean }
+    let active = null;
     const tc = new TransformControls(camera, renderer.domElement);
-    tc.attach(arms);
-    tc.setSize(0.8);
+    tc.setSize(0.75);
     scene.add(tc);
-    tc.addEventListener('dragging-changed', (e) => { orbit.enabled = !e.value; });
+    tc.addEventListener('dragging-changed', (e) => { orbit.enabled = !e.value; if (!e.value) { pushHistory(); persist(); } });
 
-    const selArms = document.getElementById('selArms'), selAK = document.getElementById('selAK');
-    const refreshSel = () => {
-      selArms.classList.toggle('on', active === arms);
-      selAK.classList.toggle('on', active === ak);
+    const chipsRow = document.getElementById('r2');
+    const renderChips = () => {
+      chipsRow.innerHTML = '';
+      for (const m of models) {
+        const c = document.createElement('div');
+        c.className = 'chip' + (m === active ? ' sel' : '');
+        c.innerHTML = `<span>${m.name}</span>` + (m.user ? `<span class="x" data-x="${m.name}">✕</span>` : '');
+        c.onclick = (ev) => {
+          if (ev.target.dataset.x) { removeModel(ev.target.dataset.x); return; }
+          select(m);
+        };
+        chipsRow.appendChild(c);
+      }
+      if (!models.length) chipsRow.innerHTML = '<div class="chip">нет моделей — нажмите ＋ Модель</div>';
     };
-    selArms.onclick = () => { active = arms; tc.attach(arms); refreshSel(); };
-    selAK.onclick = () => { active = ak; tc.attach(ak); refreshSel(); };
-    refreshSel();
+    const select = (m) => { active = m; tc.attach(m.group); renderChips(); };
 
+    const addLoaded = (name, obj3d, user, builtin) => {
+      const g = new THREE.Group();
+      g.add(obj3d);
+      const st = (sceneState.models || {})[name];
+      if (st) { g.position.fromArray(st.p); g.quaternion.fromArray(st.q); g.scale.fromArray(st.s); g.visible = !!st.vis || st.vis === undefined; }
+      const rec = { name, group: g, user, builtin };
+      models.push(rec);
+      scene.add(g);
+      return rec;
+    };
+    const removeModel = (name) => {
+      const i = models.findIndex((m) => m.name === name);
+      if (i < 0) return;
+      const m = models[i];
+      pushHistory();
+      scene.remove(m.group);
+      models.splice(i, 1);
+      if (m.user) idb.del(name).catch(() => {});
+      if (active === m) { active = models[0] || null; if (active) tc.attach(active.group); else tc.detach(); }
+      renderChips(); persist();
+    };
+
+    const loader = new GLTFLoader();
+    const loadURL = (name, url, builtin) => new Promise((res) => {
+      loader.load(url, (g) => { const rec = addLoaded(name, g.scene, false, builtin); res(rec); }, undefined, (e) => fail('Не загрузился ' + name + ': ' + (e && e.message || e)));
+    });
+    await idb.open();
+    await Promise.all([loadURL('АК (игра)', './ak.glb', true), loadURL('Руки freefps', './arms.glb', true)]);
+    // restore user models from IndexedDB
+    try {
+      const { blobs, keys } = await idb.all();
+      for (let i = 0; i < keys.length; i++) {
+        const buf = await blobs[i].arrayBuffer();
+        await new Promise((res) => loader.parse(buf, '', (g) => { addLoaded(keys[i], g.scene, true, false); res(); }, (e) => fail('Модель ' + keys[i] + ': ' + (e && e.message || e))));
+      }
+    } catch (e) {}
+    active = models.find((m) => (sceneState.active || 'Руки freefps') === m.name) || models[0] || null;
+    if (active) tc.attach(active.group);
+    renderChips();
+
+    // add user model
+    const fileIn = document.getElementById('fileIn');
+    document.getElementById('bAdd').onclick = () => fileIn.click();
+    fileIn.onchange = async () => {
+      const f = fileIn.files[0]; if (!f) return;
+      const buf = await f.arrayBuffer();
+      try {
+        await new Promise((res, rej) => loader.parse(buf, '', (g) => {
+          let name = f.name.replace(/\.glb$/i, '');
+          while (models.some((m) => m.name === name)) name += '*';
+          const rec = addLoaded(name, g.scene, true, false);
+          idb.put(name, f).catch(() => {});
+          pushHistory(); select(rec); persist(); res();
+        }, rej));
+        fail('Модель добавлена: ' + f.name);
+      } catch (e) { fail('Не удалось прочитать ' + f.name + ' (нужен .glb): ' + (e && e.message || e)); }
+      fileIn.value = '';
+    };
+
+    // ---------- modes / snap ----------
     const mT = document.getElementById('mT'), mR = document.getElementById('mR'), mS = document.getElementById('mS');
-    const setMode = (mode) => {
-      tc.setMode(mode);
-      mT.classList.toggle('on', mode === 'translate');
-      mR.classList.toggle('on', mode === 'rotate');
-      mS.classList.toggle('on', mode === 'scale');
-    };
-    mT.onclick = () => setMode('translate');
-    mR.onclick = () => setMode('rotate');
-    mS.onclick = () => setMode('scale');
-    setMode('translate');
-
+    const setMode = (mode) => { tc.setMode(mode);
+      mT.classList.toggle('on', mode === 'translate'); mR.classList.toggle('on', mode === 'rotate'); mS.classList.toggle('on', mode === 'scale'); };
+    mT.onclick = () => setMode('translate'); mR.onclick = () => setMode('rotate'); mS.onclick = () => setMode('scale');
     let snap = false;
     const bSnap = document.getElementById('bSnap');
-    bSnap.onclick = () => {
-      snap = !snap;
-      tc.setTranslationSnap(snap ? 0.005 : null);
-      tc.setRotationSnap(snap ? 5 * Math.PI / 180 : null);
-      tc.setScaleSnap(snap ? 0.05 : null);
-      bSnap.textContent = 'Снап: ' + (snap ? 'вкл' : 'выкл');
-      bSnap.classList.toggle('on', snap);
-    };
-    const bHideAK = document.getElementById('bHideAK');
-    let akVis = true;
-    bHideAK.onclick = () => { akVis = !akVis; ak.visible = akVis; bHideAK.textContent = 'АК: ' + (akVis ? 'виден' : 'скрыт'); bHideAK.classList.toggle('on', !akVis); };
-    document.getElementById('bResetArms').onclick = () => { arms.position.set(0, 0, 0); arms.quaternion.identity(); arms.scale.setScalar(1); };
+    bSnap.onclick = () => { snap = !snap;
+      tc.setTranslationSnap(snap ? 0.005 : null); tc.setRotationSnap(snap ? 5 * Math.PI / 180 : null); tc.setScaleSnap(snap ? 0.05 : null);
+      bSnap.textContent = 'Снап: ' + (snap ? 'вкл' : 'выкл'); bSnap.classList.toggle('on', snap); };
 
-    // ---- save / load ----
-    const pack = () => ({
-      version: 1,
-      savedAt: new Date().toISOString(),
-      arms: { p: arms.position.toArray(), q: arms.quaternion.toArray(), s: arms.scale.toArray() },
-      ak: { p: ak.position.toArray(), q: ak.quaternion.toArray(), s: ak.scale.toArray() },
-      camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov },
-    });
-    const apply = (d) => {
-      if (!d || !d.arms || !d.ak) throw new Error('в файле нет arms/ak');
-      arms.position.fromArray(d.arms.p); arms.quaternion.fromArray(d.arms.q); arms.scale.fromArray(d.arms.s);
-      ak.position.fromArray(d.ak.p); ak.quaternion.fromArray(d.ak.q); ak.scale.fromArray(d.ak.s);
-      if (d.camera) { camera.position.fromArray(d.camera.p); orbit.target.fromArray(d.camera.t); if (d.camera.fov) { camera.fov = d.camera.fov; camera.updateProjectionMatrix(); } }
+    // ---------- history (undo/redo) ----------
+    const snapObj = (m) => ({ name: m.name, p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible });
+    const applySnap = (s) => { const m = models.find((x) => x.name === s.name); if (!m) return;
+      m.group.position.fromArray(s.p); m.group.quaternion.fromArray(s.q); m.group.scale.fromArray(s.s); m.group.visible = s.vis; persist(); renderChips(); };
+    let hist = [], hp = -1, undoing = false;
+    const pushHistory = () => { if (undoing) return; hist = hist.slice(0, hp + 1); hist.push(models.map(snapObj)); if (hist.length > 60) hist.shift(); hp = hist.length - 1; updUR(); };
+    const updUR = () => { document.getElementById('bUndo').style.opacity = hp > 0 ? 1 : .35; document.getElementById('bRedo').style.opacity = hp < hist.length - 1 ? 1 : .35; };
+    document.getElementById('bUndo').onclick = () => { if (hp > 0) { hp--; undoing = true; hist[hp].forEach(applySnap); undoing = false; updUR(); } };
+    document.getElementById('bRedo').onclick = () => { if (hp < hist.length - 1) { hp++; undoing = true; hist[hp].forEach(applySnap); undoing = false; updUR(); } };
+    pushHistory();
+
+    // ---------- persist ----------
+    let pt = null;
+    const persist = () => {
+      clearTimeout(pt);
+      pt = setTimeout(() => {
+        const st = { models: {}, active: active ? active.name : null,
+          camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
+        for (const m of models) st.models[m.name] = snapObj(m);
+        try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {}
+      }, 250);
     };
-    const saveBox = document.getElementById('saveBox'), saveText = document.getElementById('saveText');
-    document.getElementById('bSave').onclick = () => {
-      saveText.value = JSON.stringify(pack(), null, 1);
-      try { localStorage.setItem('vast_pose', saveText.value); } catch (e) {}
-      saveBox.style.display = 'block';
+    tc.addEventListener('objectChange', persist);
+    orbit.addEventListener('end', persist);
+    if (sceneState.camera) { camera.position.fromArray(sceneState.camera.p); orbit.target.fromArray(sceneState.camera.t);
+      if (sceneState.camera.fov) { camera.fov = sceneState.camera.fov; camera.updateProjectionMatrix(); } }
+
+    // ---------- export / import ----------
+    const sheet = document.getElementById('sheet'), sheetText = document.getElementById('sheetText');
+    const exportJSON = () => {
+      const st = { version: 2, savedAt: new Date().toISOString(), models: {} };
+      for (const m of models) st.models[m.name] = Object.assign(snapObj(m), { user: m.user });
+      st.camera = { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov };
+      return JSON.stringify(st, null, 1);
     };
-    document.getElementById('bCopy').onclick = async () => {
-      try { await navigator.clipboard.writeText(saveText.value); } catch (e) { saveText.select(); document.execCommand && document.execCommand('copy'); }
-    };
-    document.getElementById('bDownload').onclick = () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([saveText.value], { type: 'application/json' }));
-      a.download = 'vast_pose_edit.json';
-      a.click();
-    };
-    document.getElementById('bClose').onclick = () => { saveBox.style.display = 'none'; };
-    document.getElementById('bLoad').onclick = () => document.getElementById('fileIn').click();
-    document.getElementById('fileIn').onchange = (ev) => {
-      const f = ev.target.files[0]; if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => { try { apply(JSON.parse(rd.result)); fail('поза загружена'); } catch (e) { fail('Ошибка файла: ' + e.message); } };
-      rd.readAsText(f);
-    };
-    try { const saved = localStorage.getItem('vast_pose'); if (saved) apply(JSON.parse(saved)); } catch (e) {}
+    document.getElementById('bSave').onclick = () => { persist(); sheetText.value = exportJSON(); sheet.style.display = 'block'; };
+    document.getElementById('bExport').onclick = () => { persist();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));
+      a.download = 'vast_scene_edit.json'; a.click(); };
+    document.getElementById('bImport').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = async () => { const f = inp.files[0]; if (!f) return;
+        try { const d = JSON.parse(await f.text());
+          for (const [name, s] of Object.entries(d.models || {})) { const m = models.find((x) => x.name === name); if (m) applySnap(s); }
+          if (d.camera) { camera.position.fromArray(d.camera.p); orbit.target.fromArray(d.camera.t); }
+          pushHistory(); fail('Сцена применена'); } catch (e) { fail('Ошибка JSON: ' + e.message); } };
+      inp.click(); };
+    document.getElementById('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(sheetText.value); } catch (e) { sheetText.select(); document.execCommand && document.execCommand('copy'); } };
+    document.getElementById('bDownload').onclick = () => { const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([sheetText.value], { type: 'application/json' })); a.download = 'vast_scene_edit.json'; a.click(); };
+    document.getElementById('bClose').onclick = () => { sheet.style.display = 'none'; };
+    document.getElementById('bCam').onclick = () => { camera.position.copy(HOME); orbit.target.copy(TARGET); persist(); };
 
     addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
     renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
   } catch (e) {
-    fail('ОШИБКА: ' + (e && e.message || e));
+    const errBox = document.getElementById('err');
+    errBox.style.display = 'block';
+    errBox.textContent = 'ОШИБКА: ' + (e && e.message || e);
   }
 })();
 </script></body></html>
