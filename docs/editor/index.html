@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Antheryx Editor</title>
+<title>BlendeOS</title>
 <style>
 :root{ --bg:#20242d; --bg2:#1a1d24; --panel:rgba(30,34,43,.8); --panel2:rgba(24,28,35,.94); --line:rgba(255,255,255,.10);
   --txt:#eef0f4; --dim:#9aa3b2; --acc:#0a84ff; --acc2:#5e5ce6; --ok:#30d158; --chip:rgba(255,255,255,.08); }
@@ -19,20 +19,23 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
   background:radial-gradient(1100px 700px at 50% 28%, #2c3140, var(--bg2) 72%);transition:opacity .5s ease}
 #splash.out{opacity:0;pointer-events:none}
-.brand{font-size:min(15vw,64px);font-weight:800;letter-spacing:.14em;color:#fff;margin-left:.14em;
-  opacity:0;transform:translateY(16px) scale(.96);filter:blur(6px);
-  animation:brandIn 1s cubic-bezier(.2,.75,.25,1) .15s forwards}
-.brand span{background:linear-gradient(92deg,#6ea8ff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
-@keyframes brandIn{to{opacity:1;transform:none;filter:none}}
+/* typed-in-code brand animation */
+.brand{font-size:min(11vw,52px);font-weight:800;letter-spacing:.12em;color:#fff;margin-left:.12em;min-height:1.2em}
+.brand .kw{color:#ff7ab2}
+.brand .cls{color:#7ee0ff}
+.brand .grad{background:linear-gradient(92deg,#6ea8ff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand .caret{display:inline-block;width:.5ch;color:#30d158;animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.typeLn{font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#58d0a6;min-height:1.4em;letter-spacing:0}
+.typeLn .ln{opacity:.35}
 .brandGlow{position:fixed;top:50%;left:50%;width:70vw;height:70vw;max-width:520px;max-height:520px;transform:translate(-50%,-62%);
   background:radial-gradient(circle,rgba(10,132,255,.18),transparent 60%);border-radius:50%;pointer-events:none;
   opacity:0;animation:glow 1.6s ease .3s forwards}
 @keyframes glow{to{opacity:1}}
-#bar{width:min(60vw,300px);height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;
-  opacity:0;animation:fadeUp .6s ease .5s forwards}
+#bar{width:min(60vw,300px);height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .4s ease}
 #barF{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#0a84ff,#5e5ce6,#30d158);
   transition:width .4s cubic-bezier(.3,.7,.3,1);box-shadow:0 0 12px rgba(10,132,255,.6)}
-#splashSub{color:var(--dim);font-size:12px;letter-spacing:.04em;opacity:0;animation:fadeUp .6s ease .65s forwards}
+#splashSub{color:var(--dim);font-size:12px;letter-spacing:.04em;opacity:0;transition:opacity .4s ease;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ================= menu ================= */
@@ -87,14 +90,16 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
 
 <div id="splash">
   <div class="brandGlow"></div>
-  <div class="brand">ANTHER<span>YX</span></div>
-  <div id="bar"><i id="barF"></i></div>
-  <div id="splashSub">подготовка редактора…</div>
+  <div class="typeLn" id="typeKw"></div>
+  <div class="brand" id="brandLine"></div>
+  <div class="typeLn" id="typeAfter"></div>
+  <div id="bar" style="margin-top:6px"><i id="barF"></i></div>
+  <div id="splashSub"></div>
 </div>
 
 <div id="menu" class="hidden">
-  <h1>ANTHER<span>YX</span></h1>
-  <div class="sub">ваши проекты — сцены моделей и позы</div>
+  <h1>Blende<span>OS</span></h1>
+  
   <div class="cards" id="projCards"></div>
   <div class="foot">
     <button class="acc" id="bAddMenu">＋ Добавить модель (.glb)</button>
@@ -151,7 +156,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
     // ================= storage =================
     const idb = {
       db: null,
-      open() { return new Promise((res, rej) => { const r = indexedDB.open('antheryx-editor', 1);
+      open() { return new Promise((res, rej) => { const r = indexedDB.open('blendeos-editor', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('models');
         r.onsuccess = () => { idb.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
       put(name, blob) { return new Promise((res, rej) => { const tx = idb.db.transaction('models', 'readwrite');
@@ -174,8 +179,6 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
     const delProjState = (id) => localStorage.removeItem('antheryx_proj_' + id);
 
     const loader = new GLTFLoader();
-    setBar(70, 'готово');
-    setBar(100, 'готово');
 
     // ================= menu =================
     const renderMenu = () => {
@@ -455,7 +458,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
 
     // export / import
     const exportJSON = () => {
-      const st = { version: 4, app: 'Antheryx Editor', savedAt: new Date().toISOString(), models: {},
+      const st = { version: 4, app: 'BlendeOS', savedAt: new Date().toISOString(), models: {},
         camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
       for (const m of models) {
         const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
@@ -473,7 +476,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       $('sheetText').value = exportJSON();
       $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText($('sheetText').value); } catch (e) { $('sheetText').select(); document.execCommand && document.execCommand('copy'); } };
       $('bDownload').onclick = () => { const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([$('sheetText').value], { type: 'application/json' })); a.download = 'antheryx_scene.json'; a.click(); };
+        a.href = URL.createObjectURL(new Blob([$('sheetText').value], { type: 'application/json' })); a.download = 'blendeos_scene.json'; a.click(); };
       $('bClose').onclick = closeSheet;
       sheet.style.display = 'block';
     };
@@ -492,11 +495,41 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       inp.click();
     };
 
-    // ================= boot to menu =================
-    $('splash').classList.add('out');
-    setTimeout(() => { $('splash').style.display = 'none'; }, 500);
-    $('menu').classList.remove('hidden');
-    renderMenu();
+    // ================= boot: code-typing animation (~3.5s) then menu =================
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const typeInto = async (el, html, cps) => {
+      // type html in chunks while preserving tags
+      const tokens = html.match(/<[^>]+>|[^<]/g) || [];
+      let out = '';
+      for (const t of tokens) {
+        out += t;
+        el.innerHTML = out + '<span class="caret">▍</span>';
+        await sleep(t.startsWith('<') ? 24 : cps);
+      }
+      el.innerHTML = out;
+    };
+    (async () => {
+      const brand = $('brandLine');
+      setBar(0, '');
+      await sleep(350);
+      $('bar').style.opacity = '1'; $('splashSub').style.opacity = '1';
+      // line 1: const app = 
+      typeInto($('typeKw'), '<span class="kw">const</span> app <span style="color:#8fa3c7">=</span> ', 34);
+      await sleep(620);
+      // line 2: new BlendeOS();  (typed, YX-less name)
+      await typeInto(brand, '<span class="cls">new</span> <span class="grad">BlendeOS</span><span style="color:#e8eaf0">(</span><span style="color:#e8eaf0">)</span><span style="color:#8fa3c7">;</span>', 46);
+      // line 3: small code line below
+      typeInto($('typeAfter'), '<span class="ln">// loading workspace…</span>', 22);
+      // progress bar fills during the tail
+      setBar(38, 'инициализация движка…'); await sleep(520);
+      setBar(72, 'загрузка редактора…'); await sleep(560);
+      setBar(96, 'почти готово…'); await sleep(420);
+      setBar(100, 'готово'); await sleep(300);
+      $('splash').classList.add('out');
+      setTimeout(() => { $('splash').style.display = 'none'; }, 520);
+      $('menu').classList.remove('hidden');
+      renderMenu();
+    })();
   } catch (e) {
     failSplash('ОШИБКА: ' + (e && e.message || e));
   }
