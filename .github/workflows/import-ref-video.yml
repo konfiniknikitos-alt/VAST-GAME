@@ -43,15 +43,22 @@ jobs:
             echo "::error::All Dropbox variants failed"
           fi
 
+      - name: Install ffmpeg
+        if: success()
+        run: |
+          which ffmpeg || sudo apt-get update
+          which ffmpeg || sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -1
+
       - name: Extract frames
         if: success()
         run: |
           set -e
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 /tmp/ref_video.mov | tee -a /tmp/dbg.txt
           mkdir -p reference/frames
-          ffmpeg -y -v error -i /tmp/ref_video.mov -vf "fps=1.5,scale=960:-2" -q:v 4 reference/frames/frame_%04d.jpg
+          ffmpeg -y -v error -i /tmp/ref_video.mov -vf "fps=1.5,scale=960:-2" -q:v 5 -frames:v 240 reference/frames/frame_%04d.jpg
           # also every-0.2s contact-sheet of the whole video for orientation
-          ffmpeg -y -v error -i /tmp/ref_video.mov -vf "fps=0.5,scale=480:-2" -q:v 5 reference/frames/lo_%04d.jpg
+          ffmpeg -y -v error -i /tmp/ref_video.mov -vf "fps=0.5,scale=480:-2" -q:v 6 -frames:v 80 reference/frames/lo_%04d.jpg
           N=$(ls reference/frames | wc -l)
           SIZE=$(du -sh reference/frames | cut -f1)
           echo "frames=$N size=$SIZE" | tee -a /tmp/dbg.txt
