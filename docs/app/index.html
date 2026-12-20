@@ -132,11 +132,11 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
   <div class="brand" id="brandLine"></div>
   <div class="typeLn" id="typeAfter"></div>
   <div id="bar" style="margin-top:6px"><i id="barF"></i></div>
-  <div id="splashSub">v7.7</div>
+  <div id="splashSub">v7.8</div>
 </div>
 
 <div id="menu" class="hidden">
-  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.7</span></h1>
+  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.8</span></h1>
   
   <div class="cards" id="projCards"></div>
   <div class="foot">
@@ -454,13 +454,11 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
         if (userBlobs[name]) { const buf = await userBlobs[name].arrayBuffer();
           gltf = await new Promise((res) => loader.parse(buf, '', res, () => res())); }
         if (gltf) {
-          // legacy states saved before normalization: fix huge/odd scales once
-          gltf.scene.updateMatrixWorld(true);
-          const bb0 = new THREE.Box3().setFromObject(gltf.scene);
-          const dim = bb0.isEmpty() ? 0 : bb0.getSize(new THREE.Vector3()).length();
-          if (!s.norm && dim > 20) normalizeModel(gltf.scene);
+          // the blob is always the ORIGINAL file: re-normalize on EVERY load —
+          // saved transforms live in normalized space (v7.8 reopen fix)
+          normalizeModel(gltf.scene);
           addLoaded(name, gltf.scene, s);
-        }
+        } else fail('Модель «' + name + '» не найдена в хранилище — добавьте её заново');
       }
       // freshly added model (new project): apply unconditionally
       if (pendingAdd) {
@@ -500,8 +498,8 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     };
     const loadBuiltin = async (name, url) => {
       const gltf = await new Promise((res, rej) => loader.load(url, res, undefined, rej));
+      normalizeModel(gltf.scene); // fresh parse = raw file: always re-normalize (v7.8)
       const st = ((projState(activeProj) || {}).models || {})[name];
-      if (!st) normalizeModel(gltf.scene);
       const rec = addLoaded(name, gltf.scene, st);
       pushHistory(); selectObj(rec, null);
       if (!st) frameBox([rec.group]);
