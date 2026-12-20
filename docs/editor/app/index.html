@@ -132,11 +132,11 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
   <div class="brand" id="brandLine"></div>
   <div class="typeLn" id="typeAfter"></div>
   <div id="bar" style="margin-top:6px"><i id="barF"></i></div>
-  <div id="splashSub">v7.9</div>
+  <div id="splashSub">v7.10</div>
 </div>
 
 <div id="menu" class="hidden">
-  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.9</span></h1>
+  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.10</span></h1>
   
   <div class="cards" id="projCards"></div>
   <div class="foot">
@@ -162,6 +162,8 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
         <button id="bRedo" class="mini">↪︎</button>
         <button id="bSnap" class="mini">Магнит</button>
         <button id="bVis" class="mini">👁</button>
+        <button id="bSplit" class="mini">✂️ Разбор</button>
+        <button id="bDots" class="mini" style="display:none">📍</button>
         <button id="bSave" class="mini acc">💾 Экспорт</button>
         <button id="bGLB" class="mini acc">🧊 GLB</button>
         <button id="bImport" class="mini">📂 JSON</button>
@@ -356,7 +358,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     let renderer, scene, camera, orbit, tc, grid;
     let models = [], active = null, activeBone = null, activeProj = null;
     let hist = [], hp = -1, undoing = false, pendingAdd = null;
-    let loadEpoch = 0, loading = false; // guard: no persist while a project load is in flight (v7.9 wipe fix)
+    let loadEpoch = 0, loading = false; // guard: no persist while a project load is in flight (v7.10 wipe fix)
 
     const initGL = () => {
       renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
@@ -408,6 +410,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     const selectObj = (m, bone) => {
       active = m; activeBone = bone || null;
       if (m) tc.attach(bone || m.group); else tc.detach();
+      if (splitState.on && !splitState.busy && m !== splitState.rec) exitSplit(); // left disassembly target
       renderChips(); updateBonesBtn();
       const bV = $('bVis'); if (m) bV.textContent = m.group.visible ? '👁' : '🚫';
     };
@@ -433,6 +436,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     };
     const removeModel = (name) => {
       const i = models.findIndex((m) => m.name === name); if (i < 0) return;
+      if (splitState.on) exitSplit();
       const m = models[i]; pushHistory(); scene.remove(m.group); models.splice(i, 1);
       idb.del(name).catch(() => {}); delete userBlobs[name];
       if (active === m || activeBone) selectObj(models[0] || null, null);
@@ -443,6 +447,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
 
     const openProject = async (id) => {
       const my = ++loadEpoch; loading = true;
+      if (splitState.on) exitSplit(); // stale dots/gizmo from previous project
       $('menu').classList.add('hidden'); $('editor').classList.remove('hidden');
       setBar(90, 'открытие сцены…');
       if (!renderer) initGL();
@@ -451,19 +456,59 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
       const st = projState(id) || {};
       try {
         // user models stored in this project
+        const pieceQ = [];
         for (const [name, s] of Object.entries(st.models || {})) {
           if (pendingAdd && pendingAdd.name === name) continue; // added below
+          if (s.piece) { pieceQ.push({ name, s }); continue; } // extracted parts resolve after their source
           let gltf = null;
           if (userBlobs[name]) { const buf = await userBlobs[name].arrayBuffer();
             gltf = await new Promise((res) => loader.parse(buf, '', res, () => res())); }
           if (my !== loadEpoch) return; // superseded by a newer open — stale run must not touch state
           if (gltf) {
             // the blob is always the ORIGINAL file: re-normalize on EVERY load —
-            // saved transforms live in normalized space (v7.9 reopen fix)
+            // saved transforms live in normalized space (v7.10 reopen fix)
             normalizeModel(gltf.scene);
             addLoaded(name, gltf.scene, s);
           } else fail('Модель «' + name + '» не найдена в хранилище — добавьте её заново');
         }
+        if (my !== loadEpoch) return;
+        // resolve extracted pieces (v7.10): node cut from source blob, islands re-split deterministically
+        let pg = 0;
+        while (pieceQ.length && pg++ < 60) {
+          let moved = false;
+          for (let i = 0; i < pieceQ.length; i++) {
+            const { name, s } = pieceQ[i];
+            if (my !== loadEpoch) return;
+            const srcRec = models.find((m) => m.name === s.piece.src);
+            if (!srcRec || !srcRec.group.children[0]) continue;
+            pieceQ.splice(i, 1); i--; moved = true;
+            const root = srcRec.group.children[0];
+            const node = nodeByPath(root, s.piece.path);
+            if (!node) { fail('Часть «' + name + '»: узел не найден в источнике'); continue; }
+            srcRec.group.updateMatrixWorld(true);
+            let obj = node, target = null;
+            if (s.piece.at || s.piece.island !== undefined) {
+              const isl = islandSplit(node) || [];
+              if (s.piece.at) { const av = new THREE.Vector3().fromArray(s.piece.at);
+                for (const o of isl) if (o.cL.distanceTo(av) < 1e-4) { target = o; break; } }
+              if (!target && s.piece.island !== undefined) target = isl[s.piece.island];
+              if (!target) { fail('Часть «' + name + '»: кусок не найден'); continue; }
+              obj = new THREE.Mesh(target.geo, node.material);
+              obj.position.copy(node.position); obj.quaternion.copy(node.quaternion); obj.scale.copy(node.scale);
+              obj.castShadow = node.castShadow; obj.receiveShadow = node.receiveShadow;
+              node.parent.add(obj);
+              node.parent.updateMatrixWorld(true);
+            }
+            const g = new THREE.Group();
+            scene.add(g);
+            g.attach(obj); // keep world transform (matrixWorld is fresh above)
+            if (obj !== node) stripTris(node, new Set(target.tris));
+            const r = { name, group: g, user: true, bones: [], orig: [], piece: s.piece };
+            models.push(r);
+          }
+          if (!moved) break;
+        }
+        if (pieceQ.length) fail('Части без источника не восстановлены: ' + pieceQ.map((x) => x.name).join(', '));
         if (my !== loadEpoch) return;
         // freshly added model (new project): apply unconditionally
         if (pendingAdd) {
@@ -505,7 +550,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     };
     const loadBuiltin = async (name, url) => {
       const gltf = await new Promise((res, rej) => loader.load(url, res, undefined, rej));
-      normalizeModel(gltf.scene); // fresh parse = raw file: always re-normalize (v7.9)
+      normalizeModel(gltf.scene); // fresh parse = raw file: always re-normalize (v7.10)
       const st = ((projState(activeProj) || {}).models || {})[name];
       const rec = addLoaded(name, gltf.scene, st);
       pushHistory(); selectObj(rec, null);
@@ -556,7 +601,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     // ================= bones sheet =================
     const sheet = $('sheet'), cardS = $('cardS');
     const closeSheet = () => { sheet.style.display = 'none'; cardS.innerHTML = ''; };
-    sheet.onclick = (e) => { if (e.target === sheet) closeSheet(); };
+    sheet.onclick = (e) => { if (e.target === sheet) { closeSheet(); if (splitState.box) clearBox(); } };
 
     $('bBones').onclick = () => {
       if (!active || !active.bones || !active.bones.length) return;
@@ -608,6 +653,268 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     $('bUndo').onclick = () => { if (hp > 0) { hp--; undoing = true; applyAll(hist[hp]); undoing = false; updUR(); } };
     $('bRedo').onclick = () => { if (hp < hist.length - 1) { hp++; undoing = true; applyAll(hist[hp]); undoing = false; updUR(); } };
 
+    // ================= disassembly — «✂️ Разбор» (v7.10) =================
+    const splitState = { on: false, rec: null, dots: [], box: null, busy: false, bound: false };
+
+    const nodePathOf = (root, node) => {
+      const dfs = (o, acc) => {
+        if (o === node) return acc;
+        for (let i = 0; i < o.children.length; i++) { const r = dfs(o.children[i], acc.concat(i)); if (r) return r; }
+        return null;
+      };
+      return dfs(root, []);
+    };
+    const nodeByPath = (root, path) => { let o = root; for (const i of (path || [])) { o = o.children && o.children[i]; if (!o) return null; } return o; };
+
+    const hasSkinned = (o) => { let f = false; o.traverse((x) => { if (x.isSkinnedMesh) f = true; }); return f; };
+    const meshList = (rec) => { const out = []; if (rec) rec.group.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) out.push(o); }); return out; };
+    const trisOf = (o) => { let n = 0; o.traverse((x) => { if (x.isMesh && x.geometry) { const g = x.geometry; n += ((g.index ? g.index.count : g.attributes.position.count) / 3) | 0; } }); return n; };
+
+    // deterministic connected-component split of one mesh (no shared-vertex merges across islands)
+    const islandSplit = (mesh) => {
+      const g = mesh.geometry;
+      if (!g || !g.attributes || !g.attributes.position) return null;
+      if (g.groups && g.groups.length > 1) return null;
+      for (const key of Object.keys(g.attributes)) if (g.attributes[key].isInterleavedBufferAttribute) return null;
+      const n = g.attributes.position.count; if (!n) return null;
+      const idx = g.index;
+      const tri = (i) => (idx ? idx.getX(i) : i);
+      const triCount = ((idx ? idx.count : n) / 3) | 0;
+      const par = new Int32Array(n);
+      for (let i = 0; i < n; i++) par[i] = i;
+      const find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+      for (let t = 0; t < triCount; t++) {
+        const a = find(tri(t * 3)), b = find(tri(t * 3 + 1)), c = find(tri(t * 3 + 2));
+        if (a !== b) par[a] = b;
+        if (b !== c) par[b] = c;
+      }
+      const roots = new Map();
+      for (let t = 0; t < triCount; t++) {
+        const r = find(tri(t * 3));
+        let o = roots.get(r);
+        if (!o) { o = { verts: new Set(), tris: [] }; roots.set(r, o); }
+        o.tris.push(t);
+        o.verts.add(tri(t * 3)); o.verts.add(tri(t * 3 + 1)); o.verts.add(tri(t * 3 + 2));
+      }
+      const attrs = Object.keys(g.attributes);
+      const out = [];
+      for (const o of roots.values()) {
+        const remap = new Map();
+        const getNew = (v) => { let nv = remap.get(v); if (nv === undefined) { nv = remap.size; remap.set(v, nv); } return nv; };
+        const big = o.verts.size > 65535;
+        const indexArr = new (big ? Uint32Array : Uint16Array)(o.tris.length * 3);
+        let w = 0;
+        for (const t of o.tris) { indexArr[w++] = getNew(tri(t * 3)); indexArr[w++] = getNew(tri(t * 3 + 1)); indexArr[w++] = getNew(tri(t * 3 + 2)); }
+        const ng = new THREE.BufferGeometry();
+        ng.setIndex(new THREE.BufferAttribute(indexArr, 1));
+        for (const key of attrs) {
+          const a = g.attributes[key], src = a.array;
+          const narr = new src.constructor(remap.size * a.itemSize);
+          for (const [ov, nv] of remap) for (let c = 0; c < a.itemSize; c++) narr[nv * a.itemSize + c] = src[ov * a.itemSize + c];
+          ng.setAttribute(key, new THREE.BufferAttribute(narr, a.itemSize));
+        }
+        ng.computeBoundingBox();
+        out.push({ geo: ng, tris: o.tris, cL: ng.boundingBox.getCenter(new THREE.Vector3()) });
+      }
+      return out;
+    };
+
+    const stripTris = (mesh, kill) => {
+      const g = mesh.geometry;
+      const idx = g.index;
+      const tri = (i) => (idx ? idx.getX(i) : i);
+      const triCount = ((idx ? idx.count : g.attributes.position.count) / 3) | 0;
+      const keep = [];
+      for (let t = 0; t < triCount; t++) if (!kill.has(t)) keep.push(t);
+      if (!keep.length) { if (mesh.parent) mesh.parent.remove(mesh); return; }
+      const remap = new Map();
+      const getNew = (v) => { let nv = remap.get(v); if (nv === undefined) { nv = remap.size; remap.set(v, nv); } return nv; };
+      const indexArr = new Uint32Array(keep.length * 3);
+      let w = 0;
+      for (const t of keep) { indexArr[w++] = getNew(tri(t * 3)); indexArr[w++] = getNew(tri(t * 3 + 1)); indexArr[w++] = getNew(tri(t * 3 + 2)); }
+      const ng = new THREE.BufferGeometry();
+      ng.setIndex(new THREE.BufferAttribute(indexArr, 1));
+      for (const key of Object.keys(g.attributes)) {
+        const a = g.attributes[key], src = a.array;
+        const narr = new src.constructor(remap.size * a.itemSize);
+        for (const [ov, nv] of remap) for (let c = 0; c < a.itemSize; c++) narr[nv * a.itemSize + c] = src[ov * a.itemSize + c];
+        ng.setAttribute(key, new THREE.BufferAttribute(narr, a.itemSize));
+      }
+      mesh.geometry = ng;
+    };
+
+    const clearDots = () => { for (const d of splitState.dots) scene.remove(d); splitState.dots = []; };
+    const clearBox = () => { if (splitState.box) { scene.remove(splitState.box); splitState.box = null; } };
+
+    const addDot = (worldPos, radius, part) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0x0a84ff, depthTest: false, transparent: true, opacity: 0.92 }));
+      m.position.copy(worldPos); m.renderOrder = 999; m.userData.part = part;
+      scene.add(m); splitState.dots.push(m);
+    };
+
+    const uniqueName = (base) => { let nm = base, i = 2; while (models.some((m) => m.name === nm)) nm = base + ' ' + (i++); return nm; };
+
+    const buildParts = (rec) => {
+      clearDots();
+      if (!rec) { $('bDots').style.display = 'none'; return 0; }
+      rec.group.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(rec.group);
+      const diag = (bb.isEmpty() ? 1 : bb.getSize(new THREE.Vector3()).length()) || 1;
+      const r = Math.max(diag * 0.012, 0.004);
+      const meshes = meshList(rec).filter((m) => !hasSkinned(m));
+      if (!meshes.length) { toast('Нет разборных мешей (скелетная модель — используйте 🦴 Кости)'); return 0; }
+      if (meshes.length > 1) {
+        for (const mesh of meshes) {
+          const c = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3());
+          addDot(c, r, { kind: 'node', node: mesh });
+        }
+        toast('Разбор «' + rec.name + '»: ' + meshes.length + ' частей — тапайте точки или сами части');
+      } else {
+        const mesh = meshes[0];
+        const isl = islandSplit(mesh);
+        if (!isl) { toast('Меш слишком сложный для авторазбиения — выбирайте части тапом'); return 0; }
+        if (isl.length < 2) { toast('Модель цельная — отдельных кусков не найдено'); return 0; }
+        isl.forEach((part, k) => {
+          const cW = part.cL.clone().applyMatrix4(mesh.matrixWorld);
+          addDot(cW, r, { kind: 'island', node: mesh, geo: part.geo, tris: part.tris, cL: part.cL, k });
+        });
+        toast('Разбито на ' + isl.length + ' кусков — тапайте синие точки');
+      }
+      $('bDots').style.display = splitState.dots.length ? '' : 'none';
+      return splitState.dots.length;
+    };
+
+    const extractNode = (rec, node) => {
+      if (hasSkinned(node)) { toast('Внутри скелетные части — вырезка отключена'); return; }
+      const path = nodePathOf(rec.group.children[0], node);
+      if (!path) { toast('Не удалось вырезать часть'); return; }
+      rec.group.updateMatrixWorld(true);
+      const g = new THREE.Group();
+      scene.add(g);
+      g.attach(node); // re-parents, keeps world transform
+      const nm = uniqueName(rec.name + '·' + (node.name || 'часть').replace(/\s+/g, ' ').trim().slice(0, 18));
+      const r = { name: nm, group: g, user: true, bones: [], orig: [], piece: { src: rec.name, path } };
+      models.push(r);
+      splitState.busy = true; selectObj(r, null); splitState.busy = false;
+      frameBox([g]); pushHistory(); persistNow();
+      toast('Вырезано: ' + nm);
+      buildParts(rec);
+    };
+
+    const extractIsland = (rec, part) => {
+      const mesh = part.node;
+      if (!mesh.parent) return;
+      const nm = uniqueName(rec.name + '·кусок' + (part.k + 1));
+      const tmp = new THREE.Mesh(part.geo, mesh.material);
+      tmp.name = 'кусок' + (part.k + 1);
+      tmp.position.copy(mesh.position); tmp.quaternion.copy(mesh.quaternion); tmp.scale.copy(mesh.scale);
+      tmp.castShadow = mesh.castShadow; tmp.receiveShadow = mesh.receiveShadow;
+      mesh.parent.add(tmp);
+      const path = nodePathOf(rec.group.children[0], mesh);
+      rec.group.updateMatrixWorld(true);
+      const g = new THREE.Group();
+      scene.add(g);
+      g.attach(tmp);
+      stripTris(mesh, new Set(part.tris));
+      const r = { name: nm, group: g, user: true, bones: [], orig: [], piece: { src: rec.name, path, at: part.cL.toArray() } };
+      models.push(r);
+      splitState.busy = true; selectObj(r, null); splitState.busy = false;
+      frameBox([g]); pushHistory(); persistNow();
+      toast('Вырезано: ' + nm);
+      buildParts(rec);
+    };
+
+    const splitNodeToDots = (rec, node) => {
+      clearDots();
+      const isl = islandSplit(node);
+      if (!isl || isl.length < 2) { toast('Отдельные куски не найдены'); return; }
+      const bb = new THREE.Box3().setFromObject(rec.group);
+      const r = Math.max(((bb.isEmpty() ? 1 : bb.getSize(new THREE.Vector3()).length()) || 1) * 0.012, 0.004);
+      isl.forEach((part, k) => {
+        const cW = part.cL.clone().applyMatrix4(node.matrixWorld);
+        addDot(cW, r, { kind: 'island', node, geo: part.geo, tris: part.tris, cL: part.cL, k });
+      });
+      $('bDots').style.display = '';
+      toast(isl.length + ' кусков — тапайте точки, чтобы вырезать');
+    };
+
+    const showPartSheet = (rec, part) => {
+      clearBox();
+      let bb, label, tris, isNode = part.kind === 'node';
+      if (isNode) {
+        rec.group.updateMatrixWorld(true);
+        bb = new THREE.Box3().setFromObject(part.node);
+        label = (part.node.name || 'часть').replace(/\s+/g, ' ').trim().slice(0, 26) || 'часть';
+        tris = trisOf(part.node);
+      } else {
+        part.geo.computeBoundingBox();
+        bb = part.geo.boundingBox.clone().applyMatrix4(part.node.matrixWorld);
+        label = 'кусок ' + (part.k + 1);
+        tris = part.tris.length;
+      }
+      splitState.box = new THREE.Box3Helper(bb, 0x0a84ff);
+      scene.add(splitState.box);
+      const nIsl = isNode ? ((islandSplit(part.node) || []).length) : 0;
+      cardS.innerHTML = `<h3>${label}</h3>
+        <div style="color:var(--dim);font-size:12px">${tris} треуг.${isNode && nIsl > 1 ? ' · внутри ' + nIsl + ' отдельных кусков' : ''}</div>
+        <div class="sheetrow">
+          <button class="acc" id="pCut">✂️ Вырезать как объект</button>
+          ${isNode && nIsl > 1 ? `<button id="pIsl">🧩 Разбить на ${nIsl}</button>` : ''}
+          <button id="pCancel" style="margin-left:auto">Отмена</button>
+        </div>`;
+      $('pCut').onclick = () => { closeSheet(); clearBox(); if (isNode) extractNode(rec, part.node); else extractIsland(rec, part); };
+      if (isNode && nIsl > 1) $('pIsl').onclick = () => { closeSheet(); splitNodeToDots(rec, part.node); };
+      $('pCancel').onclick = () => { closeSheet(); clearBox(); };
+      sheet.style.display = 'block';
+    };
+
+    const exitSplit = () => {
+      splitState.on = false; splitState.rec = null;
+      $('bSplit').classList.remove('on');
+      clearDots(); clearBox();
+      $('bDots').style.display = 'none';
+      closeSheet();
+      if (active) tc.attach(activeBone || active.group);
+    };
+
+    const bindTap = () => {
+      if (splitState.bound || !renderer) return;
+      splitState.bound = true;
+      const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
+      let t0 = null;
+      renderer.domElement.addEventListener('pointerdown', (e) => { t0 = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (!splitState.on || !t0) return;
+        const dx = e.clientX - t0.x, dy = e.clientY - t0.y, dt = Date.now() - t0.t; t0 = null;
+        if (dx * dx + dy * dy > 64 || dt > 350) return; // it was a camera move, not a tap
+        if (!splitState.rec) return;
+        v2.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        ray.setFromCamera(v2, camera);
+        const hits = ray.intersectObjects(splitState.dots.filter((d) => d.visible).concat(meshList(splitState.rec)), false);
+        if (!hits.length) return;
+        const o = hits[0].object;
+        if (o.userData.part) showPartSheet(splitState.rec, o.userData.part);
+        else if (o.isMesh) showPartSheet(splitState.rec, { kind: 'node', node: o });
+      });
+    };
+
+    $('bSplit').onclick = () => {
+      if (!splitState.on) {
+        if (!active) { toast('Сначала выберите модель'); return; }
+        if (!renderer) { toast('Сцена ещё не готова'); return; }
+        if (activeBone) selectObj(active, null);
+        bindTap();
+        splitState.on = true; splitState.rec = active;
+        $('bSplit').classList.add('on');
+        tc.detach();
+        const cnt = buildParts(active);
+        if (!cnt) exitSplit();
+      } else exitSplit();
+    };
+
+    $('bDots').onclick = () => { for (const d of splitState.dots) d.visible = !d.visible; };
+
     // ================= persistence =================
     let pt = null;
     const persistSoon = () => { clearTimeout(pt); pt = setTimeout(persistNow, 300); };
@@ -617,7 +924,9 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
         camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
       for (const m of models) {
         const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
-        st.models[m.name] = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, norm: true };
+        const ms = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, norm: true };
+        if (m.piece) ms.piece = m.piece; // extracted part marker (v7.10)
+        st.models[m.name] = ms;
       }
       putProjState(activeProj, st);
       const l = projList(); const it = l.find((x) => x.id === activeProj);
@@ -630,7 +939,9 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
         camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
       for (const m of models) {
         const bones = m.bones.reduce((acc, b) => { acc[b.name] = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; return acc; }, {});
-        st.models[m.name] = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, norm: true };
+        const ms = { p: m.group.position.toArray(), q: m.group.quaternion.toArray(), s: m.group.scale.toArray(), vis: m.group.visible, bones, norm: true };
+        if (m.piece) ms.piece = m.piece;
+        st.models[m.name] = ms;
       }
       return JSON.stringify(st, null, 1);
     };
@@ -691,6 +1002,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
         try { const d = JSON.parse(await f.text());
           for (const [name, s] of Object.entries(d.models || {})) {
             const m = models.find((x) => x.name === name); if (!m) continue;
+            if (s.piece && !m.piece) m.piece = s.piece;
             m.group.position.fromArray(s.p); m.group.quaternion.fromArray(s.q); m.group.scale.fromArray(s.s); m.group.visible = s.vis !== false;
             for (const [bn, bs] of Object.entries(s.bones || {})) { const b = m.bones.find((x) => x.name === bn); if (b) { b.position.fromArray(bs.p); b.quaternion.fromArray(bs.q); b.scale.fromArray(bs.s); } }
           }
