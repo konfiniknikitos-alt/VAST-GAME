@@ -1,0 +1,77 @@
+{
+  "stamp": "2026-12-20T06:06:32.216Z",
+  "auditors": "auto",
+  "local": {
+    "ok": true,
+    "model": "onnx-community/gemma-3-4b-it-ONNX",
+    "score": 80,
+    "metrics": {
+      "images": 2,
+      "promptTokens": 987,
+      "loadMs": 17678,
+      "genMs": 380346,
+      "totalMs": 403380,
+      "peakRssMB": 6458,
+      "dtype": "q4f16",
+      "engine": "@huggingface/transformers (WASM ORT, CPU)"
+    }
+  },
+  "gemini": {
+    "ok": true,
+    "model": "gemini-3.5-flash-lite",
+    "score": 90
+  },
+  "experts": [
+    {
+      "role": "Chief Architect",
+      "fam": "openai",
+      "model": null,
+      "modelErrors": [
+        "gpt-6.3-astra: no JSON in answer (finish=stop, completion=34 tokens, model=gpt-6.3-astra)",
+        "gpt-6-astra: no JSON in answer (finish=stop, completion=35 tokens, model=gpt-6-astra)",
+        "gpt-6-reasoning-pro: no JSON in answer (finish=length, completion=40 tokens, model=gpt-6-reasoning-pro)",
+        "gpt-6-sol: no JSON in answer (finish=stop, completion=39 tokens, model=gpt-6-sol)",
+        "gpt-6.2-astra: no JSON in answer (finish=length, completion=40 tokens, model=gpt-6.2-astra)",
+        "gpt-6.2-sol: no JSON in answer (finish=length, completion=1 tokens, model=gpt-6.2-sol)",
+        "gpt-5.6-luna: no JSON in answer (finish=stop, completion=33 tokens, model=gpt-5.6-luna)",
+        "gpt-5.6-sol: no JSON in answer (finish=stop, completion=40 tokens, model=gpt-5.6-sol)"
+      ]
+    },
+    {
+      "role": "Adversarial Reviewer",
+      "fam": "google",
+      "model": null,
+      "modelErrors": [
+        "gemini-4-argon: no JSON in answer (finish=stop, completion=38 tokens, model=gemini-4-argon)"
+      ]
+    },
+    {
+      "role": "Optimization Engineer",
+      "fam": "anthropic",
+      "model": null,
+      "modelErrors": [
+        "claude-opus-5.5: no JSON in answer (finish=stop, completion=40 tokens, model=claude-opus-5.5)",
+        "claude-opus-4.7: no JSON in answer (finish=length, completion=40 tokens, model=claude-opus-4.7)",
+        "claude-opus-4.8: no JSON in answer (finish=length, completion=40 tokens, model=claude-opus-4.8)",
+        "claude-opus-5: no JSON in answer (finish=length, completion=1 tokens, model=claude-opus-5)",
+        "claude-opus-5-thinking: no JSON in answer (finish=length, completion=1 tokens, model=claude-opus-5-thinking)",
+        "claude-fable-5: no JSON in answer (finish=stop, completion=35 tokens, model=claude-fable-5)",
+        "claude-fable-5.1: no JSON in answer (finish=length, completion=1 tokens, model=claude-fable-5.1)",
+        "claude-fable-5.2: no JSON in answer (finish=stop, completion=39 tokens, model=claude-fable-5.2)"
+      ]
+    },
+    {
+      "role": "Independent Researcher",
+      "fam": "xai",
+      "model": null,
+      "modelErrors": [
+        "grok-4.7: no JSON in answer (finish=length, completion=40 tokens, model=grok-4.7)"
+      ]
+    }
+  ],
+  "limitations": [
+    "ни одна модель экспертов недоступна"
+  ],
+  "verdicts": {},
+  "fixes": []
+}
