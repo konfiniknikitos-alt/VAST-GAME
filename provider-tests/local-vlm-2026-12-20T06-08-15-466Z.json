@@ -1,0 +1,37 @@
+{
+  "started": "2026-12-20T06:04:06.273Z",
+  "candidates": [
+    {
+      "model": "onnx-community/gemma-3-4b-it-ONNX",
+      "dtype": "q4f16",
+      "loadMs": 18817,
+      "output": "```json\n{\n  \"weaponSector\": \"правый нижний\",\n  \"handsVisible\": \"да\",\n  \"handsTouchWeapon\": \"да\",\n  \"fingersReadable\": \"да\",\n  \"barrelDirection\": \"стреляет вправо\",\n  \"proportions\": \"пропорции рук и оружия выглядят нормально\",\n  \"artifacts\": [\"текст 'JUST PULL DOWN' на оружии\", \"интерфейс внизу экрана\"],\n  \"issues\": [\n    {\n      \"title\": \"Несоответствие визуальному эталону\",\n      \"severity\": \"high\",\n      \"fix\": \"Необходимо более точно воспроизвести визуальный стиль и композицию кадра из Rust (IMG_1563) в VAST.\"\n    }\n  ],\n  \"score\": 60\n}\n```",
+      "genMs": 230376,
+      "parsed": {
+        "weaponSector": "правый нижний",
+        "handsVisible": "да",
+        "handsTouchWeapon": "да",
+        "fingersReadable": "да",
+        "barrelDirection": "стреляет вправо",
+        "proportions": "пропорции рук и оружия выглядят нормально",
+        "artifacts": [
+          "текст 'JUST PULL DOWN' на оружии",
+          "интерфейс внизу экрана"
+        ],
+        "issues": [
+          {
+            "title": "Несоответствие визуальному эталону",
+            "severity": "high",
+            "fix": "Необходимо более точно воспроизвести визуальный стиль и композицию кадра из Rust (IMG_1563) в VAST."
+          }
+        ],
+        "score": 60
+      },
+      "validJson": true,
+      "ok": true
+    }
+  ],
+  "success": true,
+  "model": "onnx-community/gemma-3-4b-it-ONNX",
+  "totalMs": 249193
+}
