@@ -22,10 +22,11 @@ const arg = (name, def) => {
 // embedded JPEG albedo (tex 0/4/8/12 = gun parts, 16 = Arms_sleeves, 19 =
 // Arms_hands) with interpolated vertex normals (Gouraud) instead of flat
 // face shading. Positions/composition untouched.
-let jpegLib = null;
+let jpegLib = null, pngLib = null;
 try { const m = await import('jpeg-js'); jpegLib = m.default || m; } catch { /* optional dep */ }
+try { const m = await import('pngjs'); pngLib = m.PNG; } catch { /* optional dep */ }
 const TEX = {}; // texture index -> { w, h, data(RGBA Uint8Array) }
-function decodeGlbTextures(path, wanted) {
+function decodeGlbTextures(path, wanted, off = 0) {
   if (!jpegLib) { console.log('tex decode: jpeg-js unavailable, flat colors stay'); return; }
   const buf = fs.readFileSync(path);
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -37,9 +38,16 @@ function decodeGlbTextures(path, wanted) {
     const bv = json.bufferViews[img.bufferView];
     const bytes = new Uint8Array(buf.buffer, buf.byteOffset + binOff + (bv.byteOffset || 0), bv.byteLength);
     try {
+      const isPng = (img.mimeType || '').includes('png') || bytes[0] === 0x89;
+      if (isPng && pngLib) {
+        const dec = pngLib.sync.read(Buffer.from(bytes));
+        TEX[off + ti] = { w: dec.width, h: dec.height, data: new Uint8Array(dec.data) };
+        console.log(`tex[${off + ti}] decoded PNG ${dec.width}x${dec.height}`);
+        continue;
+      }
       const dec = jpegLib.decode(bytes, { useTArray: true, formatAsRGBA: true });
-      TEX[ti] = { w: dec.width, h: dec.height, data: dec.data };
-      console.log(`tex[${ti}] decoded ${dec.width}x${dec.height}`);
+      TEX[off + ti] = { w: dec.width, h: dec.height, data: dec.data };
+      console.log(`tex[${off + ti}] decoded ${dec.width}x${dec.height}`);
     } catch (e) { console.log(`tex[${ti}] decode FAILED: ${e.message}`); }
   }
 }
@@ -176,6 +184,7 @@ if (arg('armsscene') === '1') {
   var ghostTrisRef = { root: ghostRoot, color: [0.92, 0.92, 0.55] }; // pale yellow ghost
 }
 if (arg('gunscene') === '1' || arg('armsscene') === '1') decodeGlbTextures('ak47_arms_scene.glb', [0, 4, 8, 12, 16, 19]);
+if (arg('texhands') === '1') decodeGlbTextures('free_fps_arms_gameready_-_rigged.glb', [0, 3], 100); // FPS_Arm=100, FPS_Hand=103
 vmScene.updateMatrixWorld(true);
 arms.attachWeapon(weaponRoot, akRoot);
 arms.markTargetsDirty();
@@ -282,6 +291,7 @@ arms.group.traverse((o) => {
     const nv = o.geometry.attributes.position.count;
     const isSleeves = nv === 1514;
     const isHands = nv === 6598;
+    if (arg('texhands') === '1') o.userData.texId = isSleeves ? 100 : 103; // freefps: Arm mesh=1514, Hand mesh=6598
     if ((!MESH || MESH === String(mi2)) && !(arg('nosleeves') && isSleeves) && !(arg('nohands') && isHands)) collectTrianglesOn(o, PALETTE[`arms_mesh${mi2}`], armTris);
     mi2++;
   }
