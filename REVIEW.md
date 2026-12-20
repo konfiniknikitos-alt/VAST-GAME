@@ -1,37 +1,49 @@
-# VAST Visual Review — 2026-12-20T16:28:19.656Z
-**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50649774309 · **Вердикт:** `needs_work` · **Оценка:** 75/100
+# VAST Visual Review — 2026-12-20T16:40:55.356Z
+**Провайдер:** Local VLM (Gemma-3-4B on runner) · **Модель:** onnx-community/gemma-3-4b-it-ONNX · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50650874337 · **Вердикт:** `needs_work` · **Оценка:** 65/100
 
 
 ## Провайдеры (попытки)
 - **TylerTokens/gemini-4-argon**: TylerTokens API 403: {"error":{"message":"Недостаточно токенов на балансе ключа для вызова этой модели: в запросе 2 изображ. (вместе с историей диалога), они дорогие — нужно ~425 000 000 токенов. Уберите изображения из диалога (начните новый чат) или пополните баланс. Пополнить баланс: https://tyler-tokens.life — войдите своим ключом, токены зачислятся на этот же ключ.","type":"insufficient_quota","param":null,"code":"insufficient_quota"}} _(квота/баланс)_
 - **TylerTokens/gpt-6.3-astra**: TylerTokens API 403: {"error":{"message":"Недостаточно токенов на балансе ключа для вызова этой модели: в запросе 2 изображ. (вместе с историей диалога), они дорогие — нужно ~425 000 000 токенов. Уберите изображения из диалога (начните новый чат) или пополните баланс. Пополнить баланс: https://tyler-tokens.life — войдите своим ключом, токены зачислятся на этот же ключ.","type":"insufficient_quota","param":null,"code":"insufficient_quota"}} _(квота/баланс)_
 - **TylerTokens/claude-opus-5.5**: TylerTokens API 403: {"error":{"message":"Недостаточно токенов на балансе ключа для вызова этой модели: в запросе 2 изображ. (вместе с историей диалога), они дорогие — нужно ~425 000 000 токенов. Уберите изображения из диалога (начните новый чат) или пополните баланс. Пополнить баланс: https://tyler-tokens.life — войдите своим ключом, токены зачислятся на этот же ключ.","type":"insufficient_quota","param":null,"code":"insufficient_quota"}} _(квота/баланс)_
+- **Gemini (free tier)/gemini-3.5-flash-lite**: Cannot parse review JSON from content: {
+  "verdict": "needs_work",
+  "score": 75,
+  "referenceMatch": {
+    "composition": "Оружие расположено в правом нижнем секторе кадра, ствол направлен вверх и к центру, но угол наклона и глубина кадр…
 
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
-- Композиция: Weapon and hands are positioned in the bottom right quadrant, matching the reference framing well.
-- Хват: Right hand is on the pistol grip, left hand is on the handguard, but left fingers appear slightly floating or not fully wrapped compared to the reference.
-- Пропорции: Weapon scale and hand proportions relative to the screen are close to the reference standard.
-- Перспектива: Barrel angle and FOV tilt align well with the target Rust aesthetic.
+- Композиция: Оружие в правом нижнем секторе кадра, ствол наклонён ~30° вверх-влево к центру экрана.
+- Хват: Неясно, есть ли контакт кистей с оружием.
+- Пропорции: Неясно, масштаб рук и оружия.
+- Перспектива: Неясно, ракурсное сокращение, FOV viewmodel, наклон оружия.
 
 ## Найденные ошибки (по приоритету)
-### [CRITICAL] V-001: Left hand fingers floating off handguard
-- **Скриншот:** vm.png · **Категория:** fingers
-- **Ожидание:** Fingers should firmly wrap around and touch the handguard as seen in the reference.
-- **Факт:** Fingers are slightly detached and floating above the handguard geometry.
-- **Как исправить:** Adjust left hand finger bone rotations or decrease fingerCurl parameter in hands.json/grip setup.
+### [CRITICAL] V-001: Отсутствие контакта кистей с оружием
+- **Скриншот:** IMG_1563_1.png · **Категория:** grip
+- **Ожидание:** Правая кисть должна касаться рукоятки, левая - цевья.  Необходимо визуально подтвердить контакт.
+- **Факт:** Не видно контакта кистей с оружием.
+- **Как исправить:** Настроить anchors.right.pos и anchors.left.pos в grip.json, чтобы обеспечить физический контакт кистей с соответствующими частями оружия.  Увеличить fingerCurl для более плотного обхвата.
+### [CRITICAL] V-002: Черный экран
+- **Скриншот:** IMG_1563_2.png · **Категория:** other
+- **Ожидание:** Изображение должно быть видимым.
+- **Факт:** На изображении черный экран.
+- **Как исправить:** Исправить проблему с рендерингом, чтобы изображение отображалось корректно.
 
 ## Положительные моменты
-- Weapon composition and positioning in the bottom right corner accurately mirrors the Rust reference.
-- Skin and overall weapon proportions look correct.
-- Camera FOV and tilt match the desired viewmodel perspective.
+- Оружие в целом находится в правом нижнем секторе.
+- Наклон ствола примерно 30° вверх-влево.
 
 ## Скриншоты
-- **vm.png**: ❌ Left hand fingers are partially floating off the handguard and lack proper contact/wrapping.
+- **IMG_1563_1.png**: ✅ Скриншот в целом соответствует референсу, но требует проверки хвата и композиции.
+- **IMG_1563_2.png**: ❌ На изображении черный экран, что является критической ошибкой.
 
 ## Следующие шаги
-1. Adjust left hand bone anchors and finger curl values in grip configuration to ensure solid contact with the handguard.
-2. Re-run viewmodel check in lab mode (vm.png).
+1. Убедиться, что кисти касаются оружия.
+2. Исправить черный экран.
+3. Проверить масштаб рук и оружия.
+4. Отрегулировать FOV камеры для соответствия референсу.
 
 ## Оставшиеся проблемы
 См. «Найденные ошибки» выше. Прогресс относительно прошлой проверки отражён в «Соответствие референсу» и «Следующие шаги».
