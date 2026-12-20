@@ -1,0 +1,38 @@
+{
+  "started": "2026-12-20T05:38:31.772Z",
+  "candidates": [
+    {
+      "model": "onnx-community/gemma-3-4b-it-ONNX",
+      "dtype": "q4f16",
+      "loadMs": 16091,
+      "output": "```json\n{\n  \"weaponSector\": \"правый нижний\",\n  \"handsVisible\": \"да\",\n  \"handsTouchWeapon\": \"да\",\n  \"fingersReadable\": \"да\",\n  \"barrelDirection\": \"стреляет в сторону горизонта\",\n  \"proportions\": \"не совсем, руки кажутся больше, чем в эталоне\",\n  \"artifacts\": [\"текст 'JUST PULL DOWN' на оружии\", \"HUD с информацией о здоровье и счетчике\", \"текст управления\"],\n  \"issues\": [\n    {\n      \"title\": \"Несоответствие пропорций рук и оружия\",\n      \"severity\": \"medium\",\n      \"fix\": \"Необходимо перенастроить масштаб рук относительно оружия, чтобы они выглядели более реалистично и пропорционально.\"\n    }\n  ],\n  \"score\": 75\n}\n```",
+      "genMs": 166911,
+      "parsed": {
+        "weaponSector": "правый нижний",
+        "handsVisible": "да",
+        "handsTouchWeapon": "да",
+        "fingersReadable": "да",
+        "barrelDirection": "стреляет в сторону горизонта",
+        "proportions": "не совсем, руки кажутся больше, чем в эталоне",
+        "artifacts": [
+          "текст 'JUST PULL DOWN' на оружии",
+          "HUD с информацией о здоровье и счетчике",
+          "текст управления"
+        ],
+        "issues": [
+          {
+            "title": "Несоответствие пропорций рук и оружия",
+            "severity": "medium",
+            "fix": "Необходимо перенастроить масштаб рук относительно оружия, чтобы они выглядели более реалистично и пропорционально."
+          }
+        ],
+        "score": 75
+      },
+      "validJson": true,
+      "ok": true
+    }
+  ],
+  "success": true,
+  "model": "onnx-community/gemma-3-4b-it-ONNX",
+  "totalMs": 183003
+}
