@@ -1,0 +1,42 @@
+name: Import reference video (Dropbox -> repo)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/import-ref-video.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download reference video from Dropbox
+        run: |
+          curl -fL --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
+            -o /tmp/ref_video.mov \
+            "https://www.dropbox.com/scl/fi/0mtpv4tvj5p3mua1vv624/ScreenRecording_12-20-2026-03-32-52_1.mov?rlkey=56pgz6pfb57sjzo0wq47lans8&st=czpllswl&dl=1"
+          ls -lh /tmp/ref_video.mov
+          file /tmp/ref_video.mov || true
+          # sanity: not an HTML error page (Dropbox sometimes returns those)
+          head -c 200 /tmp/ref_video.mov | grep -qi "html" && { echo "::error::Got HTML instead of video"; head -c 300 /tmp/ref_video.mov; exit 1; }
+
+      - name: Commit video to the repo (sandbox pulls via api.github.com)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p reference
+          cp /tmp/ref_video.mov reference/ref_video.mov
+          git add reference/ref_video.mov
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+          else
+            git commit -m "Reference video for stage-1 assembly [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
