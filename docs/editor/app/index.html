@@ -132,11 +132,11 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
   <div class="brand" id="brandLine"></div>
   <div class="typeLn" id="typeAfter"></div>
   <div id="bar" style="margin-top:6px"><i id="barF"></i></div>
-  <div id="splashSub">v7.8</div>
+  <div id="splashSub">v7.9</div>
 </div>
 
 <div id="menu" class="hidden">
-  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.8</span></h1>
+  <h1>Blende<span>OS</span><span style="font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:8px;vertical-align:middle">v7.9</span></h1>
   
   <div class="cards" id="projCards"></div>
   <div class="foot">
@@ -356,6 +356,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     let renderer, scene, camera, orbit, tc, grid;
     let models = [], active = null, activeBone = null, activeProj = null;
     let hist = [], hp = -1, undoing = false, pendingAdd = null;
+    let loadEpoch = 0, loading = false; // guard: no persist while a project load is in flight (v7.9 wipe fix)
 
     const initGL = () => {
       renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
@@ -441,41 +442,47 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     const clearModels = () => { for (const m of models) scene.remove(m.group); models = []; active = null; activeBone = null; tc.detach(); };
 
     const openProject = async (id) => {
+      const my = ++loadEpoch; loading = true;
       $('menu').classList.add('hidden'); $('editor').classList.remove('hidden');
       setBar(90, 'открытие сцены…');
       if (!renderer) initGL();
       activeProj = id;
       clearModels();
       const st = projState(id) || {};
-      // user models stored in this project
-      for (const [name, s] of Object.entries(st.models || {})) {
-        if (pendingAdd && pendingAdd.name === name) continue; // added below
-        let gltf = null;
-        if (userBlobs[name]) { const buf = await userBlobs[name].arrayBuffer();
-          gltf = await new Promise((res) => loader.parse(buf, '', res, () => res())); }
-        if (gltf) {
-          // the blob is always the ORIGINAL file: re-normalize on EVERY load —
-          // saved transforms live in normalized space (v7.8 reopen fix)
-          normalizeModel(gltf.scene);
-          addLoaded(name, gltf.scene, s);
-        } else fail('Модель «' + name + '» не найдена в хранилище — добавьте её заново');
-      }
-      // freshly added model (new project): apply unconditionally
-      if (pendingAdd) {
-        normalizeModel(pendingAdd.gltf.scene);
-        const rec = addLoaded(pendingAdd.name, pendingAdd.gltf.scene, null);
-        active = rec; tc.attach(rec.group);
-        pendingAdd = null;
-        frameBox([rec.group]);
-      }
-      active = models.find((m) => m.name === st.active) || models[0] || null;
-      if (active) tc.attach(active.group);
-      if (st.camera) { camera.position.fromArray(st.camera.p); orbit.target.fromArray(st.camera.t); if (st.camera.fov) { camera.fov = st.camera.fov; camera.updateProjectionMatrix(); } }
-      else { camera.position.set(0.6, 0.5, 1.6); orbit.target.set(0, 0, 0); }
-      hist = []; hp = -1; pushHistory(); persistNow();
-      renderChips(); updateBonesBtn();
-      $('splash').classList.add('out');
-      setTimeout(() => { $('splash').style.display = 'none'; }, 500);
+      try {
+        // user models stored in this project
+        for (const [name, s] of Object.entries(st.models || {})) {
+          if (pendingAdd && pendingAdd.name === name) continue; // added below
+          let gltf = null;
+          if (userBlobs[name]) { const buf = await userBlobs[name].arrayBuffer();
+            gltf = await new Promise((res) => loader.parse(buf, '', res, () => res())); }
+          if (my !== loadEpoch) return; // superseded by a newer open — stale run must not touch state
+          if (gltf) {
+            // the blob is always the ORIGINAL file: re-normalize on EVERY load —
+            // saved transforms live in normalized space (v7.9 reopen fix)
+            normalizeModel(gltf.scene);
+            addLoaded(name, gltf.scene, s);
+          } else fail('Модель «' + name + '» не найдена в хранилище — добавьте её заново');
+        }
+        if (my !== loadEpoch) return;
+        // freshly added model (new project): apply unconditionally
+        if (pendingAdd) {
+          normalizeModel(pendingAdd.gltf.scene);
+          const rec = addLoaded(pendingAdd.name, pendingAdd.gltf.scene, null);
+          active = rec; tc.attach(rec.group);
+          pendingAdd = null;
+          frameBox([rec.group]);
+        }
+        if (my !== loadEpoch) return;
+        active = models.find((m) => m.name === st.active) || models[0] || null;
+        if (active) tc.attach(active.group);
+        if (st.camera) { camera.position.fromArray(st.camera.p); orbit.target.fromArray(st.camera.t); if (st.camera.fov) { camera.fov = st.camera.fov; camera.updateProjectionMatrix(); } }
+        else { camera.position.set(0.6, 0.5, 1.6); orbit.target.set(0, 0, 0); }
+        hist = []; hp = -1; pushHistory(); persistNow();
+        renderChips(); updateBonesBtn();
+        $('splash').classList.add('out');
+        setTimeout(() => { $('splash').style.display = 'none'; }, 500);
+      } finally { if (my === loadEpoch) loading = false; }
     };
 
     $('bMenu').onclick = () => { persistNow(); $('editor').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); };
@@ -498,7 +505,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     };
     const loadBuiltin = async (name, url) => {
       const gltf = await new Promise((res, rej) => loader.load(url, res, undefined, rej));
-      normalizeModel(gltf.scene); // fresh parse = raw file: always re-normalize (v7.8)
+      normalizeModel(gltf.scene); // fresh parse = raw file: always re-normalize (v7.9)
       const st = ((projState(activeProj) || {}).models || {})[name];
       const rec = addLoaded(name, gltf.scene, st);
       pushHistory(); selectObj(rec, null);
@@ -605,7 +612,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
     let pt = null;
     const persistSoon = () => { clearTimeout(pt); pt = setTimeout(persistNow, 300); };
     const persistNow = () => {
-      if (!activeProj) return;
+      if (!activeProj || loading) return; // during load models[] is empty — writing would wipe the project
       const st = { models: {}, active: active ? active.name : null,
         camera: { p: camera.position.toArray(), t: orbit.target.toArray(), fov: camera.fov } };
       for (const m of models) {
