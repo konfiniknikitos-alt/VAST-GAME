@@ -211,7 +211,14 @@ const armTris = [];
 let mi2 = 0;
 arms.group.traverse((o) => {
   if (o.isSkinnedMesh) {
-    if (!MESH || MESH === String(mi2)) collectTrianglesOn(o, PALETTE[`arms_mesh${mi2}`], armTris);
+    // --nosleeves 1: hide the forearm tubes (user decision: sleeves are not
+    // visible from first person anyway, and the raw tube cut reads as "broken")
+    // --nohands 1: hide the freefps hands too (user: show the AUTHOR yellow
+    // model as the ideal; animations come later)
+    const nv = o.geometry.attributes.position.count;
+    const isSleeves = nv === 1514;
+    const isHands = nv === 6598;
+    if ((!MESH || MESH === String(mi2)) && !(arg('nosleeves') && isSleeves) && !(arg('nohands') && isHands)) collectTrianglesOn(o, PALETTE[`arms_mesh${mi2}`], armTris);
     mi2++;
   }
 });
