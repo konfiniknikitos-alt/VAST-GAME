@@ -30,13 +30,6 @@ jobs:
           node-version: 20
       - run: npm ci
       - run: npx vite build --base=/VAST-GAME/
-      - name: Publish BlendeOS editor + fullscreen app alongside the game
-        run: |
-          cp -r docs/app dist/app
-          cp -r docs/editor dist/editor
-          rm -rf dist/editor/app
-          cp -r docs/view3d dist/view3d
-          cp -r docs/stage1_fresh dist/stage1_fresh
       - uses: actions/configure-pages@v5
         with:
           enablement: true
