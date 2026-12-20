@@ -106,7 +106,7 @@ weapon.add(akRoot);
 akRoot.scale.setScalar(grip.weaponScale);
 akRoot.rotation.y = THREE.MathUtils.degToRad(grip.weaponYawDeg);
 
-const off = grip.vmOffset[POSE === 'aim' ? 'aim' : 'hip'];
+const off = grip.vmOffset[POSE === 'aim' ? 'aim' : 'hip'] ?? grip.vmOffset.hip;
 weaponRoot.position.fromArray(off.pos);
 weaponRoot.rotation.set(...off.rotDeg.map((d) => (d * Math.PI) / 180));
 vmScene.updateMatrixWorld(true);
@@ -210,9 +210,10 @@ console.log(`triangles: ak=${akTris.length} arms=${armTris.length}`);
   console.log('DUMP palmInverse=' + JSON.stringify(f(m.skeleton.boneInverses[pidx].elements)));
   console.log('DUMP palmMatrix=' + JSON.stringify(f(m.skeleton.boneMatrices.slice(pidx*16, pidx*16+12))));
 }
-// IK targets + wrist positions readback
+// IK targets + wrist positions readback (targets exist only when IK is active; rest pose has none)
 for (const side of ['L', 'R']) {
-  const t = side === 'R' ? arms.targetR.pos : arms.targetL.pos;
+  const hasTarget = !!(side === 'R' ? arms.targetR : arms.targetL);
+  const t = hasTarget ? (side === 'R' ? arms.targetR.pos : arms.targetL.pos) : null;
   const w = arms.bones[side].wrist;
   const wp = new THREE.Vector3().setFromMatrixPosition(w.matrixWorld);
   const S = arms.bones[side].shoulder;
@@ -220,6 +221,10 @@ for (const side of ['L', 'R']) {
   const sp = new THREE.Vector3().setFromMatrixPosition(S.matrixWorld);
   const { l1, l2 } = arms.lengths[side];
   console.log(`  [${side}] shoulder=${[sp.x,sp.y,sp.z].map(v=>+v.toFixed(3)).join(',')} l1=${l1.toFixed(3)} l2=${l2.toFixed(3)} SW=${sp.distanceTo(wp).toFixed(3)} (reach ${(l1+l2).toFixed(3)})`);
+  if (!hasTarget) {
+    console.log(`  [${side}] rest pose: no IK target; wrist=${[wp.x,wp.y,wp.z].map(v=>+v.toFixed(3)).join(',')}`);
+    continue;
+  }
   console.log(`  [${side}] target=${[t.x,t.y,t.z].map(v=>+v.toFixed(3)).join(',')} wrist=${[wp.x,wp.y,wp.z].map(v=>+v.toFixed(3)).join(',')} dist=${+wp.distanceTo(t).toFixed(4)}`);
   // marker cube at the target
   const mg = new THREE.BoxGeometry(0.03, 0.03, 0.03);
@@ -268,6 +273,76 @@ for (const side of ['L', 'R']) {
 }
 if (ONLY !== 'arms') tris.push(...akTris);
 if (ONLY !== 'ak') tris.push(...armTris);
+
+// ---------- orientation-audit helpers: world views + axis triads ----------
+const VIEW = arg('view', 'none'); // front|back|top|left|right: rotate the WORLD so the camera (origin, looking -Z) sees that side
+const showAxes = arg('axes') === '1';
+const VIEW_ROT = (() => {
+  if (VIEW === 'none') return null;   // no --view: leave the game composition untouched
+  const R = new THREE.Matrix4();
+  if (VIEW === 'front') R.makeRotationY(Math.PI);          // camera at -Z looking +Z
+  else if (VIEW === 'left') R.makeRotationY(-Math.PI / 2);  // camera at -X looking +X
+  else if (VIEW === 'right') R.makeRotationY(Math.PI / 2);  // camera at +X looking -X
+  else if (VIEW === 'top') R.makeRotationX(-Math.PI / 2);   // camera above looking down
+  else if (VIEW === 'bottom') R.makeRotationX(Math.PI / 2);
+  return R;
+})();
+if (showAxes) {
+  // triad: X=magenta, Y=yellow, Z=cyan; thin boxes along each axis
+  const triad = (p, len = 0.09) => {
+    const axes = [
+      [new THREE.Vector3(1, 0, 0), [0.95, 0.1, 0.9]],   // X magenta
+      [new THREE.Vector3(0, 1, 0), [0.95, 0.9, 0.1]],   // Y yellow
+      [new THREE.Vector3(0, 0, 1), [0.1, 0.9, 0.95]],   // Z cyan
+    ];
+    for (const [dir, col] of axes) {
+      const h = 0.005, L = len;
+      const up = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+      const x = new THREE.Vector3().crossVectors(dir, up).normalize();
+      const y = new THREE.Vector3().crossVectors(x, dir).normalize();
+      const quad = (t0, s0, t1, s1) => {
+        const P0 = p.clone().addScaledVector(dir, t0).addScaledVector(x, h * s0).addScaledVector(y, h * s0);
+        const P1 = p.clone().addScaledVector(dir, t1).addScaledVector(x, h * s0).addScaledVector(y, h * s0);
+        const P2 = p.clone().addScaledVector(dir, t1).addScaledVector(x, h * s1).addScaledVector(y, h * s1);
+        const P3 = p.clone().addScaledVector(dir, t0).addScaledVector(x, h * s1).addScaledVector(y, h * s1);
+        tris.push({ P: [P0, P1, P2], color: col }, { P: [P0, P2, P3], color: col });
+      };
+      quad(0, -1, L, -1); quad(0, 1, L, 1); quad(0, -1, L, 1); quad(0, 1, L, -1); // 4 sides
+    }
+  };
+  triad(new THREE.Vector3(0, 0, 0), 0.16); // scene origin (arms frame)
+  for (const side of ['L', 'R']) {
+    const w = arms.bones[side].wrist;
+    triad(new THREE.Vector3().setFromMatrixPosition(w.matrixWorld), 0.05);
+  }
+  // weapon: muzzle & stock ends computed from the ACTUAL assembled transform
+  if (typeof akRoot !== 'undefined' && akRoot) {
+    akRoot.updateMatrixWorld(true);
+    const wb = new THREE.Box3();
+    akRoot.traverse((o) => {
+      if (o.isMesh && !o.isSkinnedMesh) { o.geometry.computeBoundingBox(); wb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); }
+    });
+    const ws = wb.getSize(new THREE.Vector3());
+    const muzzleP = new THREE.Vector3((wb.min.x + wb.max.x) / 2, wb.min.y + ws.y * 0.85, wb.min.z); // farthest = muzzle (points -Z)
+    const stockP = new THREE.Vector3((wb.min.x + wb.max.x) / 2, wb.min.y + ws.y * 0.45, wb.max.z);
+    console.log(`  [axes] muzzle-end=${muzzleP.toArray().map(v=>+v.toFixed(3)).join(',')} stock-end=${stockP.toArray().map(v=>+v.toFixed(3)).join(',')}`);
+    triad(muzzleP, 0.05);
+    triad(stockP, 0.05);
+  }
+}
+
+if (VIEW_ROT !== null) {
+  const rot = new THREE.Quaternion().setFromRotationMatrix(VIEW_ROT);
+  for (const t of tris) for (const v of t.P) v.applyQuaternion(rot);
+  // center the subject 0.65 m in front of the origin camera regardless of view
+  const bb = new THREE.Box3();
+  for (const t of tris) for (const v of t.P) bb.expandByPoint(v);
+  const c = bb.getCenter(new THREE.Vector3());
+  const d = new THREE.Vector3(-c.x, -c.y, -(arg('dist') ? Number(arg('dist')) : 0.65) - c.z);
+  for (const t of tris) for (const v of t.P) v.add(d);
+  if (process.env.VIEW_DEBUG) console.log(`  [view ${VIEW}] center=${c.toArray().map(x=>+x.toFixed(2))} tris=${tris.length}`);
+}
+// [axes triads moved before the view rotation]
 
 // ---------- camera: viewmodel camera at origin looking -Z ----------
 // Horizontal-FOV-locked projection, mirroring Viewmodel._updateProjection():
