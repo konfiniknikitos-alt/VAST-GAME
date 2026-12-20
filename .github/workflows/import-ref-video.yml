@@ -1,4 +1,4 @@
-name: Import reference video (Dropbox -> repo)
+name: Import reference video as frames (Dropbox -> repo)
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -30,7 +30,7 @@ jobs:
           OK=""
           for i in "${!URLS[@]}"; do
             u="${URLS[$i]}"
-            code=$(curl -sL -A "Mozilla/5.0" -o /tmp/cand.mov -w "%{http_code}" --max-time 120 "$u" || echo "curl_fail")
+            code=$(curl -sL -A "Mozilla/5.0" -o /tmp/cand.mov -w "%{http_code}" --max-time 300 "$u" || echo "curl_fail")
             size=$(stat -c%s /tmp/cand.mov 2>/dev/null || echo 0)
             head16=$(head -c 16 /tmp/cand.mov 2>/dev/null | od -An -tx1 | tr -d ' \n')
             echo "variant $i: code=$code size=$size head=$head16" | tee -a /tmp/dbg.txt
@@ -41,26 +41,37 @@ jobs:
           echo "SUCCESS=$OK" >> /tmp/dbg.txt
           if [ -z "$OK" ]; then
             echo "::error::All Dropbox variants failed"
-            exit 1
           fi
-          ls -lh /tmp/ref_video.mov
 
-      - name: Commit result (video on success, diagnostics always)
+      - name: Extract frames (video never committed: raw files >100MB are rejected by git)
+        if: success()
+        run: |
+          set -e
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 /tmp/ref_video.mov | tee -a /tmp/dbg.txt
+          mkdir -p reference/frames
+          ffmpeg -y -v error -i /tmp/ref_video.mov -vf "fps=1.5,scale=960:-2" -q:v 4 reference/frames/frame_%04d.jpg
+          # also every-0.2s contact-sheet of the whole video for orientation
+          ffmpeg -y -v error -i /tmp/ref_video.mov -vf "fps=0.5,scale=480:-2" -q:v 5 reference/frames/lo_%04d.jpg
+          N=$(ls reference/frames | wc -l)
+          SIZE=$(du -sh reference/frames | cut -f1)
+          echo "frames=$N size=$SIZE" | tee -a /tmp/dbg.txt
+          ls -la reference/frames | head -5 | tee -a /tmp/dbg.txt
+
+      - name: Commit frames + diagnostics
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p reference
-          if [ -f /tmp/ref_video.mov ]; then
-            cp /tmp/ref_video.mov reference/ref_video.mov
-            git add reference/ref_video.mov
-          fi
           cp /tmp/dbg.txt reference/import_debug.txt
           git add reference/import_debug.txt
+          if [ -d reference/frames ] && [ -n "$(ls reference/frames 2>/dev/null)" ]; then
+            git add reference/frames
+          fi
           if git diff --cached --quiet; then
             echo "Nothing new to commit."
           else
-            git commit -m "Reference video import result [skip ci]"
+            git commit -m "Reference video frames [skip ci]"
             git pull --rebase origin "$GITHUB_REF_NAME" || true
             git push origin HEAD:"$GITHUB_REF_NAME"
           fi
