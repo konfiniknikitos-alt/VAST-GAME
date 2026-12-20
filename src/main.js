@@ -56,6 +56,28 @@ class Game {
       CAMERA.WORLD_FOV, innerWidth / innerHeight, CAMERA.NEAR, CAMERA.FAR);
     camera.rotation.order = 'YXZ';
 
+    // --- canvas sizing: keep buffer + world-camera aspect in sync with the window ---
+    // Canvas was sized once at boot; on iPad rotation it stayed portrait-sized
+    // (right half black), while Viewmodel.setAspect used the live window aspect
+    // every frame -> the weapon was rendered for a wide aspect into a stale
+    // portrait buffer (squished). Resize must re-sync renderer + world camera;
+    // the viewmodel FOV-lock already follows every frame.
+    const onResize = () => {
+      const w = innerWidth, h = innerHeight;
+      if (!w || !h) return;
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      this.renderer.setSize(w, h);
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+    };
+    this._onResize = onResize;
+    addEventListener('resize', onResize);
+    addEventListener('orientationchange', () => {
+      onResize();
+      setTimeout(onResize, 300); // iOS may report stale innerWidth during rotation
+    });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+
     this.loader = new ModelLoader(manager);
     this.scene = new THREE.Scene();
 
