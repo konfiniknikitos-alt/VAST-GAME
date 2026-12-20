@@ -43,7 +43,7 @@ jobs:
             echo "::error::All Dropbox variants failed"
           fi
 
-      - name: Extract frames (video never committed: raw files >100MB are rejected by git)
+      - name: Extract frames
         if: success()
         run: |
           set -e
