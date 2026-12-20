@@ -191,6 +191,20 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
 
     const loader = new GLTFLoader();
 
+    // ================= confirm sheet =================
+    const sheetPre = $('sheet'), cardPre = $('cardS');
+    const confirmSheet = (title, sub, onYes) => {
+      cardPre.innerHTML = `<h3>${title}</h3>
+        <div style="color:var(--dim);font-size:12px">${sub}</div>
+        <div class="sheetrow">
+          <button class="mini danger" id="cYes">Удалить</button>
+          <button class="mini" id="cNo" style="margin-left:auto">Отмена</button>
+        </div>`;
+      $('cYes').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = ''; onYes(); };
+      $('cNo').onclick = () => { sheetPre.style.display = 'none'; cardPre.innerHTML = ''; };
+      sheetPre.style.display = 'block';
+    };
+
     // ================= menu =================
     const renderMenu = () => {
       const cards = $('projCards');
@@ -212,7 +226,9 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
         bRen.onclick = (ev) => { ev.stopPropagation();
           const nn = prompt('Новое имя проекта:', p.name); if (nn && nn.trim()) { p.name = nn.trim(); saveProjList(projList()); renderMenu(); } };
         const bDel = document.createElement('button'); bDel.className = 'mini danger'; bDel.textContent = '✕';
-        bDel.onclick = (ev) => { ev.stopPropagation(); saveProjList(projList().filter((x) => x.id !== p.id)); delProjState(p.id); renderMenu(); };
+        bDel.onclick = (ev) => { ev.stopPropagation(); confirmSheet(`Удалить проект «${p.name}»?`, 'Действие нельзя отменить. Модель останется в хранилище и её можно добавить снова.', () => {
+          saveProjList(projList().filter((x) => x.id !== p.id)); delProjState(p.id); renderMenu();
+        }); };
         acts.appendChild(bOpen); acts.appendChild(bRen); acts.appendChild(bDel);
         c.appendChild(acts);
         cards.appendChild(c);
@@ -330,13 +346,18 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       const st = projState(id) || {};
       // user models stored in this project
       for (const [name, s] of Object.entries(st.models || {})) {
+        if (pendingAdd && pendingAdd.name === name) continue; // added below
         let gltf = null;
-        if (pendingAdd && pendingAdd.name === name) gltf = pendingAdd.gltf;
-        else if (userBlobs[name]) { const buf = await userBlobs[name].arrayBuffer();
+        if (userBlobs[name]) { const buf = await userBlobs[name].arrayBuffer();
           gltf = await new Promise((res) => loader.parse(buf, '', res, () => res())); }
         if (gltf) addLoaded(name, gltf.scene, s);
       }
-      pendingAdd = null;
+      // freshly added model (new project): apply unconditionally
+      if (pendingAdd) {
+        const rec = addLoaded(pendingAdd.name, pendingAdd.gltf.scene, null);
+        active = rec; tc.attach(rec.group);
+        pendingAdd = null;
+      }
       active = models.find((m) => m.name === st.active) || models[0] || null;
       if (active) tc.attach(active.group);
       if (st.camera) { camera.position.fromArray(st.camera.p); orbit.target.fromArray(st.camera.t); if (st.camera.fov) { camera.fov = st.camera.fov; camera.updateProjectionMatrix(); } }
