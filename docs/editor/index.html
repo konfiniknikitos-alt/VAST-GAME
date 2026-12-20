@@ -367,8 +367,46 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
     };
     const loadBuiltin = async (name, url) => {
       const gltf = await new Promise((res, rej) => loader.load(url, res, undefined, rej));
-      const rec = addLoaded(name, gltf.scene, (projState(activeProj) || {}).models && (projState(activeProj) || {}).models[name]);
-      pushHistory(); selectObj(rec, null); persistNow(); fail('Добавлено: ' + name);
+      const st = ((projState(activeProj) || {}).models || {})[name];
+      if (!st) normalizeModel(gltf.scene);
+      const rec = addLoaded(name, gltf.scene, st);
+      pushHistory(); selectObj(rec, null);
+      if (!st) frameBox([rec.group]);
+      persistNow(); fail('Добавлено: ' + name);
+    };
+    // frame the camera on a world box of the given objects
+    const frameBox = (objs) => {
+      const bb = new THREE.Box3();
+      for (const o of objs) { o.updateMatrixWorld(true); bb.expandByObject(o); }
+      if (bb.isEmpty()) return;
+      const c = bb.getCenter(new THREE.Vector3());
+      const size = bb.getSize(new THREE.Vector3()).length() || 1;
+      camera.position.copy(c).add(new THREE.Vector3(1, 0.8, 1).normalize().multiplyScalar(size * 1.4));
+      orbit.target.copy(c); orbit.update();
+    };
+    const normalizeModel = (obj) => {
+      obj.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(obj);
+      if (bb.isEmpty()) { fail('В модели не найдено геометрии (пустая сцена?)'); return; }
+      const size = bb.getSize(new THREE.Vector3());
+      const maxAxis = Math.max(size.x, size.y, size.z) || 1;
+      const k = 1.0 / maxAxis; // scale to ~1 unit
+      obj.scale.multiplyScalar(k);
+      obj.updateMatrixWorld(true);
+      const bb2 = new THREE.Box3().setFromObject(obj);
+      const c = bb2.getCenter(new THREE.Vector3());
+      obj.position.sub(c); // center at origin
+      obj.updateMatrixWorld(true);
+      // grid under the model
+      const y = bb2.min.y;
+      grid.position.y = Math.min(grid.position.y, y - 0.02);
+      // material fix: force double side + basic env so untextured/lit-only models are visible
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.frustumCulled = false;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const mt of mats) { if (mt) { mt.side = THREE.DoubleSide; mt.needsUpdate = true; } }
+      });
     };
     fileIn.onchange = async () => {
       const f = fileIn.files[0]; fileIn.value = ''; if (!f || !activeProj) return;
@@ -377,9 +415,12 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
         const gltf = await new Promise((res, rej) => loader.parse(buf, '', res, rej));
         let name = f.name.replace(/\.glb$/i, '');
         while (models.some((m) => m.name === name)) name += '*';
+        normalizeModel(gltf.scene);
         const rec = addLoaded(name, gltf.scene, null);
         userBlobs[name] = f; idb.put(name, f).catch(() => {});
-        pushHistory(); selectObj(rec, null); persistNow(); fail('Модель добавлена: ' + f.name);
+        pushHistory(); selectObj(rec, null);
+        frameBox([rec.group]);
+        persistNow(); fail('Модель добавлена: ' + f.name + ' — камера наведена на неё');
       } catch (e) { fail('Не удалось прочитать ' + f.name + ' (нужен .glb): ' + (e && e.message || e)); }
     };
 
