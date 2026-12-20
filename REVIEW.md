@@ -1,5 +1,5 @@
-# VAST Visual Review — 2026-12-20T16:16:10.282Z
-**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50648179691 · **Вердикт:** `needs_work` · **Оценка:** 75/100
+# VAST Visual Review — 2026-12-20T16:28:19.656Z
+**Провайдер:** Gemini (free tier) · **Модель:** gemini-3.5-flash-lite · **Изображения:** эталон + vm.png · **Run:** https://github.com/konfiniknikitos-alt/VAST-GAME/actions/runs/50649774309 · **Вердикт:** `needs_work` · **Оценка:** 75/100
 
 
 ## Провайдеры (попытки)
@@ -9,30 +9,29 @@
 
 
 ## Соответствие референсу (Rust / IMG_1563.jpeg)
-- Композиция: Оружие расположено в правом нижнем секторе кадра, ствол направлен вверх и к центру, близко к референсу.
-- Хват: Правая рука удерживает рукоятку, но левая рука на цевье имеет неестественный угол пальцев, торчащих сверху цевья.
-- Пропорции: Масштаб оружия и видимой правой руки близок к эталону.
-- Перспектива: FOV и ракурсное сокращение соответствуют стилистике Rust viewmodel.
+- Композиция: Weapon and hands are positioned in the bottom right quadrant, matching the reference framing well.
+- Хват: Right hand is on the pistol grip, left hand is on the handguard, but left fingers appear slightly floating or not fully wrapped compared to the reference.
+- Пропорции: Weapon scale and hand proportions relative to the screen are close to the reference standard.
+- Перспектива: Barrel angle and FOV tilt align well with the target Rust aesthetic.
 
 ## Найденные ошибки (по приоритету)
-### [CRITICAL] V-001: Неправильный хват левой руки на цевье
-- **Скриншот:** vm.png · **Категория:** grip
-- **Ожидание:** Левая рука плотно обхватывает цевьё снизу и сбоку, пальцы лежат на корпусе цевья как в референсе IMG_1563.jpeg.
-- **Факт:** Пальцы левой руки вывернуты и торчат поверх верхней части цевья.
-- **Как исправить:** hands.js / leftHand.rotation: скорректировать углы суставов пальцев (fingerCurl, leftHand.quaternion) в файле анимации/позиционирования viewmodel.
+### [CRITICAL] V-001: Left hand fingers floating off handguard
+- **Скриншот:** vm.png · **Категория:** fingers
+- **Ожидание:** Fingers should firmly wrap around and touch the handguard as seen in the reference.
+- **Факт:** Fingers are slightly detached and floating above the handguard geometry.
+- **Как исправить:** Adjust left hand finger bone rotations or decrease fingerCurl parameter in hands.json/grip setup.
 
 ## Положительные моменты
-- Отличная композиция и позиционирование оружия в правом нижнем секторе экрана
-- Корректное освещение и текстуры оружия в lab mode
-- Правильный наклон ствола в сторону центра экрана
+- Weapon composition and positioning in the bottom right corner accurately mirrors the Rust reference.
+- Skin and overall weapon proportions look correct.
+- Camera FOV and tilt match the desired viewmodel perspective.
 
 ## Скриншоты
-- **vm.png**: ❌ Левая рука на цевье выставлена неправильно: пальцы неестественно растопырены и торчат сверху цевья, отсутствует полноценный обхват снизу-сбоку.
+- **vm.png**: ❌ Left hand fingers are partially floating off the handguard and lack proper contact/wrapping.
 
 ## Следующие шаги
-1. Исправить хват левой руки (leftHand grip pose) для устранения торчащих пальцев
-2. Проверить коллизии и привязку пальцев левой кисти к мешу цевья АК
-3. Повторить скриншот vm.png для верификации исправления
+1. Adjust left hand bone anchors and finger curl values in grip configuration to ensure solid contact with the handguard.
+2. Re-run viewmodel check in lab mode (vm.png).
 
 ## Оставшиеся проблемы
 См. «Найденные ошибки» выше. Прогресс относительно прошлой проверки отражён в «Соответствие референсу» и «Следующие шаги».
