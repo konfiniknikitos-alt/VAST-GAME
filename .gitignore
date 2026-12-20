@@ -1,0 +1,5 @@
+node_modules/
+dist/
+tools/out/
+.an_*.png
+.analysis_*.png
