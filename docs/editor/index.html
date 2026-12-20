@@ -19,22 +19,31 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
   background:radial-gradient(1100px 700px at 50% 28%, #2c3140, var(--bg2) 72%);transition:opacity .5s ease}
 #splash.out{opacity:0;pointer-events:none}
-/* typed-in-code brand animation */
-.brand{font-size:min(11vw,52px);font-weight:800;letter-spacing:.12em;color:#fff;margin-left:.12em;min-height:1.2em}
-.brand .kw{color:#ff7ab2}
-.brand .cls{color:#7ee0ff}
-.brand .grad{background:linear-gradient(92deg,#6ea8ff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
-.brand .caret{display:inline-block;width:.5ch;color:#30d158;animation:blink .8s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.typeLn{font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#58d0a6;min-height:1.4em;letter-spacing:0}
-.typeLn .ln{opacity:.35}
+/* typed-in-code brand animation (monochrome, refined) */
+.brand{font-size:min(10vw,46px);font-weight:700;letter-spacing:.16em;color:#f4f6fa;margin-left:.16em;min-height:1.3em}
+.brand .kw{color:#7d8698}
+.brand .cls{color:#f4f6fa}
+.brand .name{color:#e8ecf3;border-bottom:2px solid rgba(10,132,255,.85);padding-bottom:2px}
+.brand .caret{display:inline-block;width:.42ch;color:rgba(255,255,255,.5);transform:translateY(-3px);animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:.12}}
+.typeLn{font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:#6f7a8c;min-height:1.4em;letter-spacing:.02em}
+.typeLn .ln{opacity:.4}
+#splash{background:
+  radial-gradient(1000px 640px at 50% 30%, #272c36, var(--bg2) 74%)}
+#splash::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+                   linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(700px 480px at 50% 42%, #000 30%, transparent 78%);
+          mask-image:radial-gradient(700px 480px at 50% 42%, #000 30%, transparent 78%)}
+.brandGlow{background:radial-gradient(circle,rgba(10,132,255,.10),transparent 62%)}
 .brandGlow{position:fixed;top:50%;left:50%;width:70vw;height:70vw;max-width:520px;max-height:520px;transform:translate(-50%,-62%);
   background:radial-gradient(circle,rgba(10,132,255,.18),transparent 60%);border-radius:50%;pointer-events:none;
   opacity:0;animation:glow 1.6s ease .3s forwards}
 @keyframes glow{to{opacity:1}}
 #bar{width:min(60vw,300px);height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .4s ease}
-#barF{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#0a84ff,#5e5ce6,#30d158);
-  transition:width .4s cubic-bezier(.3,.7,.3,1);box-shadow:0 0 12px rgba(10,132,255,.6)}
+#barF{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#cfd6e2,#8fa3c7 60%,#0a84ff);
+  transition:width .45s cubic-bezier(.3,.7,.3,1);box-shadow:0 0 10px rgba(143,163,199,.45)}
 #splashSub{color:var(--dim);font-size:12px;letter-spacing:.04em;opacity:0;transition:opacity .4s ease;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
@@ -495,36 +504,33 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
       inp.click();
     };
 
-    // ================= boot: code-typing animation (~3.5s) then menu =================
+    // ================= boot: refined code-typing animation (~3.6s) =================
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const typeInto = async (el, html, cps) => {
-      // type html in chunks while preserving tags
       const tokens = html.match(/<[^>]+>|[^<]/g) || [];
       let out = '';
       for (const t of tokens) {
         out += t;
         el.innerHTML = out + '<span class="caret">▍</span>';
-        await sleep(t.startsWith('<') ? 24 : cps);
+        await sleep(t.startsWith('<') ? 22 : cps);
       }
       el.innerHTML = out;
     };
     (async () => {
-      const brand = $('brandLine');
       setBar(0, '');
-      await sleep(350);
+      await sleep(420);
       $('bar').style.opacity = '1'; $('splashSub').style.opacity = '1';
-      // line 1: const app = 
-      typeInto($('typeKw'), '<span class="kw">const</span> app <span style="color:#8fa3c7">=</span> ', 34);
-      await sleep(620);
-      // line 2: new BlendeOS();  (typed, YX-less name)
-      await typeInto(brand, '<span class="cls">new</span> <span class="grad">BlendeOS</span><span style="color:#e8eaf0">(</span><span style="color:#e8eaf0">)</span><span style="color:#8fa3c7">;</span>', 46);
-      // line 3: small code line below
-      typeInto($('typeAfter'), '<span class="ln">// loading workspace…</span>', 22);
-      // progress bar fills during the tail
-      setBar(38, 'инициализация движка…'); await sleep(520);
-      setBar(72, 'загрузка редактора…'); await sleep(560);
-      setBar(96, 'почти готово…'); await sleep(420);
-      setBar(100, 'готово'); await sleep(300);
+      // line 1
+      typeInto($('typeKw'), '<span class="kw">const</span> <span style="color:#9aa3b2">app</span> <span style="color:#6f7a8c">=</span> ', 40);
+      await sleep(700);
+      // line 2: new BlendeOS();
+      await typeInto($('brandLine'),
+        '<span class="cls">new</span> <span class="name">BlendeOS</span><span style="color:#9aa3b2">(</span><span style="color:#9aa3b2">)</span><span style="color:#6f7a8c">;</span>', 62);
+      $('typeAfter').innerHTML = '<span class="ln">// загрузка рабочей области</span>';
+      setBar(34, 'инициализация…'); await sleep(560);
+      setBar(70, 'подготовка редактора…'); await sleep(620);
+      setBar(95, 'почти готово…'); await sleep(430);
+      setBar(100, 'готово'); await sleep(340);
       $('splash').classList.add('out');
       setTimeout(() => { $('splash').style.display = 'none'; }, 520);
       $('menu').classList.remove('hidden');
