@@ -83,7 +83,7 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
   border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:12px;color:var(--dim);text-align:center}
 #err{position:fixed;top:136px;left:10px;right:10px;z-index:35;color:#ffb4b4;background:rgba(80,10,10,.85);
   border:1px solid rgba(255,80,80,.4);border-radius:12px;padding:8px 12px;font-size:12px;display:none;white-space:pre-wrap}
-#sheet{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.45)}
+#sheet{position:fixed;inset:0;z-index:200;display:none;background:rgba(0,0,0,.45)}
 #sheet .cardS{position:absolute;left:10px;right:10px;bottom:10px;max-height:82vh;overflow:auto;
   background:var(--panel2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 -10px 40px rgba(0,0,0,.5);
@@ -296,7 +296,13 @@ button.mini{padding:8px 11px;font-size:13px;border-radius:10px}
         const c = document.createElement('div');
         c.className = 'chip' + (m === active ? ' sel' : '');
         c.innerHTML = `<span>${m.name}</span>` + `<span class="x" data-x="${m.name}">✕</span>`;
-        c.onclick = (ev) => { if (ev.target.dataset.x) { removeModel(ev.target.dataset.x); return; } selectObj(m, null); };
+        c.onclick = (ev) => {
+          if (ev.target.dataset.x) {
+            confirmSheet(`Удалить модель «${ev.target.dataset.x}» из проекта?`, 'Из текущей сцены и хранилища.', () => removeModel(ev.target.dataset.x));
+            return;
+          }
+          selectObj(m, null);
+        };
         chipsRow.appendChild(c);
       }
     };
