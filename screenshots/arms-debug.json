@@ -1,21 +1,21 @@
 {
   "renderStats": {
-    "frame": 45,
-    "drawCalls": 5,
-    "triangles": 22815,
+    "frame": 47,
+    "drawCalls": 6,
+    "triangles": 28391,
     "programs": 10,
-    "geometries": 15,
-    "textures": 28,
+    "geometries": 16,
+    "textures": 33,
     "weaponTris": 14663,
-    "armsTris": 16304
+    "armsTris": 27456
   },
   "meshes": [
     {
-      "name": "ArmsMesh",
+      "name": "Object_7",
       "worldPos": [
-        0.165,
-        -0.412,
-        -0.55
+        0.198,
+        -1.542,
+        -0.137
       ],
       "camNear": 0.01,
       "camFar": 6,
@@ -29,62 +29,63 @@
       "hasMap": true,
       "color": "#ffffff",
       "visible": false,
-      "bones": 48,
+      "bones": 52,
       "bindMode": "attached",
-      "groupScale": 0.56,
+      "groupScale": 1,
       "groupPos": [
-        0.165,
-        -0.412,
-        -0.55
+        0.198,
+        -1.542,
+        -0.137
       ],
       "palmDebug": {
-        "name": "handR",
+        "name": "Hand_1R_023",
         "worldPos": [
-          0.183,
-          -0.239,
-          -0.377
+          0.188,
+          -0.242,
+          -0.391
         ],
         "worldQuat": [
-          -0.449,
-          0.092,
+          -0.45,
+          0.089,
           0.889,
-          0.001
+          -0.001
         ],
         "localQuat": [
-          -0.324,
-          -0.063,
-          -0.907,
-          0.262
+          0.78,
+          -0.259,
+          0.491,
+          0.29
         ],
         "restLocalQuat": [
-          -0.047,
-          0.016,
-          -0.13,
-          0.99
+          -0.002,
+          0.012,
+          0.059,
+          0.998
         ],
         "targetDist": 0
       },
       "boneSampleNames": [
-        "clavicleR",
-        "f_pinky03R",
-        "f_ring03R",
-        "clavicleL",
-        "f_pinky03L",
-        "f_ring03L"
+        "_rootJoint",
+        "Finger_4_3L_08",
+        "Finger_3_3L_013",
+        "Finger_1_3L_019",
+        "Finger_4_2R_026",
+        "Finger_3_2R_032",
+        "Finger_1_2R_038"
       ],
       "matrixDump": {
         "meshWorld": [
-          0.56,
+          1,
           0,
           0,
           0,
           0,
-          0.56,
+          0,
+          -1,
           0,
           0,
+          1,
           0,
-          0,
-          0.56,
           0
         ],
         "bindMatrix": [
@@ -102,140 +103,156 @@
           0
         ],
         "bindMatrixInverse": [
-          1.786,
+          1,
           0,
           0,
           0,
           0,
-          1.786,
+          0,
+          1,
           0,
           0,
+          -1,
           0,
-          0,
-          1.786,
           0
         ],
         "bone0World": [
-          0.111,
-          0.202,
-          -0.51,
+          1,
           0,
-          0.549,
-          -0.034,
-          0.106,
           0,
-          0.008,
-          -0.521,
-          -0.205,
+          0,
+          0,
+          0,
+          -1,
+          0,
+          0,
+          1,
+          0,
           0
         ],
         "bone0Inverse": [
-          0.198,
-          0.98,
-          0.014,
+          1,
           0,
-          0.361,
-          -0.06,
-          -0.931,
           0,
-          -0.911,
-          0.189,
-          -0.366,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
           0
         ],
         "bone0Matrix": [
-          0.56,
+          1,
           0,
           0,
           0,
           0,
-          0.56,
+          0,
+          -1,
           0,
           0,
+          1,
           0,
-          0,
-          0.56,
           0
         ],
         "palmWorld": [
-          -0.334,
-          -0.045,
-          -0.447,
+          -0.595,
+          -0.082,
+          -0.799,
           0,
-          -0.047,
-          -0.551,
-          0.09,
+          -0.079,
+          -0.984,
+          0.16,
           0,
-          -0.447,
-          0.092,
-          0.325,
+          -0.8,
+          0.158,
+          0.579,
           0
         ],
         "palmInverse": [
-          -0.844,
-          0.258,
-          0.469,
+          -0.045,
+          0.82,
+          0.571,
           0,
-          -0.113,
-          0.771,
-          -0.627,
+          -0.997,
+          -0.074,
+          0.029,
           0,
-          -0.524,
-          -0.582,
-          -0.622,
+          0.066,
+          -0.568,
+          0.82,
           0
         ],
         "palmMatrix": [
-          0.06,
-          -0.061,
-          0.553,
+          -0.495,
+          -0.713,
+          0.497,
           0,
-          0.281,
-          -0.477,
-          -0.083,
+          0.576,
+          0.159,
+          0.802,
           0,
-          0.48,
-          0.287,
-          -0.021,
+          -0.651,
+          0.683,
+          0.332,
           0
         ]
       },
       "boneChain": [
         {
-          "name": "palm_pinkyR",
-          "sx": -0.498
+          "name": "Hand_2L_05",
+          "sx": 0.87
         },
         {
-          "name": "handR",
-          "sx": -0.334
+          "name": "Hand_1L_04",
+          "sx": 0.908
         },
         {
-          "name": "forearmR",
-          "sx": -0.054
+          "name": "Arm_2L_03",
+          "sx": -0.44
         },
         {
-          "name": "upper_armR",
-          "sx": 0.144
+          "name": "Arm_1L_02",
+          "sx": -0.408
         },
         {
-          "name": "deltoidR",
-          "sx": 0.406
+          "name": "FPS_Arms_Root_01",
+          "sx": 1
         },
         {
-          "name": "clavicleR",
-          "sx": 0.111
+          "name": "_rootJoint",
+          "sx": 1
         },
         {
-          "name": "ArmsRig",
-          "sx": 0.56
+          "name": "Object_4",
+          "sx": 1
         },
         {
-          "name": "Group",
-          "sx": 0.56
+          "name": "FRPS_Arms_Armature",
+          "sx": 1
+        },
+        {
+          "name": "RootNode",
+          "sx": 0.01
+        },
+        {
+          "name": "c9da4915b07a4154b4a49fc8b287a1cefbx",
+          "sx": 0.01
+        },
+        {
+          "name": "Sketchfab_model",
+          "sx": 1
+        },
+        {
+          "name": "Sketchfab_Scene",
+          "sx": 1
         },
         {
           "name": "ArmsGroup",
-          "sx": 0.56
+          "sx": 1
         },
         {
           "name": "Scene",
@@ -249,29 +266,306 @@
         0
       ],
       "boneInverse0": [
-        0.198,
-        0.98,
-        0.014,
+        1,
+        0,
+        0,
         0
       ],
       "skinnedBBoxMin": [
-        -0.01,
-        -0.443,
-        -0.73
+        0.002,
+        -0.403,
+        -0.654
       ],
       "skinnedBBoxMax": [
-        0.271,
-        -0.141,
-        -0.335
+        0.346,
+        -0.165,
+        -0.037
       ],
       "ndcCenter": [
-        0.27,
-        -1.05,
+        0.55,
+        -1.58,
+        0.95
+      ]
+    },
+    {
+      "name": "Object_8",
+      "worldPos": [
+        0.198,
+        -1.542,
+        -0.137
+      ],
+      "camNear": 0.01,
+      "camFar": 6,
+      "camFov": 55,
+      "camWorldPos": [
+        0,
+        0,
+        0
+      ],
+      "materialType": "MeshStandardMaterial",
+      "hasMap": true,
+      "color": "#ffffff",
+      "visible": false,
+      "bones": 52,
+      "bindMode": "attached",
+      "groupScale": 1,
+      "groupPos": [
+        0.198,
+        -1.542,
+        -0.137
+      ],
+      "palmDebug": {
+        "name": "Hand_1R_023",
+        "worldPos": [
+          0.188,
+          -0.242,
+          -0.391
+        ],
+        "worldQuat": [
+          -0.45,
+          0.089,
+          0.889,
+          -0.001
+        ],
+        "localQuat": [
+          0.78,
+          -0.259,
+          0.491,
+          0.29
+        ],
+        "restLocalQuat": [
+          -0.002,
+          0.012,
+          0.059,
+          0.998
+        ],
+        "targetDist": 0
+      },
+      "boneSampleNames": [
+        "_rootJoint",
+        "Finger_4_3L_08",
+        "Finger_3_3L_013",
+        "Finger_1_3L_019",
+        "Finger_4_2R_026",
+        "Finger_3_2R_032",
+        "Finger_1_2R_038"
+      ],
+      "matrixDump": {
+        "meshWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "bindMatrix": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "bindMatrixInverse": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -1,
+          0,
+          0
+        ],
+        "bone0World": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "bone0Inverse": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "bone0Matrix": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "palmWorld": [
+          -0.595,
+          -0.082,
+          -0.799,
+          0,
+          -0.079,
+          -0.984,
+          0.16,
+          0,
+          -0.8,
+          0.158,
+          0.579,
+          0
+        ],
+        "palmInverse": [
+          -0.045,
+          0.82,
+          0.571,
+          0,
+          -0.997,
+          -0.074,
+          0.029,
+          0,
+          0.066,
+          -0.568,
+          0.82,
+          0
+        ],
+        "palmMatrix": [
+          -0.495,
+          -0.713,
+          0.497,
+          0,
+          0.576,
+          0.159,
+          0.802,
+          0,
+          -0.651,
+          0.683,
+          0.332,
+          0
+        ]
+      },
+      "boneChain": [
+        {
+          "name": "Hand_2L_05",
+          "sx": 0.87
+        },
+        {
+          "name": "Hand_1L_04",
+          "sx": 0.908
+        },
+        {
+          "name": "Arm_2L_03",
+          "sx": -0.44
+        },
+        {
+          "name": "Arm_1L_02",
+          "sx": -0.408
+        },
+        {
+          "name": "FPS_Arms_Root_01",
+          "sx": 1
+        },
+        {
+          "name": "_rootJoint",
+          "sx": 1
+        },
+        {
+          "name": "Object_4",
+          "sx": 1
+        },
+        {
+          "name": "FRPS_Arms_Armature",
+          "sx": 1
+        },
+        {
+          "name": "RootNode",
+          "sx": 0.01
+        },
+        {
+          "name": "c9da4915b07a4154b4a49fc8b287a1cefbx",
+          "sx": 0.01
+        },
+        {
+          "name": "Sketchfab_model",
+          "sx": 1
+        },
+        {
+          "name": "Sketchfab_Scene",
+          "sx": 1
+        },
+        {
+          "name": "ArmsGroup",
+          "sx": 1
+        },
+        {
+          "name": "Scene",
+          "sx": 1
+        }
+      ],
+      "bindMatrix": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "boneInverse0": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "skinnedBBoxMin": [
+        -0.065,
+        -0.396,
+        -0.771
+      ],
+      "skinnedBBoxMax": [
+        0.228,
+        -0.119,
+        -0.348
+      ],
+      "ndcCenter": [
+        0.16,
+        -0.88,
         0.97
       ]
     },
     {
-      "name": "ArmsMesh_CPU",
+      "name": "Object_7_CPU",
       "worldPos": [
         0,
         0,
@@ -290,36 +584,36 @@
       "color": "#ffffff",
       "visible": true,
       "bones": 0,
-      "groupScale": 0.56,
+      "groupScale": 1,
       "groupPos": [
-        0.165,
-        -0.412,
-        -0.55
+        0.198,
+        -1.542,
+        -0.137
       ],
       "palmDebug": {
-        "name": "handR",
+        "name": "Hand_1R_023",
         "worldPos": [
-          0.183,
-          -0.239,
-          -0.377
+          0.188,
+          -0.242,
+          -0.391
         ],
         "worldQuat": [
-          -0.449,
-          0.092,
+          -0.45,
+          0.089,
           0.889,
-          0.001
+          -0.001
         ],
         "localQuat": [
-          -0.324,
-          -0.063,
-          -0.907,
-          0.262
+          0.78,
+          -0.259,
+          0.491,
+          0.29
         ],
         "restLocalQuat": [
-          -0.047,
-          0.016,
-          -0.13,
-          0.99
+          -0.002,
+          0.012,
+          0.059,
+          0.998
         ],
         "targetDist": 0
       },
@@ -330,18 +624,93 @@
       "boneInverse0": null,
       "cpuSkinned": true,
       "skinnedBBoxMin": [
-        -0.01,
-        -0.443,
-        -0.73
+        0.002,
+        -0.403,
+        -0.654
       ],
       "skinnedBBoxMax": [
-        0.271,
-        -0.141,
-        -0.335
+        0.346,
+        -0.165,
+        -0.037
       ],
       "ndcCenter": [
-        0.27,
-        -1.05,
+        0.55,
+        -1.58,
+        0.95
+      ]
+    },
+    {
+      "name": "Object_8_CPU",
+      "worldPos": [
+        0,
+        0,
+        0
+      ],
+      "camNear": 0.01,
+      "camFar": 6,
+      "camFov": 55,
+      "camWorldPos": [
+        0,
+        0,
+        0
+      ],
+      "materialType": "MeshStandardMaterial",
+      "hasMap": true,
+      "color": "#ffffff",
+      "visible": true,
+      "bones": 0,
+      "groupScale": 1,
+      "groupPos": [
+        0.198,
+        -1.542,
+        -0.137
+      ],
+      "palmDebug": {
+        "name": "Hand_1R_023",
+        "worldPos": [
+          0.188,
+          -0.242,
+          -0.391
+        ],
+        "worldQuat": [
+          -0.45,
+          0.089,
+          0.889,
+          -0.001
+        ],
+        "localQuat": [
+          0.78,
+          -0.259,
+          0.491,
+          0.29
+        ],
+        "restLocalQuat": [
+          -0.002,
+          0.012,
+          0.059,
+          0.998
+        ],
+        "targetDist": 0
+      },
+      "boneSampleNames": null,
+      "matrixDump": null,
+      "boneChain": null,
+      "bindMatrix": null,
+      "boneInverse0": null,
+      "cpuSkinned": true,
+      "skinnedBBoxMin": [
+        -0.065,
+        -0.396,
+        -0.771
+      ],
+      "skinnedBBoxMax": [
+        0.228,
+        -0.119,
+        -0.348
+      ],
+      "ndcCenter": [
+        0.16,
+        -0.88,
         0.97
       ]
     }
