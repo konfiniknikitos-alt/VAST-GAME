@@ -1,4 +1,4 @@
-# COUNCIL_DECISION — 2026-12-20T20:43:35.629Z
+# COUNCIL_DECISION — 2026-12-20T21:11:33.234Z
 **Эксперты:** Chief Architect=NONE (openai) · Adversarial Reviewer=NONE (google) · Optimization Engineer=NONE (anthropic) · Independent Researcher=NONE (xai)
 **Ограничения:** ни одна модель экспертов недоступна
 
