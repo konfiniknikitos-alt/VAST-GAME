@@ -1,0 +1,47 @@
+{
+  "weaponSector": "полностью в поле зрения",
+  "handsVisible": true,
+  "handsTouchWeapon": true,
+  "fingersReadable": true,
+  "barrelDirection": "стреляет вправо, слегка отклонено от центра",
+  "proportions": "пропорции рук и оружия соответствуют эталону",
+  "grip": "оценка хвата: близка к эталону, но немного более свободный",
+  "artifacts": [
+    "Отсутствуют артефакты"
+  ],
+  "issues": [
+    {
+      "id": "V-01",
+      "priority": "low",
+      "category": "perspective",
+      "screenshot": "vm.png",
+      "expectation": "Оружие должно быть строго по центру экрана, с небольшим наклоном ствола вправо, чтобы соответствовать эталонному виду.",
+      "reality": "Оружие немного смещено влево, но не критично. Ствол слегка отклонен вправо.",
+      "howToFix": "Скорректировать позицию оружия в viewmodel, чтобы оно было строго по центру, с небольшим наклоном ствола вправо."
+    }
+  ],
+  "positives": [
+    "Оружие отображается в поле зрения",
+    "Пальцы читаются",
+    "Пропорции рук и оружия близки к эталону"
+  ],
+  "confidence": 95,
+  "score": 95,
+  "_meta": {
+    "model": "onnx-community/gemma-3-4b-it-ONNX",
+    "metrics": {
+      "images": 2,
+      "promptTokens": 987,
+      "loadMs": 17175,
+      "genMs": 351131,
+      "totalMs": 374378,
+      "peakRssMB": 7462,
+      "dtype": "q4f16",
+      "engine": "@huggingface/transformers (WASM ORT, CPU)"
+    },
+    "images": [
+      "IMG_1563.jpeg",
+      "vm.png"
+    ]
+  }
+}
