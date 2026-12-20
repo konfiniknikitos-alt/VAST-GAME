@@ -1,5 +1,5 @@
 {
-  "comment": "Grip configuration. Weapon-local anchors (weapon: +Z muzzle, +Y up, +X right). Tuned by tools/solve_grip.py + GPT visual review loop against IMG_1563.jpeg (Rust viewmodel reference).",
+  "comment": "Grip configuration. All weapon-frame numbers (anchors.pos, wristBasis, poles) are in RAW GLB weapon-local space (the frame of ak47_biohazard.glb BEFORE weaponScale 0.4 / weaponYawDeg 180 are applied by main.js; raw frame: muzzle toward +Z, stock -Z, up +Y, local +X maps to world -X after yaw180). World target = weaponRoot.matrixWorld * yaw180 * scale0.4 * local. Re-expressed on 2026-12-18 from the old weaponRoot-local tuning so the BROWSER (real game frame) puts L hand on the handguard (0.185,-0.062,-0.48) and R hand on the pistol grip (0.175,-0.257,-0.218); verified round-trip with tools/soft_render.mjs --ikdump 1.",
   "weaponScale": 0.4,
   "weaponYawDeg": 180,
   "armsScale": 0.56,
@@ -11,9 +11,9 @@
   "anchors": {
     "right": {
       "pos": [
-        -0.015,
-        -0.08,
-        0.18
+        -0.075,
+        0.0813,
+        -0.3695
       ],
       "extraQuat": [
         0,
@@ -24,9 +24,9 @@
     },
     "left": {
       "pos": [
-        -0.005,
-        0.0135,
-        -0.1326
+        0.0125,
+        0.0336,
+        0.3315
       ],
       "extraQuat": [
         0,
@@ -49,14 +49,14 @@
     ]
   },
   "poleRight": [
-    -1.0,
+    1.0,
     -0.6,
-    0.2
+    -0.2
   ],
   "poleLeft": [
-    1.0,
+    -1.0,
     -0.7,
-    0.15
+    -0.15
   ],
   "curlAxis": "x",
   "curlSign": {
@@ -108,14 +108,14 @@
   "wristBasis": {
     "right": {
       "fingers": [
-        -0.2,
+        0.2,
         -0.9,
-        0.3
+        -0.3
       ],
       "normal": [
-        -0.9,
+        0.9,
         0.1,
-        0.3
+        -0.3
       ],
       "deltaDeg": [
         0,
@@ -125,14 +125,14 @@
     },
     "left": {
       "fingers": [
-        -0.05,
+        0.05,
         0.35,
-        -0.93
+        0.93
       ],
       "normal": [
-        0.15,
+        -0.15,
         0.95,
-        0.25
+        -0.25
       ],
       "deltaDeg": [
         0,
@@ -155,7 +155,7 @@
     "r": [
       0,
       0,
-      0
+      0.04
     ]
   }
 }

@@ -96,13 +96,13 @@ await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('fi
 
 const weaponRoot = new THREE.Group();
 vmScene.add(weaponRoot);
-const weapon = new THREE.Object3D();
-weaponRoot.add(weapon);
-
-// AK geometry (static meshes) attached like the game does
-const ak = await new GLTFLoader().loadAsync('file:///ak.glb');
-const akRoot = ak.scene;
-weapon.add(akRoot);
+// GAME-FAITHFUL hierarchy (mirrors main.js): attachWeapon gets the SCALED+YAWED
+// GLB scene itself, so anchors (localToWorld) and wristBasis (getWorldQuaternion)
+// resolve exactly like in the browser. A clean wrapper here silently put them in
+// a different frame than the game — that bug class is now impossible.
+const weapon = await new GLTFLoader().loadAsync('file:///ak.glb');
+const akRoot = weapon.scene;
+weaponRoot.add(akRoot);
 akRoot.scale.setScalar(grip.weaponScale);
 akRoot.rotation.y = THREE.MathUtils.degToRad(grip.weaponYawDeg);
 
@@ -110,7 +110,7 @@ const off = grip.vmOffset[POSE === 'aim' ? 'aim' : 'hip'] ?? grip.vmOffset.hip;
 weaponRoot.position.fromArray(off.pos);
 weaponRoot.rotation.set(...off.rotDeg.map((d) => (d * Math.PI) / 180));
 vmScene.updateMatrixWorld(true);
-arms.attachWeapon(weaponRoot, weapon);
+arms.attachWeapon(weaponRoot, akRoot);
 arms.markTargetsDirty();
 if (POSE === 'rest') arms.setOpts({ restPose: true }); else arms.setOpts({ restPose: false });
 if (NOCURL) arms.setOpts({ fingerCurlScale: 0 });
@@ -274,6 +274,109 @@ for (const side of ['L', 'R']) {
 if (ONLY !== 'arms') tris.push(...akTris);
 if (ONLY !== 'ak') tris.push(...armTris);
 
+// ---------- IK verification (--ikdump 1): prove the solver, not the markers ----------
+// ---------- bone overlay (--skeleton 1): draw bones/targets/elbows on top ----------
+if (arg('ikdump') === '1' || arg('skeleton') === '1') {
+  vmScene.updateMatrixWorld(true);
+  const boneByName = (n) => {
+    const t = n.replace(/[.\s]/g, '').toLowerCase();
+    let o = null;
+    arms.group.traverse((x) => { if (x.isBone && (x.name || '').replace(/[.\s]/g, '').toLowerCase() === t) o = x; });
+    return o;
+  };
+  const worldOf = (b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
+  const rotOf = (b) => { const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); b.matrixWorld.decompose(p, q, s); return q; };
+  // overlay primitives (world space)
+  const boneBox = (a, b, r, col) => {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    if (len < 1e-5) return;
+    dir.normalize();
+    const up = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const x = new THREE.Vector3().crossVectors(dir, up).normalize();
+    const y = new THREE.Vector3().crossVectors(x, dir).normalize();
+    const pt = (t, u, w) => a.clone().addScaledVector(dir, t).addScaledVector(x, r * u).addScaledVector(y, r * w);
+    const quad = (P0, P1, P2, P3) => tris.push({ P: [P0, P1, P2], color: col }, { P: [P0, P2, P3], color: col });
+    quad(pt(0, -1, -1), pt(len, -1, -1), pt(len, 1, -1), pt(0, 1, -1));
+    quad(pt(0, 1, 1), pt(len, 1, 1), pt(len, -1, 1), pt(0, -1, 1));
+    quad(pt(0, -1, 1), pt(len, -1, 1), pt(len, -1, -1), pt(0, -1, -1));
+    quad(pt(0, 1, -1), pt(len, 1, -1), pt(len, 1, 1), pt(0, 1, 1));
+  };
+  const plus = (p, r, col) => {
+    boneBox(p.clone().add(new THREE.Vector3(-r, 0, 0)), p.clone().add(new THREE.Vector3(r, 0, 0)), r * 0.25, col);
+    boneBox(p.clone().add(new THREE.Vector3(0, -r, 0)), p.clone().add(new THREE.Vector3(0, r, 0)), r * 0.25, col);
+    boneBox(p.clone().add(new THREE.Vector3(0, 0, -r)), p.clone().add(new THREE.Vector3(0, 0, r)), r * 0.25, col);
+  };
+  // weapon verts for fingertip contact tests
+  const wverts = [];
+  akRoot.traverse((o) => {
+    if (o.isMesh && !o.isSkinnedMesh) {
+      const pos = o.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) wverts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+    }
+  });
+  const nearestW = (p) => {
+    let best = 1e9, bp = null;
+    for (const v of wverts) { const d = v.distanceToSquared(p); if (d < best) { best = d; bp = v; } }
+    return { d: Math.sqrt(best), p: bp };
+  };
+  const wq = akRoot.getWorldQuaternion(new THREE.Quaternion());
+  const SIDE_COL = { L: [0.35, 0.85, 1], R: [1, 0.55, 0.15] };
+  for (const side of ['R', 'L']) {
+    const S = arms.bones[side].shoulder, E = arms.bones[side].elbow, W = arms.bones[side].wrist;
+    const sp = worldOf(S), ep = worldOf(E), wp = worldOf(W);
+    const target = side === 'R' ? arms.targetR : arms.targetL;
+    const { l1, l2 } = arms.lengths[side];
+    const flexRad = new THREE.Vector3().subVectors(sp, ep).angleTo(new THREE.Vector3().subVectors(wp, ep));
+    const qHand = rotOf(W);
+    const axes = { X: new THREE.Vector3(1, 0, 0).applyQuaternion(qHand), Y: new THREE.Vector3(0, 1, 0).applyQuaternion(qHand), Z: new THREE.Vector3(0, 0, 1).applyQuaternion(qHand) };
+    const wb = arms.grip.wristBasis?.[side === 'R' ? 'right' : 'left'];
+    let expF = null, expN = null, aF = null, aN = null;
+    if (wb) {
+      expF = new THREE.Vector3().fromArray(wb.fingers).normalize().applyQuaternion(wq);
+      expN = new THREE.Vector3().fromArray(wb.normal).normalize().applyQuaternion(wq);
+      aF = THREE.MathUtils.radToDeg(axes.Y.angleTo(expF));
+      aN = THREE.MathUtils.radToDeg(axes.Z.angleTo(expN));
+    }
+    console.log(`  [IK ${side}] target=${target.pos.toArray().map(v=>+v.toFixed(3)).join(',')} wrist=${[wp.x,wp.y,wp.z].map(v=>+v.toFixed(3)).join(',')} miss=${(wp.distanceTo(target.pos)*1000).toFixed(1)}mm`);
+    console.log(`  [IK ${side}] shoulder=${[sp.x,sp.y,sp.z].map(v=>+v.toFixed(3)).join(',')} elbow=${[ep.x,ep.y,ep.z].map(v=>+v.toFixed(3)).join(',')} SW=${sp.distanceTo(wp).toFixed(3)} reach=${(l1+l2).toFixed(3)} flex=${THREE.MathUtils.radToDeg(flexRad).toFixed(0)}°`);
+    console.log(`  [IK ${side}] wristQuat=${[+qHand.x.toFixed(3),+qHand.y.toFixed(3),+qHand.z.toFixed(3),+qHand.w.toFixed(3)].join(',')} axes X=${axes.X.toArray().map(v=>+v.toFixed(2)).join(',')} Y(fingers)=${axes.Y.toArray().map(v=>+v.toFixed(2)).join(',')} Z(palm)=${axes.Z.toArray().map(v=>+v.toFixed(2)).join(',')}`);
+    if (wb) console.log(`  [IK ${side}] palm/fingers vs wristBasis: fingers Δ${aF.toFixed(1)}° (exp ${expF.toArray().map(v=>+v.toFixed(2)).join(',')}), palm Δ${aN.toFixed(1)}° (exp ${expN.toArray().map(v=>+v.toFixed(2)).join(',')})`);
+    // thumb + fingertip contact
+    for (const [label, b01, b03] of [
+      ['thumb', `thumb.01.${side}`, `thumb.03.${side}`],
+      ['index', `f_index.01.${side}`, `f_index.03.${side}`],
+      ['middle', `f_middle.01.${side}`, `f_middle.03.${side}`],
+      ['ring', `f_ring.01.${side}`, `f_ring.03.${side}`],
+      ['pinky', `f_pinky.01.${side}`, `f_pinky.03.${side}`],
+    ]) {
+      const b1 = boneByName(b01), b3 = boneByName(b03);
+      if (!b1 || !b3) { console.log(`  [IK ${side}] ${label}: bones missing (${b01})`); continue; }
+      const tip = worldOf(b3);
+      const nw = wverts.length ? nearestW(tip) : null;
+      console.log(`  [IK ${side}] ${label}: tip=${[tip.x,tip.y,tip.z].map(v=>+v.toFixed(3)).join(',')} distWeapon=${nw ? nw.d.toFixed(3) : '-'}${nw ? ` at ${[nw.p.x,nw.p.y,nw.p.z].map(v=>+v.toFixed(3)).join(',')}` : ''}`);
+      if (arg('skeleton') === '1') {
+        boneBox(worldOf(b1), worldOf(b3), 0.006, SIDE_COL[side]);
+      }
+    }
+    if (arg('skeleton') === '1') {
+      const col = SIDE_COL[side];
+      boneBox(sp, ep, 0.011, col); boneBox(ep, wp, 0.009, col);
+      const pi = boneByName(`palm_index.${side}`);
+      if (pi) boneBox(wp, worldOf(pi), 0.008, col);
+      plus(sp, 0.02, col); plus(ep, 0.02, col); plus(wp, 0.02, col);
+      // pole target hint (weapon-frame) as a small cross
+      const pole = new THREE.Vector3().fromArray(side === 'R' ? arms.grip.poleRight : arms.grip.poleLeft).applyQuaternion(wq);
+      if (arg('poles') === '1') plus(new THREE.Vector3().copy(ep).addScaledVector(pole, 0.06), 0.008, [1, 1, 1]);
+    }
+  }
+  if (arg('skeleton') === '1') {
+    // IK target markers, big enough to see (green=L/SupportGrip, yellow=R/MainGrip)
+    plus(arms.targetL.pos, 0.03, [0.1, 1, 0.2]);
+    plus(arms.targetR.pos, 0.03, [1, 0.95, 0.1]);
+  }
+}
+
 // ---------- orientation-audit helpers: world views + axis triads ----------
 const VIEW = arg('view', 'none'); // front|back|top|left|right: rotate the WORLD so the camera (origin, looking -Z) sees that side
 const showAxes = arg('axes') === '1';
@@ -331,16 +434,25 @@ if (showAxes) {
   }
 }
 
-if (VIEW_ROT !== null) {
-  const rot = new THREE.Quaternion().setFromRotationMatrix(VIEW_ROT);
-  for (const t of tris) for (const v of t.P) v.applyQuaternion(rot);
-  // center the subject 0.65 m in front of the origin camera regardless of view
+const FRAME_PRE = VIEW_ROT !== null || ONLY !== 'all' || arg('frame') === '1';
+if (FRAME_PRE) {
+  // diagnostic framing (--view rotates the world; --only subsets auto-frame).
+  // NEVER applies to the full game composition (view=none + only=all).
+  if (VIEW_ROT !== null) {
+    const rot = new THREE.Quaternion().setFromRotationMatrix(VIEW_ROT);
+    for (const t of tris) for (const v of t.P) v.applyQuaternion(rot);
+  }
+  // pre-apply the raster yaw/pitch here so the auto-frame accounts for them
+  const preY = new THREE.Matrix4().makeRotationY(YAW), preX = new THREE.Matrix4().makeRotationX(PITCH);
+  for (const t of tris) for (const v of t.P) v.applyMatrix4(preY).applyMatrix4(preX);
   const bb = new THREE.Box3();
   for (const t of tris) for (const v of t.P) bb.expandByPoint(v);
   const c = bb.getCenter(new THREE.Vector3());
-  const d = new THREE.Vector3(-c.x, -c.y, -(arg('dist') ? Number(arg('dist')) : 0.65) - c.z);
+  const sz = bb.getSize(new THREE.Vector3()).length();
+  const dist = arg('dist') ? Number(arg('dist')) : Math.max(0.5, sz * 1.1);
+  const d = new THREE.Vector3(-c.x, -c.y, -dist - c.z);
   for (const t of tris) for (const v of t.P) v.add(d);
-  if (process.env.VIEW_DEBUG) console.log(`  [view ${VIEW}] center=${c.toArray().map(x=>+x.toFixed(2))} tris=${tris.length}`);
+  if (process.env.VIEW_DEBUG) console.log(`  [frame ${VIEW}/${ONLY}] center=${c.toArray().map(x=>+x.toFixed(2))} dist=${dist.toFixed(2)} tris=${tris.length}`);
 }
 // [axes triads moved before the view rotation]
 
@@ -388,8 +500,8 @@ function clipNear(P) {
   }
   return out;
 }
-const rotY = new THREE.Matrix4().makeRotationY(YAW);
-const rotX = new THREE.Matrix4().makeRotationX(PITCH);
+const rotY = new THREE.Matrix4().makeRotationY(FRAME_PRE ? 0 : YAW);
+const rotX = new THREE.Matrix4().makeRotationX(FRAME_PRE ? 0 : PITCH);
 for (const { P, color } of tris) {
   const col = color || [1, 0, 1];
   const Pw = P.map((v) => v.clone().applyMatrix4(rotY).applyMatrix4(rotX));
