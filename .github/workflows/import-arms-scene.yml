@@ -34,3 +34,17 @@ jobs:
               --title "AK47 arms scene — static composition reference" \
               --notes "Статическая референс-сцена (оружие + руки + рукава + FPS-камера) для переноса композиции на анимируемые руки VAST. Только как эталон — в игре не используется."
           gh release upload "$TAG" /tmp/ak47_arms_scene.glb --clobber
+
+      - name: Commit reference scene to the repo (sandbox pulls it via api.github.com)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp /tmp/ak47_arms_scene.glb ./ak47_arms_scene.glb
+          git add ak47_arms_scene.glb
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+          else
+            git commit -m "Reference scene ak47_arms_scene.glb (Dropbox import) [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
