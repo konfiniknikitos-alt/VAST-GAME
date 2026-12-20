@@ -6,7 +6,7 @@
   --txt:#e8eaf0; --dim:#9aa3b2; --acc:#0a84ff; --ok:#30d158; --warn:#ff453a; --chip:rgba(255,255,255,.08); }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--txt);font:-apple-system-body;font-family:-apple-system,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;overflow:hidden;touch-action:none}
-canvas{display:block}
+canvas{display:block;touch-action:none}
 #topbar{position:fixed;top:10px;left:10px;right:10px;z-index:20;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .panel{pointer-events:auto;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
@@ -126,8 +126,8 @@ button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
     const models = []; // { name, group, user:boolean, builtin:boolean }
     let active = null;
     const tc = new TransformControls(camera, renderer.domElement);
-    tc.setSize(0.75);
-    scene.add(tc);
+    tc.setSize(1.0);
+    scene.add(tc.getHelper()); // r180+: the controls object itself is NOT renderable
     tc.addEventListener('dragging-changed', (e) => { orbit.enabled = !e.value; if (!e.value) { pushHistory(); persist(); } });
 
     const chipsRow = document.getElementById('r2');
