@@ -14,11 +14,16 @@ workflows:
         script: ./tools/ios/sync_web.sh
       - name: Generate Xcode project
         script: |
-          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
-          xcodegen -spec ios/App/project.yml
+          set -e
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
+          echo "xcodegen version: $(xcodegen --version)"
+          xcodegen -spec ios/App/project.yml --project ios
+          ls -d ios/BlendeOS.xcodeproj
       - name: Build app (no signing)
         script: |
           set -e
+          xcodebuild -version
           xcodebuild -project ios/BlendeOS.xcodeproj \
             -scheme BlendeOS -configuration Release -sdk iphoneos \
             -derivedDataPath build \
@@ -51,8 +56,12 @@ workflows:
         script: xcode-project use-profiles
       - name: Generate Xcode project
         script: |
-          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
-          xcodegen -spec ios/App/project.yml
+          set -e
+          export HOMEBREW_NO_INSTALL_CLEANUP=1
+          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
+          echo "xcodegen version: $(xcodegen --version)"
+          xcodegen -spec ios/App/project.yml --project ios
+          ls -d ios/BlendeOS.xcodeproj
       - name: Build signed IPA
         script: |
           set -e
