@@ -32,12 +32,21 @@ workflows:
           test -d ios/BlendeOS.xcodeproj && echo "project generated OK"
       - name: Build app (no signing)
         script: |
-          set -e
           xcodebuild -version
+          set -o pipefail
           xcodebuild -project ios/BlendeOS.xcodeproj \
             -scheme BlendeOS -configuration Release -sdk iphoneos \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee xcb.log | xcbeautify --quiet \
+            && BUILD_OK=1 || BUILD_OK=0
+          if [ "$BUILD_OK" != "1" ]; then
+            echo "=================== BUILD ERRORS ==================="
+            grep -E "error:|fatal error|** BUILD FAILED" xcb.log | head -40
+            echo "------------------- last log lines -------------------"
+            tail -25 xcb.log
+            exit 1
+          fi
+          echo "BUILD OK"
       - name: Package unsigned IPA
         script: |
           set -e
