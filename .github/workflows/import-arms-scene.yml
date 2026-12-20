@@ -1,0 +1,36 @@
+name: Import AK47 arms scene (reference)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/import-arms-scene.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download reference scene from Dropbox
+        run: |
+          curl -fL --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
+            -o /tmp/ak47_arms_scene.glb \
+            "https://www.dropbox.com/scl/fi/u2xs15le1appnpiqi1krs/ak47_arms_scene.glb?rlkey=h2x2fp427c1yajuvstaqkhc2k&st=xt4vuh7v&dl=1"
+          ls -lh /tmp/ak47_arms_scene.glb
+          head -c 4 /tmp/ak47_arms_scene.glb | grep -q "glTF" || { echo "::error::Downloaded file is not GLB (HTML page?)"; head -c 300 /tmp/ak47_arms_scene.glb; exit 1; }
+
+      - name: Upload reference scene to a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=ak47-arms-scene
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "AK47 arms scene — static composition reference" \
+              --notes "Статическая референс-сцена (оружие + руки + рукава + FPS-камера) для переноса композиции на анимируемые руки VAST. Только как эталон — в игре не используется."
+          gh release upload "$TAG" /tmp/ak47_arms_scene.glb --clobber
