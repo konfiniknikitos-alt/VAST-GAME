@@ -18,7 +18,6 @@ jobs:
 
       - name: Download reference video from Dropbox (multi-form fallback)
         run: |
-          set -x
           BASE_PATH="scl/fi/0mtpv4tvj5p3mua1vv624/ScreenRecording_12-20-2026-03-32-52_1.mov"
           RLKEY="56pgz6pfb57sjzo0wq47lans8"
           declare -a URLS=(
@@ -27,36 +26,41 @@ jobs:
             "https://dl.dropboxusercontent.com/${BASE_PATH}?rlkey=${RLKEY}&dl=1"
             "https://www.dropbox.com/${BASE_PATH}?rlkey=${RLKEY}&dl=0"
           )
+          rm -f /tmp/dbg.txt /tmp/ref_video.mov
           OK=""
           for i in "${!URLS[@]}"; do
             u="${URLS[$i]}"
             code=$(curl -sL -A "Mozilla/5.0" -o /tmp/cand.mov -w "%{http_code}" --max-time 120 "$u" || echo "curl_fail")
             size=$(stat -c%s /tmp/cand.mov 2>/dev/null || echo 0)
-            kind=$(head -c 16 /tmp/cand.mov 2>/dev/null | od -An -tx1 | head -1)
-            echo "variant $i: code=$code size=$size head=$kind"
+            head16=$(head -c 16 /tmp/cand.mov 2>/dev/null | od -An -tx1 | tr -d ' \n')
+            echo "variant $i: code=$code size=$size head=$head16" | tee -a /tmp/dbg.txt
             if [ "$code" = "200" ] && [ "$size" -gt 1000000 ] && ! head -c 300 /tmp/cand.mov | grep -qi "html"; then
               cp /tmp/cand.mov /tmp/ref_video.mov; OK="variant $i"; break
             fi
           done
+          echo "SUCCESS=$OK" >> /tmp/dbg.txt
           if [ -z "$OK" ]; then
             echo "::error::All Dropbox variants failed"
-            ls -la /tmp/cand.mov 2>/dev/null; head -c 500 /tmp/cand.mov 2>/dev/null
             exit 1
           fi
-          echo "SUCCESS via $OK"
           ls -lh /tmp/ref_video.mov
 
-      - name: Commit video to the repo (sandbox pulls via api.github.com)
+      - name: Commit result (video on success, diagnostics always)
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p reference
-          cp /tmp/ref_video.mov reference/ref_video.mov
-          git add reference/ref_video.mov
+          if [ -f /tmp/ref_video.mov ]; then
+            cp /tmp/ref_video.mov reference/ref_video.mov
+            git add reference/ref_video.mov
+          fi
+          cp /tmp/dbg.txt reference/import_debug.txt
+          git add reference/import_debug.txt
           if git diff --cached --quiet; then
             echo "Nothing new to commit."
           else
-            git commit -m "Reference video for stage-1 assembly [skip ci]"
+            git commit -m "Reference video import result [skip ci]"
             git pull --rebase origin "$GITHUB_REF_NAME" || true
             git push origin HEAD:"$GITHUB_REF_NAME"
           fi
