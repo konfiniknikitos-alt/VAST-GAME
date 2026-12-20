@@ -13,6 +13,7 @@
     "solve:grip": "python3 tools/solve_grip.py"
   },
   "dependencies": {
+    "jpeg-js": "^0.4.4",
     "three": "^0.180.0"
   },
   "devDependencies": {

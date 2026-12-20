@@ -15,6 +15,49 @@ const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : def;
 };
+
+// ---------- real albedo textures from the author GLB (smooth textured look) ----------
+// User request: "сгладь текстуру рук, не меняя вид/положение". The software
+// renderer painted flat palette colors; now author meshes sample their real
+// embedded JPEG albedo (tex 0/4/8/12 = gun parts, 16 = Arms_sleeves, 19 =
+// Arms_hands) with interpolated vertex normals (Gouraud) instead of flat
+// face shading. Positions/composition untouched.
+let jpegLib = null;
+try { const m = await import('jpeg-js'); jpegLib = m.default || m; } catch { /* optional dep */ }
+const TEX = {}; // texture index -> { w, h, data(RGBA Uint8Array) }
+function decodeGlbTextures(path, wanted) {
+  if (!jpegLib) { console.log('tex decode: jpeg-js unavailable, flat colors stay'); return; }
+  const buf = fs.readFileSync(path);
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const jsonLen = dv.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf.buffer, buf.byteOffset + 20, jsonLen)));
+  const binOff = 20 + jsonLen + (((jsonLen + 3) & ~3) - jsonLen) + 8; // skip JSON chunk (+pad) + BIN header
+  for (const ti of wanted) {
+    const img = json.images[json.textures[ti].source];
+    const bv = json.bufferViews[img.bufferView];
+    const bytes = new Uint8Array(buf.buffer, buf.byteOffset + binOff + (bv.byteOffset || 0), bv.byteLength);
+    try {
+      const dec = jpegLib.decode(bytes, { useTArray: true, formatAsRGBA: true });
+      TEX[ti] = { w: dec.width, h: dec.height, data: dec.data };
+      console.log(`tex[${ti}] decoded ${dec.width}x${dec.height}`);
+    } catch (e) { console.log(`tex[${ti}] decode FAILED: ${e.message}`); }
+  }
+}
+function sampleTex(t, u, v) {
+  let uu = u - Math.floor(u), vv = v - Math.floor(v);
+  const fx = uu * t.w - 0.5, fy = vv * t.h - 0.5;
+  const x0 = Math.floor(fx), y0 = Math.floor(fy);
+  const tx = fx - x0, ty = fy - y0;
+  const px = (x, y) => {
+    const xx = ((x % t.w) + t.w) % t.w, yy = ((y % t.h) + t.h) % t.h;
+    const i = (yy * t.w + xx) * 4;
+    return [t.data[i], t.data[i + 1], t.data[i + 2]];
+  };
+  const c00 = px(x0, y0), c10 = px(x0 + 1, y0), c01 = px(x0, y0 + 1), c11 = px(x0 + 1, y0 + 1);
+  const out = [0, 0, 0];
+  for (let c = 0; c < 3; c++) out[c] = (c00[c] * (1 - tx) + c10[c] * tx) * (1 - ty) + (c01[c] * (1 - tx) + c11[c] * tx) * ty;
+  return out;
+}
 const POSE = arg('pose', 'hip');
 const ONLY = arg('only', 'all'); // all|arms|ak
 const NOCURL = arg('nocurl') === '1';
@@ -107,7 +150,7 @@ if (arg('gunscene') === '1') {
   const scn = await new Promise((res, rej) => new GLTFLoader().parse(scnBuf.buffer.slice(scnBuf.byteOffset, scnBuf.byteOffset + scnBuf.byteLength), '', res, rej));
   akRoot = new THREE.Group();
   scn.scene.updateMatrixWorld(true);
-  scn.scene.traverse((o) => { if (o.isMesh && /Gun_part/.test(o.name)) { const c = o.clone(); c.matrixWorld.copy(o.matrixWorld); akRoot.add(c); } });
+  scn.scene.traverse((o) => { if (o.isMesh && /Gun_part/.test(o.name)) { const c = o.clone(); c.matrixWorld.copy(o.matrixWorld); c.userData.texId = { Gun_part_0: 0, Gun_part_1: 4, Gun_part_2: 8, Gun_part_3: 12 }[o.name] ?? null; akRoot.add(c); } });
   weaponRoot.add(akRoot);
   weaponRoot.position.set(0, 0, 0);
   weaponRoot.rotation.set(0, 0, 0);
@@ -128,10 +171,11 @@ if (arg('armsscene') === '1') {
   const scn2 = await new Promise((res, rej) => new GLTFLoader().parse(scnBuf2.buffer.slice(scnBuf2.byteOffset, scnBuf2.byteOffset + scnBuf2.byteLength), '', res, rej));
   scn2.scene.updateMatrixWorld(true);
   const ghostRoot = new THREE.Group();
-  scn2.scene.traverse((o) => { if (o.isMesh && /Arms_sleeves|Arms_hands/.test(o.name)) { const c = o.clone(); c.matrixWorld.copy(o.matrixWorld); ghostRoot.add(c); } });
+  scn2.scene.traverse((o) => { if (o.isMesh && /Arms_sleeves|Arms_hands/.test(o.name)) { const c = o.clone(); c.matrixWorld.copy(o.matrixWorld); c.userData.texId = { Arms_sleeves: 16, Arms_hands: 19 }[o.name] ?? null; ghostRoot.add(c); } });
   vmScene.add(ghostRoot);
   var ghostTrisRef = { root: ghostRoot, color: [0.92, 0.92, 0.55] }; // pale yellow ghost
 }
+if (arg('gunscene') === '1' || arg('armsscene') === '1') decodeGlbTextures('ak47_arms_scene.glb', [0, 4, 8, 12, 16, 19]);
 vmScene.updateMatrixWorld(true);
 arms.attachWeapon(weaponRoot, akRoot);
 arms.markTargetsDirty();
@@ -152,6 +196,10 @@ vmScene.updateMatrixWorld(true);
 function collectTrianglesOn(o, color, out) {
   {
     const pos = o.geometry.getAttribute('position');
+    const uv = o.geometry.getAttribute('uv');
+    const nrm = o.geometry.getAttribute('normal');
+    const nmat = o.matrixWorld ? new THREE.Matrix3().getNormalMatrix(o.matrixWorld) : null;
+    const _bm3 = new THREE.Matrix3();
     const idx = o.geometry.getIndex();
     let mats;
     if (o.isSkinnedMesh) {
@@ -183,7 +231,23 @@ function collectTrianglesOn(o, color, out) {
         }
         return v.applyMatrix4(o.matrixWorld);
       });
-      out.push({ P, color });
+      const N = nrm ? [a, b, c].map((ii) => {
+        const n = new THREE.Vector3(nrm.getX(ii), nrm.getY(ii), nrm.getZ(ii));
+        if (o.isSkinnedMesh) {
+          // dominant-bone rotation approx (preview shading only)
+          const si = o.geometry.getAttribute('skinIndex');
+          const sw = o.geometry.getAttribute('skinWeight');
+          let best = 0, bw = 0;
+          for (let k = 0; k < 4; k++) { const w = sw.getComponent(ii, k); if (w > bw) { bw = w; best = si.getComponent(ii, k); } }
+          if (mats) n.applyMatrix3(_bm3.setFromMatrix4(mats[best]));
+          else if (nmat) n.applyMatrix3(nmat);
+        } else if (nmat) {
+          n.applyMatrix3(nmat);
+        }
+        return n.normalize();
+      }) : null;
+      const UV = uv ? [a, b, c].map((ii) => [uv.getX(ii), uv.getY(ii)]) : null;
+      out.push({ P, color, N, UV, texId: (o.userData && o.userData.texId != null) ? o.userData.texId : null });
     };
     if (idx) for (let i = 0; i < idx.count; i += 3) tri(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
     else for (let i = 0; i < pos.count; i += 3) tri(i, i + 1, i + 2);
@@ -545,9 +609,11 @@ function clipNear(P) {
 }
 const rotY = new THREE.Matrix4().makeRotationY(FRAME_PRE ? 0 : YAW);
 const rotX = new THREE.Matrix4().makeRotationX(FRAME_PRE ? 0 : PITCH);
-for (const { P, color } of tris) {
+for (const { P, color, N, UV, texId } of tris) {
   const col = color || [1, 0, 1];
+  const tex = texId != null ? TEX[texId] : null;
   const Pw = P.map((v) => v.clone().applyMatrix4(rotY).applyMatrix4(rotX));
+  const Nw = N ? N.map((n) => n.clone().transformDirection(rotY).transformDirection(rotX)) : null;
   const Pc = clipNear(Pw);
   if (Pc.length < 3) continue;
   const p = Pc.map((v) => {
@@ -563,6 +629,10 @@ for (const { P, color } of tris) {
   if (area === 0) continue;
   const n = new THREE.Vector3().subVectors(Pw[1], Pw[0]).cross(new THREE.Vector3().subVectors(Pw[2], Pw[0])).normalize();
   const shade = 0.35 + 0.65 * Math.max(0, n.dot(LIGHT));
+  // Gouraud-vertex shading + UV available only when nothing was clipped
+  // (clipNear drops attribute association) — flat path stays the fallback.
+  const textured = !!(tex && Nw && UV && Pc.length === 3);
+  const sv = textured ? Nw.map((nn) => 0.35 + 0.65 * Math.max(0, nn.dot(LIGHT))) : null;
   const minx = Math.max(0, Math.floor(Math.min(pp[0].x, pp[1].x, pp[2].x)));
   const maxx = Math.min(W - 1, Math.ceil(Math.max(pp[0].x, pp[1].x, pp[2].x)));
   const miny = Math.max(0, Math.floor(Math.min(pp[0].y, pp[1].y, pp[2].y)));
@@ -580,7 +650,15 @@ for (const { P, color } of tris) {
       const bi = y * W + x;
       if (z < zbuf[bi]) {
         zbuf[bi] = z;
-        buf[bi * 3] = col[0] * shade; buf[bi * 3 + 1] = col[1] * shade; buf[bi * 3 + 2] = col[2] * shade;
+        if (textured) {
+          const sh = w0 * sv[0] + w1 * sv[1] + w2 * sv[2];
+          const tu = w0 * UV[0][0] + w1 * UV[1][0] + w2 * UV[2][0];
+          const tv = w0 * UV[0][1] + w1 * UV[1][1] + w2 * UV[2][1];
+          const rgb = sampleTex(tex, tu, tv);
+          buf[bi * 3] = rgb[0] * sh / 255; buf[bi * 3 + 1] = rgb[1] * sh / 255; buf[bi * 3 + 2] = rgb[2] * sh / 255;
+        } else {
+          buf[bi * 3] = col[0] * shade; buf[bi * 3 + 1] = col[1] * shade; buf[bi * 3 + 2] = col[2] * shade;
+        }
       }
     }
   }
