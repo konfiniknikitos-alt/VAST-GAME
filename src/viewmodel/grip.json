@@ -1,12 +1,12 @@
 {
   "comment": "Grip configuration. All weapon-frame numbers (anchors.pos, wristBasis, poles) are in RAW GLB weapon-local space (the frame of ak47_biohazard.glb BEFORE weaponScale 0.4 / weaponYawDeg 180 are applied by main.js; raw frame: muzzle toward +Z, stock -Z, up +Y, local +X maps to world -X after yaw180). World target = weaponRoot.matrixWorld * yaw180 * scale0.4 * local. Re-expressed on 2026-12-18 from the old weaponRoot-local tuning so the BROWSER (real game frame) puts L hand on the handguard (0.185,-0.062,-0.48) and R hand on the pistol grip (0.175,-0.257,-0.218); verified round-trip with tools/soft_render.mjs --ikdump 1.",
-  "weaponScale": 0.4,
+  "weaponScale": 0.4835,
   "weaponYawDeg": 180,
-  "armsScale": 0.56,
+  "armsScale": 1.0,
   "armsOffset": [
-    0.165,
-    -0.412,
-    -0.55
+    0.198,
+    -1.5415,
+    -0.137
   ],
   "anchors": {
     "right": {
@@ -58,33 +58,33 @@
     -0.7,
     -0.15
   ],
-  "curlAxis": "x",
+  "curlAxis": "z",
   "curlSign": {
-    "R": 1,
+    "R": -1,
     "L": -1
   },
   "fingerCurl": {
     "right": {
-      "thumb": 0.25,
-      "index": 0.75,
-      "middle": 0.8,
-      "ring": 0.75,
-      "pinky": 0.55
+      "thumb": 0.15,
+      "index": 0.45,
+      "middle": 0.48,
+      "ring": 0.45,
+      "pinky": 0.33
     },
     "left": {
-      "thumb": 0.3,
-      "index": 0.95,
-      "middle": 1.0,
-      "ring": 0.95,
-      "pinky": 0.75
+      "thumb": 0.18,
+      "index": 0.57,
+      "middle": 0.6,
+      "ring": 0.57,
+      "pinky": 0.45
     }
   },
   "vmOffset": {
     "hip": {
       "pos": [
-        0.1108,
-        -0.2443,
-        -0.5119
+        0.0968,
+        -0.2462,
+        -0.5545
       ],
       "rotDeg": [
         11.45,
@@ -142,20 +142,20 @@
     }
   },
   "armsOffsetAim": [
-    0.0,
-    -0.22,
-    -0.35
+    0.1072,
+    -1.4372,
+    -0.0251
   ],
   "shoulderShift": {
     "l": [
-      -0.07,
-      0.026,
-      -0.12
+      -0.214,
+      -0.0495,
+      -0.195
     ],
     "r": [
-      0,
-      0,
-      0.04
+      0.214,
+      0.0495,
+      0.195
     ]
   }
 }

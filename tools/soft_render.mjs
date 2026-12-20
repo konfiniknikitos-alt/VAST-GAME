@@ -92,7 +92,7 @@ if (armsOff) grip.armsOffset = armsOff.split(',').map(Number);
 // ---------- scene assembly (mirrors Viewmodel + main wiring) ----------
 const vmScene = new THREE.Scene();
 const arms = new ArmsController(vmScene, grip);
-await arms.build({ async loadGLB() { return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/fps_arms_para.glb'); } });
+await arms.build({ async loadGLB(name) { return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/' + (name || 'free_fps_arms_gameready_-_rigged.glb')); } });
 
 const weaponRoot = new THREE.Group();
 vmScene.add(weaponRoot);
@@ -342,16 +342,10 @@ if (arg('ikdump') === '1' || arg('skeleton') === '1') {
     console.log(`  [IK ${side}] shoulder=${[sp.x,sp.y,sp.z].map(v=>+v.toFixed(3)).join(',')} elbow=${[ep.x,ep.y,ep.z].map(v=>+v.toFixed(3)).join(',')} SW=${sp.distanceTo(wp).toFixed(3)} reach=${(l1+l2).toFixed(3)} flex=${THREE.MathUtils.radToDeg(flexRad).toFixed(0)}°`);
     console.log(`  [IK ${side}] wristQuat=${[+qHand.x.toFixed(3),+qHand.y.toFixed(3),+qHand.z.toFixed(3),+qHand.w.toFixed(3)].join(',')} axes X=${axes.X.toArray().map(v=>+v.toFixed(2)).join(',')} Y(fingers)=${axes.Y.toArray().map(v=>+v.toFixed(2)).join(',')} Z(palm)=${axes.Z.toArray().map(v=>+v.toFixed(2)).join(',')}`);
     if (wb) console.log(`  [IK ${side}] palm/fingers vs wristBasis: fingers Δ${aF.toFixed(1)}° (exp ${expF.toArray().map(v=>+v.toFixed(2)).join(',')}), palm Δ${aN.toFixed(1)}° (exp ${expN.toArray().map(v=>+v.toFixed(2)).join(',')})`);
-    // thumb + fingertip contact
-    for (const [label, b01, b03] of [
-      ['thumb', `thumb.01.${side}`, `thumb.03.${side}`],
-      ['index', `f_index.01.${side}`, `f_index.03.${side}`],
-      ['middle', `f_middle.01.${side}`, `f_middle.03.${side}`],
-      ['ring', `f_ring.01.${side}`, `f_ring.03.${side}`],
-      ['pinky', `f_pinky.01.${side}`, `f_pinky.03.${side}`],
-    ]) {
-      const b1 = boneByName(b01), b3 = boneByName(b03);
-      if (!b1 || !b3) { console.log(`  [IK ${side}] ${label}: bones missing (${b01})`); continue; }
+    // thumb + fingertip contact (chains straight from ArmsController CHAINS)
+    for (const [label, chain] of Object.entries(arms.bones[side].fingers)) {
+      const b1 = chain[0], b3 = chain[chain.length - 1];
+      if (!b1 || !b3) { console.log(`  [IK ${side}] ${label}: bones missing`); continue; }
       const tip = worldOf(b3);
       const nw = wverts.length ? nearestW(tip) : null;
       console.log(`  [IK ${side}] ${label}: tip=${[tip.x,tip.y,tip.z].map(v=>+v.toFixed(3)).join(',')} distWeapon=${nw ? nw.d.toFixed(3) : '-'}${nw ? ` at ${[nw.p.x,nw.p.y,nw.p.z].map(v=>+v.toFixed(3)).join(',')}` : ''}`);
@@ -460,7 +454,7 @@ if (FRAME_PRE) {
 // Horizontal-FOV-locked projection, mirroring Viewmodel._updateProjection():
 // focal is derived from WIDTH so the weapon occupies the same fraction of the
 // screen width on every window shape (vertical view varies with aspect).
-const FOV = 55;
+const FOV = parseFloat(arg('fov', '55') || '55'); // 55 = game viewmodel FOV; pass 60 to match the GLB reference camera
 const W = Number(arg('width') ?? 1280);
 const H = Number(arg('height') ?? 720);
 const REF_ASPECT = 16 / 9;

@@ -68,8 +68,8 @@ const { ArmsController } = await import('../src/viewmodel/ArmsController.js');
 const grip = JSON.parse(fs.readFileSync(new URL('../src/viewmodel/grip.json', import.meta.url), 'utf8'));
 
 const loader = {
-  async loadGLB() {
-    const gltf = await new GLTFLoader().loadAsync('file:///fps_arms_para.glb');
+  async loadGLB(name) {
+    const gltf = await new GLTFLoader().loadAsync('file:///' + (name || 'free_fps_arms_gameready_-_rigged.glb'));
     return gltf;
   },
 };
@@ -242,13 +242,13 @@ console.log('ALL LOCAL CHECKS PASSED');
 // the stripped /tmp/arms_notex.glb may not represent the asset
 // the browser actually renders.
 // ============================================================
-console.log('\n=== PHASE 2: REAL fps_arms_para.glb ===');
+console.log('\n=== PHASE 2: REAL arms model ===');
 {
   const vmScene2 = new THREE.Scene();
   const arms2 = new ArmsController(vmScene2, grip);
   const loader2 = {
-    async loadGLB() {
-      return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/fps_arms_para.glb');
+    async loadGLB(name) {
+      return await new GLTFLoader().loadAsync('file:///home/user/VAST-GAME/' + (name || 'free_fps_arms_gameready_-_rigged.glb'));
     },
   };
   await arms2.build(loader2);

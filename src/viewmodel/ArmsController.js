@@ -14,23 +14,23 @@ import * as THREE from 'three';
 
 const CHAINS = {
   L: {
-    shoulder: 'upper_arm.L', elbow: 'forearm.L', wrist: 'hand.L', palm: null,
+    shoulder: 'Arm_1L_02', elbow: 'Arm_2L_03', wrist: 'Hand_1L_04', palm: 'Hand_2L_05',
     fingers: {
-      thumb: ['thumb.01.L', 'thumb.02.L', 'thumb.03.L'],
-      index: ['f_index.01.L', 'f_index.02.L', 'f_index.03.L'],
-      middle: ['f_middle.01.L', 'f_middle.02.L', 'f_middle.03.L'],
-      ring: ['f_ring.01.L', 'f_ring.02.L', 'f_ring.03.L'],
-      pinky: ['f_pinky.01.L', 'f_pinky.02.L', 'f_pinky.03.L'],
+      thumb: ['Finger_1_1L_017', 'Finger_1_2L_018', 'Finger_1_3L_019', 'Finger_1_4L_020'],
+      index: ['Finger_2_1L_014', 'Finger_2_2L_015', 'Finger_2_3L_016'],
+      middle: ['Finger_3_1L_011', 'Finger_3_2L_012', 'Finger_3_3L_013'],
+      ring: ['Finger_4_1L_06', 'Finger_4_2L_07', 'Finger_4_3L_08'],
+      pinky: ['Finger_5_1L_00', 'Finger_5_2L_09', 'Finger_5_3L_010'],
     },
   },
   R: {
-    shoulder: 'upper_arm.R', elbow: 'forearm.R', wrist: 'hand.R', palm: null,
+    shoulder: 'Arm_1R_021', elbow: 'Arm_2R_022', wrist: 'Hand_1R_023', palm: 'Hand_2R_024',
     fingers: {
-      thumb: ['thumb.01.R', 'thumb.02.R', 'thumb.03.R'],
-      index: ['f_index.01.R', 'f_index.02.R', 'f_index.03.R'],
-      middle: ['f_middle.01.R', 'f_middle.02.R', 'f_middle.03.R'],
-      ring: ['f_ring.01.R', 'f_ring.02.R', 'f_ring.03.R'],
-      pinky: ['f_pinky.01.R', 'f_pinky.02.R', 'f_pinky.03.R'],
+      thumb: ['Finger_1_1R_037', 'Finger_1_2R_038', 'Finger_1_3R_039', 'Finger_1_4R_040'],
+      index: ['Finger_2_1R_034', 'Finger_2_2R_035', 'Finger_2_3R_036'],
+      middle: ['Finger_3_1R_031', 'Finger_3_2R_032', 'Finger_3_3R_033'],
+      ring: ['Finger_4_1R_025', 'Finger_4_2R_026', 'Finger_4_3R_027'],
+      pinky: ['Finger_5_1R_028', 'Finger_5_2R_029', 'Finger_5_3R_030'],
     },
   },
 };
@@ -102,20 +102,17 @@ export class ArmsController {
   }
 
   async build(loader) {
-    const gltf = await loader.loadGLB('fps_arms_para.glb');
+    const gltf = await loader.loadGLB('free_fps_arms_gameready_-_rigged.glb');
     const src = gltf.scene;
-    // Asset: "FPS arms (rigged only)" by para (opengameart.org, CC0), exported
-    // from the original .blend by .work/bake_arms_blend.py + build_glb_manual.py:
-    // both arms, one mesh, 48-bone skeleton (upper_arm/forearm/hand + palm +
-    // finger bones per side), rest T-pose baked to a 0.52 m shoulder→wrist
-    // reach, makehuman skin texture embedded. NO internal Armature scale and
-    // NO saved pose — the loader's bind (bindMatrix = mesh node, boneInverses
-    // = inverse(raw bone worlds)) is exactly the textbook invariant, so the
-    // attached-mode renderer draws the mesh at group transform × pose without
-    // any manual Skeleton surgery (that surgery caused the "invisible arms").
-    // Hand bone local frame: +Y along the fingers, +Z toward the palm curl
-    // side (matches the wristBasis convention); finger bones rotate around
-    // their local X to curl.
+    // Asset: "Free FPS Arms - Game Ready - Rigged" (Sketchfab, CC-BY 4.0) — the
+    // SAME chunky arms model the reference scene ak47_arms_scene.glb was built
+    // from (md5-verified against the author's Dropbox copy). 52-bone skeleton,
+    // two skinned meshes, fingers Finger_1..5 (1=thumb..5=pinky). Rest bones sit
+    // at y≈1.2-1.4 (full-body rig origin); the group transform in grip.json
+    // brings them into the camera frame, shoulderShift places each shoulder at
+    // the reference-scene sleeve entry points. Replaces fps_arms_para.glb
+    // (kept in repo for rollback) per the reference-composition directive:
+    // the para arms were visibly too small/thin vs GLB/Rust (IMG_1605 complaint).
 
     const s = this.grip.armsScale;
     this.group.scale.setScalar(s);
