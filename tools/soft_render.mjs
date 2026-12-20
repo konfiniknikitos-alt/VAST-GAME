@@ -100,21 +100,51 @@ vmScene.add(weaponRoot);
 // GLB scene itself, so anchors (localToWorld) and wristBasis (getWorldQuaternion)
 // resolve exactly like in the browser. A clean wrapper here silently put them in
 // a different frame than the game — that bug class is now impossible.
-const weapon = await new GLTFLoader().loadAsync('file:///ak.glb');
-const akRoot = weapon.scene;
-weaponRoot.add(akRoot);
-akRoot.scale.setScalar(grip.weaponScale);
-akRoot.rotation.y = THREE.MathUtils.degToRad(grip.weaponYawDeg);
-
-const off = grip.vmOffset[POSE === 'aim' ? 'aim' : 'hip'] ?? grip.vmOffset.hip;
-weaponRoot.position.fromArray(off.pos);
-weaponRoot.rotation.set(...off.rotDeg.map((d) => (d * Math.PI) / 180));
+let akRoot;
+if (arg('gunscene') === '1') {
+  // STAGE-1 check: use the reference scene's baked gun parts verbatim, identity frame.
+  const scnBuf = fs.readFileSync('ak47_arms_scene.glb');
+  const scn = await new Promise((res, rej) => new GLTFLoader().parse(scnBuf.buffer.slice(scnBuf.byteOffset, scnBuf.byteOffset + scnBuf.byteLength), '', res, rej));
+  akRoot = new THREE.Group();
+  scn.scene.updateMatrixWorld(true);
+  scn.scene.traverse((o) => { if (o.isMesh && /Gun_part/.test(o.name)) { const c = o.clone(); c.matrixWorld.copy(o.matrixWorld); akRoot.add(c); } });
+  weaponRoot.add(akRoot);
+  weaponRoot.position.set(0, 0, 0);
+  weaponRoot.rotation.set(0, 0, 0);
+} else {
+  const weapon = await new GLTFLoader().loadAsync('file:///ak.glb');
+  akRoot = weapon.scene;
+  weaponRoot.add(akRoot);
+  akRoot.scale.setScalar(grip.weaponScale);
+  akRoot.rotation.y = THREE.MathUtils.degToRad(grip.weaponYawDeg);
+  const off = grip.vmOffset[POSE === 'aim' ? 'aim' : 'hip'] ?? grip.vmOffset.hip;
+  weaponRoot.position.fromArray(off.pos);
+  weaponRoot.rotation.set(...off.rotDeg.map((d) => (d * Math.PI) / 180));
+}
+// --armsscene 1: clone the AUTHOR arm meshes verbatim (static, matrixWorld frame)
+// as ghost geometry — the ground truth to compare our posed arms against.
+if (arg('armsscene') === '1') {
+  const scnBuf2 = fs.readFileSync('ak47_arms_scene.glb');
+  const scn2 = await new Promise((res, rej) => new GLTFLoader().parse(scnBuf2.buffer.slice(scnBuf2.byteOffset, scnBuf2.byteOffset + scnBuf2.byteLength), '', res, rej));
+  scn2.scene.updateMatrixWorld(true);
+  const ghostRoot = new THREE.Group();
+  scn2.scene.traverse((o) => { if (o.isMesh && /Arms_sleeves|Arms_hands/.test(o.name)) { const c = o.clone(); c.matrixWorld.copy(o.matrixWorld); ghostRoot.add(c); } });
+  vmScene.add(ghostRoot);
+  var ghostTrisRef = { root: ghostRoot, color: [0.92, 0.92, 0.55] }; // pale yellow ghost
+}
 vmScene.updateMatrixWorld(true);
 arms.attachWeapon(weaponRoot, akRoot);
 arms.markTargetsDirty();
 if (POSE === 'rest') arms.setOpts({ restPose: true }); else arms.setOpts({ restPose: false });
 if (NOCURL) arms.setOpts({ fingerCurlScale: 0 });
 if (NOIK) arms.setOpts({ ikEnabled: false });
+if (arg('bakedpose') === '1') {
+  const baked = JSON.parse(fs.readFileSync('.work/baked_pose.json', 'utf8'));
+  arms.setBakedPose(baked);
+  // baked pose lives in the scene/camera frame: neutralize the group transform
+  arms.group.position.set(0, 0, 0);
+  arms.group.scale.setScalar(1);
+}
 arms.pose();
 vmScene.updateMatrixWorld(true);
 
@@ -133,11 +163,14 @@ function collectTrianglesOn(o, color, out) {
       const P = [a, b, c].map((ii) => {
         const v = new THREE.Vector3().fromBufferAttribute(pos, ii);
         if (o.isSkinnedMesh) {
+          // EXACTLY the game's _cpuSkin formula: Σ w·(boneWorld·IBM)·v — no
+          // bindMatrix sandwich, no mesh.matrixWorld (this asset's mesh node
+          // carries the Armature Rx(-90) which must NOT re-apply: bindMatrix
+          // is identity and bone worlds are already final).
           const si = o.geometry.getAttribute('skinIndex');
           const sw = o.geometry.getAttribute('skinWeight');
           const acc = new THREE.Vector3();
           let wsum = 0;
-          v.applyMatrix4(o.bindMatrix);
           for (let k = 0; k < 4; k++) {
             const w = sw.getComponent(ii, k);
             if (w < 1e-4) continue;
@@ -146,8 +179,7 @@ function collectTrianglesOn(o, color, out) {
             wsum += w;
           }
           if (wsum > 0) acc.multiplyScalar(1 / wsum);
-          acc.applyMatrix4(o.bindMatrixInverse);
-          return acc.applyMatrix4(o.matrixWorld);
+          return acc;
         }
         return v.applyMatrix4(o.matrixWorld);
       });
@@ -174,6 +206,7 @@ const PALETTE = {
 };
 let meshIdx = 0;
 const akTris = []; collectTriangles(akRoot, PALETTE.ak, akTris);
+if (typeof ghostTrisRef !== 'undefined') collectTriangles(ghostTrisRef.root, ghostTrisRef.color, tris);
 const armTris = [];
 let mi2 = 0;
 arms.group.traverse((o) => {

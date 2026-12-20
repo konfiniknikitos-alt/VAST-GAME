@@ -171,6 +171,7 @@ export class ArmsController {
     this.group.traverse((o) => {
       if (o.name) nameMap.set(o.name.replace(/[.\s]/g, ''), o);
     });
+    this._nameMap = nameMap;
     const byName = (n) => (n ? nameMap.get(n.replace(/[.\s]/g, '')) : null);
     this.bones = {};
     for (const side of ['L', 'R']) {
@@ -373,6 +374,7 @@ export class ArmsController {
   pose() {
     if (!this.bones || !this.weapon) return;
     if (this.opts.restPose) { this.resetPose(); return; }
+    if (this._baked) { this._applyBaked(); return; }
     if (this._targetsDirty) this._computeTargets();
     const axes = this._weaponAxes();
 
@@ -444,6 +446,27 @@ export class ArmsController {
   /** Reset to rest pose (used for debug comparisons). */
   resetPose() {
     for (const [b, r] of this.rest) { b.position.copy(r.pos); b.quaternion.copy(r.quat); }
+    this.group.updateMatrixWorld(true);
+    this._cpuSkin();
+  }
+
+  /** Reference-baked pose mode: per-bone local transforms extracted from the
+   * author rig of ak47_arms_scene.glb (ICP inverse-skinning fit, see
+   * .work/extract_pose.mjs). When set, pose() replays these locals verbatim
+   * instead of solving IK — arms reproduce the approved reference composition
+   * exactly; IK can be re-enabled on top later for recoil/walk layers. */
+  setBakedPose(baked) {
+    this._baked = baked || null;
+    if (baked) this.opts.ikEnabled = false;
+  }
+
+  _applyBaked() {
+    for (const [name, bp] of Object.entries(this._baked)) {
+      const b = this._nameMap.get(name.replace(/[.\s]/g, ''));
+      if (!b || !b.isBone) continue;
+      b.position.fromArray(bp.p);
+      b.quaternion.fromArray(bp.q);
+    }
     this.group.updateMatrixWorld(true);
     this._cpuSkin();
   }
