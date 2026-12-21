@@ -1,9 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="BlendeOS">
-<meta name="theme-color" content="#1a1d24">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>BlendeOS</title>
 <style>
 :root{ --bg:#20242d; --bg2:#1a1d24; --panel:rgba(30,34,43,.8); --panel2:rgba(24,28,35,.94); --line:rgba(255,255,255,.10);
@@ -968,6 +964,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
           <button class="acc" id="bGLBsel">⬇️ Выбранная модель: ${active ? active.name : '—'}</button>
           <button id="bGLBall">⬇️ Вся сцена одним файлом (${models.length} мод.)</button>
           <button id="bJsonCopy" style="margin-top:6px">📋 Скопировать JSON сцены (для передачи)</button>
+          <button id="bGLBsplit" style="margin-top:6px">✂️ Разрезать файл на части (для GitHub ≤25 МБ)</button>
           <button id="bGLBclose" style="margin-left:auto">Отмена</button>
         </div>`;
       $('bJsonCopy').onclick = async () => {
@@ -983,6 +980,38 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
         }
         toast(ok ? 'JSON скопирован — вставьте его в gist.github.com' : 'Не удалось скопировать — используйте 💾 файл');
         if (ok) closeSheet();
+      };
+      $('bGLBsplit').onclick = () => {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.onchange = async () => {
+          const f = inp.files[0];
+          if (!f) return;
+          try {
+            const buf = new Uint8Array(await f.arrayBuffer());
+            const MAX = 10 * 1024 * 1024; // 10 МБ бинарных на часть → ~13.5 МБ текста
+            const n = Math.ceil(buf.length / MAX);
+            const base = (f.name.replace(/\.(glb|gltf)$/i, '') || 'model').replace(/\s+/g, '_');
+            const toB64 = (u8) => {
+              let s = '';
+              const CH = 0x8000;
+              for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i + CH, u8.length)));
+              return btoa(s);
+            };
+            for (let i = 0; i < n; i++) {
+              const slice = buf.subarray(i * MAX, Math.min((i + 1) * MAX, buf.length));
+              const head = `VASTGLBPART ${i + 1}/${n} ${f.name} ${buf.length}\n`;
+              const txt = head + toB64(slice);
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+              a.download = `${base}.part${i + 1}of${n}.txt`;
+              document.body.appendChild(a); a.click(); a.remove();
+              if (i < n - 1) await new Promise(r => setTimeout(r, 600)); // Safari: пауза между загрузками
+            }
+            toast(`✂️ Нарезано на ${n} текст. ч. — отправьте ВСЕ части в чат по порядку`);
+          } catch (e) { toast('Ошибка чтения файла: ' + (e && e.message || e)); }
+        };
+        inp.click();
       };
       $('bGLBsel').onclick = async () => {
         try { const blob = await exportGLB('model');
