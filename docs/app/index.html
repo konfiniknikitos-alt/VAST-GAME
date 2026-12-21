@@ -967,8 +967,23 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
         <div style="display:flex;flex-direction:column;gap:8px">
           <button class="acc" id="bGLBsel">⬇️ Выбранная модель: ${active ? active.name : '—'}</button>
           <button id="bGLBall">⬇️ Вся сцена одним файлом (${models.length} мод.)</button>
+          <button id="bJsonCopy" style="margin-top:6px">📋 Скопировать JSON сцены (для передачи)</button>
           <button id="bGLBclose" style="margin-left:auto">Отмена</button>
         </div>`;
+      $('bJsonCopy').onclick = async () => {
+        const txt = exportJSON();
+        let ok = false;
+        try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+        if (!ok) { // fallback: select + execCommand (reliable in WKWebView)
+          const ta = document.createElement('textarea');
+          ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0';
+          document.body.appendChild(ta); ta.focus(); ta.select();
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          ta.remove();
+        }
+        toast(ok ? 'JSON скопирован — вставьте его в gist.github.com' : 'Не удалось скопировать — используйте 💾 файл');
+        if (ok) closeSheet();
+      };
       $('bGLBsel').onclick = async () => {
         try { const blob = await exportGLB('model');
           downloadBlob(blob, (active ? active.name.replace(/\s+/g, '_') : 'model') + '_edited.glb');
