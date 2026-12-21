@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VAST Anim">
+<meta name="theme-color" content="#1a1d24">
+<title>VAST · Превью анимаций</title>
+<style>
+  :root { --bg:#1a1d24; --panel:#20242d; --dim:#8b93a3; --acc:#4da3ff; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:var(--bg); color:#e8ebf1;
+    font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif; }
+  #c { position:fixed; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+  #top { position:fixed; top:0; left:0; right:0; padding:calc(10px + env(safe-area-inset-top)) 14px 8px;
+    display:flex; justify-content:space-between; align-items:center; pointer-events:none; }
+  #ttl { font-size:14px; font-weight:600; letter-spacing:.2px; }
+  #ver { color:var(--dim); font-size:11px; font-weight:400; margin-left:6px; }
+  #hint { position:fixed; top:calc(44px + env(safe-area-inset-top)); left:0; right:0; text-align:center;
+    color:var(--dim); font-size:12px; transition:opacity .6s; pointer-events:none; }
+  #err { position:fixed; left:16px; right:16px; top:40%; background:#3a2430; border:1px solid #a04a6a;
+    border-radius:12px; padding:14px; font-size:13px; color:#f2c9d8; white-space:pre-wrap; }
+  #bar { position:fixed; left:0; right:0; bottom:0; background:rgba(26,29,36,.86);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    border-top:1px solid rgba(255,255,255,.08);
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  #chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none; }
+  #chips::-webkit-scrollbar { display:none; }
+  .chip { flex:0 0 auto; padding:8px 13px; border-radius:20px; border:1px solid rgba(255,255,255,.14);
+    background:var(--panel); color:#cfd5e0; font-size:13px; }
+  .chip.on { background:var(--acc); border-color:var(--acc); color:#0b1420; font-weight:600; }
+  .chip small { color:inherit; opacity:.65; font-size:11px; margin-left:4px; }
+  #ctrl { display:flex; align-items:center; gap:10px; }
+  .btn { flex:0 0 auto; width:44px; height:34px; border-radius:10px; border:1px solid rgba(255,255,255,.14);
+    background:var(--panel); color:#e8ebf1; font-size:15px; line-height:1; }
+  .btn.w { width:auto; padding:0 12px; }
+  #scrub { flex:1; -webkit-appearance:none; appearance:none; height:4px; border-radius:2px;
+    background:rgba(255,255,255,.22); }
+  #scrub::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background:var(--acc); border:none; }
+  #time { flex:0 0 auto; font-size:11px; color:var(--dim); min-width:92px; text-align:right;
+    font-variant-numeric:tabular-nums; }
+  #splash { position:fixed; inset:0; background:var(--bg); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:12px; z-index:10; transition:opacity .5s; }
+  #splash .t { font-size:16px; font-weight:600; }
+  #splash .s { font-size:12px; color:var(--dim); }
+  #splash .spin { width:26px; height:26px; border-radius:50%; border:3px solid rgba(255,255,255,.15);
+    border-top-color:var(--acc); animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><div id="ttl">VAST · Превью анимаций<span id="ver"></span></div></div>
+<div id="hint">Палец — вращение · Щипок — зум · Двойной тап — сброс камеры</div>
+<div id="err" hidden></div>
+<div id="bar">
+  <div id="chips"></div>
+  <div id="ctrl">
+    <button class="btn" id="bPlay">⏸</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0">
+    <span id="time">0.00 / 0.00с</span>
+    <button class="btn w" id="bLoop">🔁 вкл</button>
+    <button class="btn w" id="bSpeed">1×</button>
+  </div>
+</div>
+<div id="splash">
+  <div class="spin"></div>
+  <div class="t" id="splashT">Загрузка модели…</div>
+  <div class="s" id="splashS">VAST_FPS_Arms_v1.glb · 8.9 МБ</div>
+</div>
+<script type="module">
+(async function main() {
+  const $ = (id) => document.getElementById(id);
+  const fail = (m) => { const e = $('err'); e.textContent = m; e.hidden = false; $('splash').style.display = 'none'; };
+  $('ver').textContent = ' · сборка anim-v1.2';
+  setTimeout(() => { $('hint').style.opacity = '0'; }, 4000);
+  let THREE, OrbitControls, GLTFLoader;
+  try {
+    THREE = await import('./three.module.js');
+    ({ GLTFLoader } = await import('./gltf.js'));
+    ({ OrbitControls } = await import('./orbit.js'));
+  } catch (e) { return fail('Не удалось загрузить модули: ' + (e && e.message || e)); }
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(innerWidth, innerHeight);
+  } catch (e) { return fail('WebGL недоступен в этом браузере.\n' + (e && e.message || e)); }
+  addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1d24);
+  const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 20);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x39404d, 1.05));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.35);
+  scene.add(sun);
+  const controls = new OrbitControls(camera, $('c'));
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.enablePan = false; controls.rotateSpeed = 0.75;
+  const HOME = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
+  // —— модель ——
+  const actions = {};
+  let mixer = null, cur = null, dur = 0, playing = false;
+  const SPEEDS = [0.25, 0.5, 1, 1.5, 2]; let spI = 2;
+  const clock = new THREE.Clock();
+  const setSplash = (t) => { $('splashS').textContent = t; };
+  const onProgress = (xhr) => { if (xhr.total) setSplash(Math.round(xhr.loaded / xhr.total * 100) + '%'); };
+  const onErr = (e) => fail('Не удалось загрузить модель:\n' + (e && e.message || e));
+  try {
+    const gltf = await new GLTFLoader().loadAsync('../../VAST_FPS_Arms_v1.glb', onProgress);
+    scene.add(gltf.scene);
+    const mixer = new THREE.AnimationMixer(gltf.scene); // mixer на сцене модели — иначе треки не найдут кости
+    const bb = new THREE.Box3().setFromObject(gltf.scene);
+    const c = bb.getCenter(new THREE.Vector3());
+    const size = bb.getSize(new THREE.Vector3());
+    const dist = Math.max(0.45, size.length() * 0.8);
+    HOME.tgt.copy(c);
+    HOME.pos.set(c.x, c.y + size.y * 0.18, c.z + dist);
+    camera.position.copy(HOME.pos);
+    controls.target.copy(HOME.tgt);
+    sun.position.set(c.x + 0.6, c.y + 1.0, c.z + 0.9);
+    sun.target = gltf.scene;
+    // —— клипы: любые анимации в GLB появляются кнопками автоматически ——
+    const clips = (gltf.animations || []).slice();
+    const di = clips.findIndex(x => x.name === 'VAST_Draw');
+    if (di > 0) clips.unshift(clips.splice(di, 1)[0]); // Draw — первой
+    if (!clips.length) { setSplash('В файле нет анимаций'); }
+    for (const clip of clips) {
+      const a = mixer.clipAction(clip);
+      a.clampWhenFinished = true;
+      actions[clip.name] = a;
+    }
+    const chips = $('chips');
+    chips.innerHTML = '';
+    for (const clip of clips) {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.innerHTML = clip.name.replace(/^VAST_/, '') + '<small>' + clip.duration.toFixed(1) + 'с</small>';
+      b.dataset.name = clip.name;
+      b.onclick = () => playClip(clip.name);
+      chips.appendChild(b);
+    }
+    function playClip(name) {
+      const a = actions[name]; if (!a) return;
+      if (cur && cur !== a) cur.stop();
+      cur = a; dur = a.getClip().duration;
+      a.reset(); a.setLoop(+$('bLoop').dataset.on ? THREE.LoopRepeat : THREE.LoopOnce, 1);
+      a.paused = false; a.play();
+      playing = true; $('bPlay').textContent = '⏸';
+      document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.name === name));
+      $('scrub').value = 0;
+    }
+    $('bPlay').onclick = () => {
+      if (!cur) return;
+      if (playing) { cur.paused = true; playing = false; $('bPlay').textContent = '▶'; }
+      else {
+        if (cur.time >= dur - 1e-3) cur.time = 0;
+        cur.paused = false; playing = true; $('bPlay').textContent = '⏸';
+      }
+    };
+    $('bLoop').dataset.on = '1';
+    $('bLoop').onclick = () => {
+      const on = $('bLoop').dataset.on === '1' ? '0' : '1';
+      $('bLoop').dataset.on = on;
+      $('bLoop').textContent = on === '1' ? '🔁 вкл' : '🔁 выкл';
+      if (cur) cur.setLoop(on === '1' ? THREE.LoopRepeat : THREE.LoopOnce, 1);
+    };
+    $('bSpeed').onclick = () => {
+      spI = (spI + 1) % SPEEDS.length;
+      $('bSpeed').textContent = SPEEDS[spI] + '×';
+    };
+    $('scrub').addEventListener('input', () => {
+      if (!cur) return;
+      cur.paused = true; playing = false; $('bPlay').textContent = '▶';
+      cur.time = ($('scrub').value / 1000) * dur;
+      mixer.update(0); // применить позу из скраба
+      showTime();
+    });
+    function showTime() {
+      $('time').textContent = (cur ? cur.time : 0).toFixed(2) + ' / ' + dur.toFixed(2) + 'с';
+      if (cur && dur > 0) $('scrub').value = Math.round(cur.time / dur * 1000);
+    }
+    // двойной тап — сброс камеры
+    let lastTap = 0;
+    $('c').addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTap < 300 && e.touches.length === 0) {
+        camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
+      }
+      lastTap = now;
+    });
+    addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+    (function loop() {
+      requestAnimationFrame(loop);
+      const dt = clock.getDelta();
+      if (playing) { mixer.update(dt * SPEEDS[spI]); showTime(); }
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+    if (clips.length) playClip(clips[0].name);
+    const sp = $('splash');
+    sp.style.opacity = '0';
+    setTimeout(() => sp.style.display = 'none', 500);
+  } catch (e) { return fail('Ошибка загрузки модели: ' + (e && e.message || e)); }
+})().catch(e => console.error(e));
+</script>
+</body>
+</html>
