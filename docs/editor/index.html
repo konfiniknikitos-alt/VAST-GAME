@@ -964,7 +964,7 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
           <button class="acc" id="bGLBsel">⬇️ Выбранная модель: ${active ? active.name : '—'}</button>
           <button id="bGLBall">⬇️ Вся сцена одним файлом (${models.length} мод.)</button>
           <button id="bJsonCopy" style="margin-top:6px">📋 Скопировать JSON сцены (для передачи)</button>
-          <button id="bGLBsplit" style="margin-top:6px">✂️ Разрезать файл на части (для GitHub ≤25 МБ)</button>
+          <button id="bGLBsplit" style="margin-top:6px">✂️ Разрезать GLB на 2 файла (для отправки в чат)</button>
           <button id="bGLBclose" style="margin-left:auto">Отмена</button>
         </div>`;
       $('bJsonCopy').onclick = async () => {
@@ -989,26 +989,18 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:6
           if (!f) return;
           try {
             const buf = new Uint8Array(await f.arrayBuffer());
-            const MAX = 10 * 1024 * 1024; // 10 МБ бинарных на часть → ~13.5 МБ текста
-            const n = Math.ceil(buf.length / MAX);
+            const MAX = 20 * 1024 * 1024; // ≤20 МБ на часть — запас под лимит 25 МБ
+            const n = Math.max(2, Math.ceil(buf.length / MAX)); // для 38 МБ → ровно 2 части
             const base = (f.name.replace(/\.(glb|gltf)$/i, '') || 'model').replace(/\s+/g, '_');
-            const toB64 = (u8) => {
-              let s = '';
-              const CH = 0x8000;
-              for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i + CH, u8.length)));
-              return btoa(s);
-            };
             for (let i = 0; i < n; i++) {
               const slice = buf.subarray(i * MAX, Math.min((i + 1) * MAX, buf.length));
-              const head = `VASTGLBPART ${i + 1}/${n} ${f.name} ${buf.length}\n`;
-              const txt = head + toB64(slice);
               const a = document.createElement('a');
-              a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
-              a.download = `${base}.part${i + 1}of${n}.txt`;
+              a.href = URL.createObjectURL(new Blob([slice], { type: 'application/octet-stream' }));
+              a.download = `${base}.part${i + 1}of${n}.glb`;
               document.body.appendChild(a); a.click(); a.remove();
               if (i < n - 1) await new Promise(r => setTimeout(r, 600)); // Safari: пауза между загрузками
             }
-            toast(`✂️ Нарезано на ${n} текст. ч. — отправьте ВСЕ части в чат по порядку`);
+            toast(`✂️ Нарезано на ${n} файлов .glb — отправьте ВСЕ части в чат по порядку`);
           } catch (e) { toast('Ошибка чтения файла: ' + (e && e.message || e)); }
         };
         inp.click();
