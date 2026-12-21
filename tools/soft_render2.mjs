@@ -19,6 +19,9 @@ const CLIP = arg('clip', 'VAST_Grip');
 const T = parseFloat(arg('t', '0') || '0');
 const OUT = arg('out', '/tmp/preview2.png');
 const CAM = arg('cam', 'node'); // node | origin
+const WROT = arg('wrot', ''); // игровые углы вьюмодели "rx,ry,rz" (градусы, XYZ)
+const WPOS = arg('wpos', ''); // игровая позиция вьюмодели "x,y,z"
+const VFOV = parseFloat(arg('vfov', '0') || '0'); // вертикальный FOV напрямую (0 = старый fovlock)
 const OX = parseFloat(arg('ox', '0') || '0'), OY = parseFloat(arg('oy', '0') || '0'), OZ = parseFloat(arg('oz', '0') || '0');
 const W = Number(arg('width', '1280'));
 const H = Number(arg('height', '720'));
@@ -110,6 +113,19 @@ if (clip) {
   action.clampWhenFinished = true;
   action.play();
   mixer.setTime(T);
+  // игровой трансформ вьюмодели поверх позы клипа (мир = T(wpos)⊗R(wrot)⊗T(anim)⊗R(anim))
+  if (WROT || WPOS) {
+    const vm = scene.getObjectByName('VAST_Viewmodel');
+    if (vm) {
+      const [rx, ry, rz] = WROT ? WROT.split(',').map(Number) : [0, 0, 0];
+      const [px, py, pz] = WPOS ? WPOS.split(',').map(Number) : [0, 0, 0];
+      const qG = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx * Math.PI / 180, ry * Math.PI / 180, rz * Math.PI / 180, 'XYZ'));
+      const p = vm.position, q = vm.quaternion;
+      const p2 = p.clone().applyQuaternion(qG).add(new THREE.Vector3(px, py, pz));
+      const q2 = qG.clone().multiply(q);
+      vm.position.copy(p2); vm.quaternion.copy(q2);
+    }
+  }
 } else {
   console.log('клип не найден — bind pose');
 }
@@ -234,7 +250,7 @@ console.log(`клип=${clip?.name} t=${T}s треугольников: ${tris.l
 
 // ---------- растеризация (FOV-locked, как в игре) ----------
 const REF_ASPECT = 16 / 9;
-const tanH = Math.tan((FOV * Math.PI / 180) / 2) * REF_ASPECT;
+const tanH = VFOV > 0 ? Math.tan((VFOV * Math.PI / 180) / 2) : Math.tan((FOV * Math.PI / 180) / 2) * REF_ASPECT;
 const focal = (W / 2) / tanH;
 const buf = new Float32Array(W * H * 3);
 const zbuf = new Float32Array(W * H).fill(Infinity);
