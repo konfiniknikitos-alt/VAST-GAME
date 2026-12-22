@@ -97,8 +97,14 @@ class Game {
     // --- arms + weapon models ---
     const bootLog0 = (msg) => window.VAST_BootLog?.(msg);
     bootLog0('модели рук/оружия…');
-    const [weaponGltf] = await Promise.all([
+    const [weaponGltf, bakedGltf] = await Promise.all([
       this.loader.loadGLB('ak47_biohazard.glb'),
+      // запечённый вьюмодель (руки+АК, клипы VAST_Draw/VAST_Grip) — контент
+      // сверен с фото-референсом: scale 0.88 + vmOffset.hip (grip.json)
+      this.loader.loadGLB('VAST_FPS_Arms_v1.glb').catch((e) => {
+        console.warn('VAST_FPS_Arms_v1.glb не загрузился, процедурный фолбэк', e);
+        return null;
+      }),
     ]);
     bootLog0('модель оружия подключена');
     this.weaponObject = weaponGltf.scene.clone(true);
@@ -107,9 +113,32 @@ class Game {
     this.vm.weaponRoot.add(this.weaponObject);
     this.vm.weaponRoot.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; } });
 
+    // --- запечённый вьюмодель с хореографией Draw ---
+    this.vmBaked = null;
+    this.vmMixer = null;
+    if (bakedGltf) {
+      this.vmBaked = bakedGltf.scene;
+      this.vmBaked.scale.setScalar(0.88); // сверено с фото-референсом (--wscale 0.88)
+      this.vm.root.add(this.vmBaked);
+      this.vmBaked.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; } });
+      this.vmMixer = new THREE.AnimationMixer(this.vmBaked);
+      const drawClip = THREE.AnimationClip.findByName(bakedGltf.animations, 'VAST_Draw');
+      if (drawClip) {
+        const action = this.vmMixer.clipAction(drawClip);
+        action.setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true; // финал == VAST_Grip (поза удержания)
+        action.play();
+      }
+      // процедурные руки/оружие скрываем — их заменяет запечённый контент
+      this.weaponObject.visible = false;
+      this.armsHidden = true;
+      bootLog0('запечённый вьюмодель подключён (VAST_Draw)');
+    }
+
     this.arms = new ArmsController(this.vm.scene, gripConfig);
     await this.arms.build(this.loader);
     this.arms.attachWeapon(this.vm.weaponRoot, this.weaponObject);
+    if (this.armsHidden) this.arms.group.visible = false; // заменён запечённым контентом
 
     bootLog0('растительность…');
     await this.world.ready;
@@ -592,7 +621,8 @@ class Game {
     rot.z += (Math.random() - 0.5) * recoil * 0.02;
 
     // state dips (equip / holster / reload lower the gun)
-    if (w.state !== WeaponState.IDLE) {
+    // equip: Dip отключён — вместо него играет запечённый VAST_Draw
+    if (w.state !== WeaponState.IDLE && !(w.state === WeaponState.EQUIP && this.vmMixer)) {
       const dur = { equip: 0.9, holster: 0.7, reload: 2.4, fire: 1 }[w.state] || 1;
       const dip = Math.sin(Math.min(w.stateTime / dur, 1) * Math.PI);
       pos.y -= dip * 0.14;
@@ -613,6 +643,7 @@ class Game {
 
     this.arms.markTargetsDirty();
     this.arms.pose();
+    if (this.vmMixer) this.vmMixer.update(dt); // запечённая хореография VAST_Draw
     this.vm.setAspect(innerWidth, innerHeight);
     this._updateCamera();
 

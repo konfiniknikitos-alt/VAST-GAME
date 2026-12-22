@@ -26,6 +26,7 @@ const OX = parseFloat(arg('ox', '0') || '0'), OY = parseFloat(arg('oy', '0') || 
 const W = Number(arg('width', '1280'));
 const H = Number(arg('height', '720'));
 const FOV = parseFloat(arg('fov', '55') || '55');
+const WSCALE = parseFloat(arg('wscale', '1') || '1');
 
 // ---------- полифиллы для GLTFLoader в node ----------
 globalThis.self = globalThis;
@@ -124,6 +125,7 @@ if (clip) {
       const p2 = p.clone().applyQuaternion(qG).add(new THREE.Vector3(px, py, pz));
       const q2 = qG.clone().multiply(q);
       vm.position.copy(p2); vm.quaternion.copy(q2);
+      if (WSCALE !== 1) vm.scale.multiplyScalar(WSCALE);
     }
   }
 } else {

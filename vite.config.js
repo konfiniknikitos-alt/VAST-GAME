@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 // In dev they are served from the project root by Vite; on build we copy them
 // into dist/models so `vite preview` serves the exact same URLs.
 const MODELS = [
+  'VAST_FPS_Arms_v1.glb',
   'free_fps_arms_gameready_-_rigged.glb',
   'fps_arms_para.glb',
   'pine_tree.glb',

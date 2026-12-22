@@ -19,22 +19,43 @@ const DUR = 1.52, FPS = 30;
 const N = Math.round(DUR * FPS) + 1; // 47 ключей
 // Оружие (VAST_Viewmodel): [t, offX,offY,offZ, pitch°(дуло вверх), yaw°(дуло влево), roll°]
 // Вращение вокруг Л-анкера (цевьё) — Л-кисть приклеена. Финал identity.
+// off = СМЕЩЕНИЕ ЯКОРЯ ЦЕВЬЯ от его rest-позиции (игровые координаты).
+// rest_якорь = GAME_POS+P = (0.13,-0.47,-0.80) → carry-якорь цели (−0.20,−0.28,−0.50):
+// off = (−0.33,+0.19,+0.30) — якорь поднимается и идёт К камере (АК крупный).
+// КЛЮЧИ В МИРЕ ИГРЫ: [t, Ax,Ay,Az — где якорь Л-кисти (цевьё), pitch,yaw,roll — поворот оружия]
+// p_node вычисляется кодом: qNode=QGinv⊗R; p_node=QGinv⊗(A−GP) − qNode⊗P → якорь МИРА = A точно.
+// [t, offX,offY,offZ — смещение якоря-цевья от rest-точки (в ОРГ-осях оружия),
+//  pitch°,yaw°,roll° — МИРОВОЙ поворот оружия]
+// якорь мира A = GAME_POS + QG⊗(PVec+off); off=0 → A=A_REST (ровно Grip) — финал автоматичен
+// ХОРЕОГРАФИЯ по refbig r_01..r_10: старт — АК ГОРИЗОНТАЛЬНО (дуло влево-вверх, приклад низ-право),
+// подъём с вращением в ВЕРТИКАЛЬ к 0.4, держит до 0.9, наклон влево, в 1.2 — ДИАГОНАЛЬ,
+// финал → Grip (ключи 1.35/1.52 подставляет код: off=0, R=GAME_EULER)
 const WEAPON_KEYS = [
-  [0.00, -0.10, -0.32, -0.05,  28, 32, -10],
-  [0.35, -0.05, -0.15, -0.02,  24, 18, -5],
-  [0.95, -0.05, -0.15, -0.02,  24, 18, -5],
-  [1.35,  0.00,  0.00,  0.00,   0,  0,  0],
-  [1.52,  0.00,  0.00,  0.00,   0,  0,  0],
+  [0.00, -0.041, -0.014, 0.18,  40, 45, 0],
+  [0.07, -0.041, -0.014, 0.180,  40, 45, 0],
+  [0.23, -0.079, 0.081, 0.255,  58, 38, 0],
+  [0.40, -0.18, 0.05, 0.30,  58, 34, 0],
+  [0.57, -0.22, 0.075, 0.12,  36, 41, 0],
+  [0.73, -0.225, 0.050, 0.160,  36, 41, 0],
+  [0.90, -0.27, 0.06, 0.30,  30, 41, 0],
+  [1.07, -0.26, -0.11, 0.14,  7, 40, 0],
+  [1.20,  0.00,  0.01,  0.00,  45, 40, 0],   // диагональ (дуло влево-вверх), крупно
+  [1.23, -0.035, -0.20, -0.12,  12, 30, 0],
+  [1.35,  0, 0, 0,  0, 0, 0],                // спуск → ровно поза Grip (подставит код)
+  [1.40, 0.12, -0.07, 0.02,  8, 10, 0],
+  [1.52,  0, 0, 0,  0, 0, 0],
 ];
 // пальцы: 0=раскрыты(bind), 1=хват(VAST_Grip)
-const LH_GRIP = [[0.00, 0], [0.12, 0], [0.26, 1], [1.52, 1]];
-const RH_GRIP = [[0.00, 0], [0.55, 0], [0.70, 0.2], [0.82, 0.6], [0.95, 1], [1.52, 1]];
+// по refbig: раскрытая ладонь у цевья до 0.57 → СЖАЛА 0.57–0.85 → отпустила к 1.0 (уходит) → вернулась 1.2–1.35
+const LH_GRIP = [[0.00, 0], [0.50, 0], [0.62, 1], [0.85, 1], [1.00, 0], [1.20, 0], [1.35, 1], [1.52, 1]];
+const RH_GRIP = [[0.00, 0.8], [0.90, 0.8], [1.35, 1], [1.52, 1]]; // правая на рукояти с полухватом → полный к финалу
 // правая кисть: 1=свободна (точка отдыха), 0=на рукояти (IK к анкеру)
-const RH_AWAY = [[0.00, 1], [0.55, 1], [0.80, 0], [1.52, 0]];
-const REST_R = [0.30, -0.44, -0.35]; // мировая точка отдыха П-кисти (внизу-справа, за кадром на старте)
+const RH_AWAY = [[0.00, 0], [1.52, 0]]; // правая всегда на рукояти
+const REST_R = [0.07, +0.02, -0.28]; // отдых: раскрытая ладонь ближе к оружию (как r_03-r_06)
+let REST_R_Q = null; // создаётся после импорта three: ладонь к камере, пальцы вверх (см. ниже)
 // левая кисть: 1=идёт к цевью (стартует у корпуса), 0=на цевье
-const LH_AWAY = [[0.00, 1], [0.08, 1], [0.22, 0], [1.52, 0]];
-const REST_L = [-0.20, -0.42, -0.34]; // мировая точка отдыха Л-кисти (внизу-слева у корпуса)
+const LH_AWAY = [[0.00, 0], [0.73, 0], [0.88, 1], [1.07, 1], [1.20, 0], [1.52, 0]];  // левая: отпуск 0.73-0.88, возврат к 1.20
+const REST_L = [-0.22, -0.28, -0.55]; // старт: ниже-левее (у корпуса)
 // волна смыкания: c = clamp(grip*1.35 - stag*0.5)
 const FINGER_STAGGER = { 1: 0.10, 2: 0.00, 3: 0.04, 4: 0.08, 5: 0.12 };
 const FINGER_NUMS = [1, 2, 3, 4, 5]; // 1 = большой (4 сустава), гнётся слабее
@@ -50,6 +71,11 @@ function env(keys, t) {
   return keys[keys.length - 1][1];
 }
 const DEG = Math.PI / 180;
+// Игровой трансформ вьюмодели (сверен с IMG_1662 через soft_render --wrot/--wpos).
+// Клип печётся так, чтобы В ИГРЕ (game ⊗ anim) мир был ровно как задумано:
+//   q_node = QG⁻¹ ⊗ R_world;  p_node = off + P − q_node⊗P (пивот-инвариант).
+const GAME_EULER = [3, 0.2, -18]; // XYZ, градусы — LM-калибровка ws0.88: дуло(454,229)≈фото(452,230), рукав(483,370)≈(477,369), WIoU 0.47
+const GAME_POS = [0.117, 0.032, -0.16];
 
 // ---------- three.js (node) ----------
 globalThis.self = globalThis;
@@ -67,6 +93,8 @@ const THREE = await import('three');
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const gltf3 = await new GLTFLoader().loadAsync('file:///' + SRC);
 const scene = gltf3.scene;
+// Ориентация П-кисти в отдыхе вычисляется после измерений (нужны AR.handQ и QGinvCache):
+// в хвате ладонь ≈−X, пальцы ≈−Z; хотим ладонь → к камере (+Z), пальцы → вверх (+Y).
 
 // ---------- сырой GLB ----------
 const buf = fs.readFileSync(SRC);
@@ -160,7 +188,7 @@ console.log(`R: S=${AR.S.toArray().map(v=>+v.toFixed(3))} l1/l2=${AR.l1.toFixed(
 const REACH = { R: AR.l1 + AR.l2 - 0.004, L: AL.l1 + AL.l2 - 0.004 };
 
 // ---------- IK: запекание локтя/запястья трансляциями (miss = 0) ----------
-const POLE = { R: new THREE.Vector3(0.15, -0.95, -0.25), L: new THREE.Vector3(-0.15, -0.95, -0.25) };
+const POLE = { R: new THREE.Vector3(0.55, -0.75, 0.35), L: new THREE.Vector3(-0.45, -0.80, 0.35) }; // локти низко-сбоку-впереди (как в референсе)
 const _u = new THREE.Vector3(), _b = new THREE.Vector3(), _t = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 function solveArm(M, side, a1, a2, h1, target, handWorldQ, pole, rootInv) {
@@ -205,22 +233,44 @@ function solveArm(M, side, a1, a2, h1, target, handWorldQ, pole, rootInv) {
   return wp(oh).distanceTo(target);
 }
 
-// ---------- траектория оружия ----------
+// ---------- траектория оружия (в мире игры) ----------
 function weaponTransform(t) {
   let i = 0;
   while (i < WEAPON_KEYS.length - 2 && t > WEAPON_KEYS[i + 1][0]) i++;
   const [t0, ...a] = WEAPON_KEYS[i], [t1, ...b] = WEAPON_KEYS[i + 1];
   const k = smooth(t0, t1, t);
-  const off = [0, 1, 2].map(c => a[c] + (b[c] - a[c]) * k);
+  const off = new THREE.Vector3(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+  const A = new THREE.Vector3().fromArray(GAME_POS).add(PVec.clone().add(off).applyQuaternion(QGCache));
   const eul = new THREE.Euler((a[3] + (b[3] - a[3]) * k) * DEG, (a[4] + (b[4] - a[4]) * k) * DEG, (a[5] + (b[5] - a[5]) * k) * DEG, 'XYZ');
-  const Q = new THREE.Quaternion().setFromEuler(eul);
-  const P = ANCHOR_L;
-  const RP = P.clone().applyQuaternion(Q);
-  const T = new THREE.Vector3(off[0] + P.x - RP.x, off[1] + P.y - RP.y, off[2] + P.z - RP.z);
-  return { T, Q, off };
+  const Q = new THREE.Quaternion().setFromEuler(eul); // мировой поворот
+  return { A, Q };
 }
 
 // ---------- сэмплирование ----------
+const QGinvCache = new THREE.Quaternion().setFromEuler(new THREE.Euler(GAME_EULER[0]*DEG, GAME_EULER[1]*DEG, GAME_EULER[2]*DEG, 'XYZ')).invert();
+const QGCache = new THREE.Quaternion().setFromEuler(new THREE.Euler(GAME_EULER[0]*DEG, GAME_EULER[1]*DEG, GAME_EULER[2]*DEG, 'XYZ'));
+const PVec = ANCHOR_L.clone();
+// rest-якорь Л-кисти В МИРЕ ИГРЫ = GP + QG⊗P (именно так стоит Grip) — финальные ключи получают его:
+const A_REST = new THREE.Vector3().fromArray(GAME_POS).add(PVec.clone().applyQuaternion(QGCache));
+// финал: off=0 (ровно A_REST) + МИРОВОЙ поворот = GAME_EULER (конвенция ключей — мировая!)
+for (let k = 0; k < WEAPON_KEYS.length; k++) {
+  if (WEAPON_KEYS[k][0] === 1.35) WEAPON_KEYS[k] = [1.35, 0, 0, 0, GAME_EULER[0], GAME_EULER[1], GAME_EULER[2]];
+  if (WEAPON_KEYS[k][0] === 1.52) WEAPON_KEYS[k] = [1.52, 0, 0, 0, GAME_EULER[0], GAME_EULER[1], GAME_EULER[2]];
+}
+console.log('A_REST =', A_REST.toArray().map(v=>+v.toFixed(3)).join(','));
+// REST_R_Q: ладонь к камере (+Z), пальцы вверх (+Y); в хвате нормаль ладони = +X, пальцы = −Z
+// M: +X→+Z, −Z→+Y ⇒ makeBasis((0,0,1),(−1,0,0),(0,−1,0))
+{
+  const Mq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0)));
+  const QGc = new THREE.Quaternion().setFromEuler(new THREE.Euler(GAME_EULER[0]*DEG, GAME_EULER[1]*DEG, GAME_EULER[2]*DEG, 'XYZ'));
+  REST_R_Q = QGinvCache.clone().multiply(Mq).multiply(QGc).multiply(AR.handQ);
+  // подбор по рендерам (7 вариантов): дополнительный Rz(180) — ладонь к камере, пальцы влево-вверх
+  REST_R_Q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-10*DEG, -30*DEG, 180*DEG, 'XYZ')));
+}
+// REST-точки заданы в МИРЕ ИГРЫ → перевести в координаты автор-сцены (без game-трансформа):
+const toAuthor = (pGame) => new THREE.Vector3().fromArray(pGame).sub(new THREE.Vector3().fromArray(GAME_POS)).applyQuaternion(QGinvCache);
+const REST_R_A = toAuthor(REST_R), REST_L_A = toAuthor(REST_L);
 const times = new Float32Array(N);
 for (let i = 0; i < N; i++) times[i] = i / FPS;
 times[N - 1] = DUR; // последний ключ ровно на длительности (иначе миксер заворачивает на старт)
@@ -234,18 +284,23 @@ for (let f = 0; f < N; f++) {
   applyBase();
   const wt = weaponTransform(t);
   const rootObj = obj(rootNi);
-  rootObj.position.copy(wt.T);
-  rootObj.quaternion.copy(wt.Q);
+  // КЛЮЧИ — МИРОВОЙ поворот: qNode = QG⁻¹ ⊗ R_world (финал R_world=QG → qNode=identity = Grip)
+  const qNode = QGinvCache.clone().multiply(wt.Q);
+  // p_node = QG⁻¹⊗(A−GP) − R_rel⊗P → мировой якорь Л-кисти = A ТОЧНО (при R_rel=0, A=A_REST → p_node=P ✓ Grip)
+  const dA = wt.A.clone().sub(new THREE.Vector3().fromArray(GAME_POS)).applyQuaternion(QGinvCache);
+  const RP = PVec.clone().applyQuaternion(qNode);
+  rootObj.position.set(dA.x - RP.x, dA.y - RP.y, dA.z - RP.z);
+  rootObj.quaternion.copy(qNode);
   scene.updateMatrixWorld(true);
   const weaponQ = wq(rootObj), weaponM = rootObj.matrixWorld;
   // цели кистей
   const awayL = env(LH_AWAY, t);
-  const targetL = new THREE.Vector3().lerpVectors(ANCHOR_L.clone().applyMatrix4(weaponM), V().fromArray(REST_L), awayL);
+  const targetL = new THREE.Vector3().lerpVectors(ANCHOR_L.clone().applyMatrix4(weaponM), REST_L_A, awayL);
   const qHandL_T = new THREE.Quaternion().slerpQuaternions(AL.handQ, weaponQ.clone().multiply(AL.handQ), 1 - awayL);
   const away = env(RH_AWAY, t);
   const anchorRw = ANCHOR_R.clone().applyMatrix4(weaponM);
-  const targetR = new THREE.Vector3().lerpVectors(anchorRw, V().fromArray(REST_R), away);
-  const qHandR_T = new THREE.Quaternion().slerpQuaternions(AR.handQ, weaponQ.clone().multiply(AR.handQ), 1 - away);
+  const targetR = new THREE.Vector3().lerpVectors(anchorRw, REST_R_A, away);
+  const qHandR_T = new THREE.Quaternion().slerpQuaternions(REST_R_Q, weaponQ.clone().multiply(AR.handQ), 1 - away);
   // IK
   const rootInv = rootObj.matrixWorld.clone().invert();
   maxMiss = Math.max(maxMiss, solveArm(AL, 'L', arm1L, arm2L, hand1L, targetL, qHandL_T, POLE.L, rootInv));
@@ -268,8 +323,8 @@ for (let f = 0; f < N; f++) {
   setFingers('L', env(LH_GRIP, t));
   setFingers('R', env(RH_GRIP, t));
   scene.updateMatrixWorld(true);
-  rootT.set([wt.T.x, wt.T.y, wt.T.z], f * 3);
-  rootQ.set([wt.Q.x, wt.Q.y, wt.Q.z, wt.Q.w], f * 4);
+  rootT.set([rootObj.position.x, rootObj.position.y, rootObj.position.z], f * 3);
+  rootQ.set([rootObj.quaternion.x, rootObj.quaternion.y, rootObj.quaternion.z, rootObj.quaternion.w], f * 4);
   for (const ni of joints) {
     const o = obj(ni);
     boneT.get(ni).set([o.position.x, o.position.y, o.position.z], f * 3);
