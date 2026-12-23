@@ -1,0 +1,106 @@
+# BlendeOS — iOS app (WKWebView shell around docs/app web bundle)
+# Built with XcodeGen; web assets are synced from docs/app on every build.
+workflows:
+  blendeos-ipa:
+    name: BlendeOS — IPA (unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+    triggering:
+      events: []   # manual start only
+    scripts:
+      - name: Sync web assets from docs/app
+        script: ./tools/ios/sync_web.sh
+      - name: Generate Xcode project
+        script: |
+          set -e
+          if command -v xcodegen >/dev/null 2>&1; then
+            XCG="$(command -v xcodegen)"
+          else
+            echo "xcodegen not preinstalled — downloading release binary (no brew)..."
+            mkdir -p "$HOME/xcg"
+            curl -fsSL --retry 3 -o "$HOME/xcg/xcodegen.zip" \
+              https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q -o "$HOME/xcg/xcodegen.zip" -d "$HOME/xcg/unz"
+            XCG="$(find "$HOME/xcg/unz" -type f -name xcodegen | head -1)"
+            [ -n "$XCG" ] || { echo "xcodegen binary not found in zip:"; unzip -l "$HOME/xcg/xcodegen.zip" | head -20; exit 1; }
+            chmod +x "$XCG"
+          fi
+          echo "Using xcodegen: $XCG ($("$XCG" --version))"
+          "$XCG" generate --spec ios/App/project.yml --project ios
+          test -d ios/BlendeOS.xcodeproj && echo "project generated OK"
+      - name: Build app (no signing)
+        script: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/BlendeOS.xcodeproj \
+            -scheme BlendeOS -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee xcb.log | xcbeautify --quiet \
+            && BUILD_OK=1 || BUILD_OK=0
+          if [ "$BUILD_OK" != "1" ]; then
+            echo "=================== BUILD ERRORS ==================="
+            grep -E "error:|fatal error|BUILD FAILED" xcb.log | head -40
+            echo "------------------- last log lines -------------------"
+            tail -25 xcb.log
+            exit 1
+          fi
+          echo "BUILD OK"
+      - name: Package unsigned IPA
+        script: |
+          set -e
+          mkdir -p build/Payload
+          cp -R build/Build/Products/Release-iphoneos/BlendeOS.app build/Payload/
+          cd build && zip -qry BlendeOS-unsigned.ipa Payload
+    artifacts:
+      - build/*.ipa
+    publishing:
+      email:
+        recipients:
+          - konfiniknikitos-alt@users.noreply.github.com
+
+  blendeos-ipa-signed:
+    name: BlendeOS — IPA (signed)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+    triggering:
+      events: []   # manual start only
+    scripts:
+      - name: Sync web assets from docs/app
+        script: ./tools/ios/sync_web.sh
+      - name: Set up code signing (uses certificates configured in Codemagic UI)
+        script: xcode-project use-profiles
+      - name: Generate Xcode project
+        script: |
+          set -e
+          if command -v xcodegen >/dev/null 2>&1; then
+            XCG="$(command -v xcodegen)"
+          else
+            echo "xcodegen not preinstalled — downloading release binary (no brew)..."
+            mkdir -p "$HOME/xcg"
+            curl -fsSL --retry 3 -o "$HOME/xcg/xcodegen.zip" \
+              https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q -o "$HOME/xcg/xcodegen.zip" -d "$HOME/xcg/unz"
+            XCG="$(find "$HOME/xcg/unz" -type f -name xcodegen | head -1)"
+            [ -n "$XCG" ] || { echo "xcodegen binary not found in zip:"; unzip -l "$HOME/xcg/xcodegen.zip" | head -20; exit 1; }
+            chmod +x "$XCG"
+          fi
+          echo "Using xcodegen: $XCG ($("$XCG" --version))"
+          "$XCG" generate --spec ios/App/project.yml --project ios
+          test -d ios/BlendeOS.xcodeproj && echo "project generated OK"
+      - name: Build signed IPA
+        script: |
+          set -e
+          xcode-project build-ipa \
+            --project ios/BlendeOS.xcodeproj \
+            --scheme BlendeOS \
+            --config Release
+    artifacts:
+      - build/*.ipa
+    publishing:
+      email:
+        recipients:
+          - konfiniknikitos-alt@users.noreply.github.com
